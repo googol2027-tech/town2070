@@ -45,7 +45,7 @@ ${String(citizen || '이름: 민수. 직업: 카페 운영자. 성격: 사교적
 ${message.trim()}`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-3.5-flash-lite',
       contents: prompt
     });
 
