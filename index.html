@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ko">
 <head>
@@ -15,11 +16,12 @@ main{min-width:0}.hero{border-radius:18px;overflow:hidden;position:relative;min-
 .citizen-list{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.citizen{border:1px solid var(--line);border-radius:13px;padding:12px 9px;text-align:center;cursor:pointer;transition:.15s;background:white}.citizen:hover{border-color:#8db5c1;transform:translateY(-2px)}.portrait{width:48px;height:48px;border-radius:16px;margin:0 auto 8px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,#e4eef1,#f4f7f8)}.citizen b{display:block;font-size:12px}.citizen small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.status{font-size:9px;color:var(--green);margin-top:8px}
 .event{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.event:last-child{border:0}.event-icon{width:30px;height:30px;border-radius:9px;background:#f0f4f6;display:grid;place-items:center}.event b{font-size:11px}.event p{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.5}
 .page{display:none}.page.active{display:block}.page-title{font-size:23px;margin:6px 0}.page-desc{font-size:12px;color:var(--muted);margin:0 0 18px}
-.chat-layout{display:grid;grid-template-columns:1fr 245px;gap:13px}.chat-box{min-height:390px;display:flex;flex-direction:column}.chat-messages{flex:1;max-height:420px;overflow:auto;padding:5px 0}.bubble{max-width:82%;padding:10px 12px;border-radius:13px;background:#f0f4f6;font-size:12px;line-height:1.6;margin:10px 0}.bubble.me{background:#e6f2f5;margin-left:auto}.bubble strong{display:block;font-size:10px;margin-bottom:4px;color:#46616c}.chat-form{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}.chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:12px}.primary{border:0;background:#1d596d;color:white;border-radius:10px;padding:10px 15px;font-size:12px;font-weight:700;cursor:pointer}.primary:hover{background:#164658}.secondary{border:1px solid var(--line);background:white;border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer;color:#52616b}
+.chat-layout{display:grid;grid-template-columns:1fr 245px;gap:13px}.chat-box{min-height:390px;display:flex;flex-direction:column}.chat-messages{flex:1;max-height:420px;overflow:auto;padding:5px 0}.bubble{max-width:82%;padding:10px 12px;border-radius:13px;background:#f0f4f6;font-size:12px;line-height:1.6;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.me{background:#e6f2f5;margin-left:auto}.bubble strong{display:block;font-size:10px;margin-bottom:4px;color:#46616c}.chat-form{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}.chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:12px}.chat-form input:disabled{background:#f4f6f7}.primary{border:0;background:#1d596d;color:white;border-radius:10px;padding:10px 15px;font-size:12px;font-weight:700;cursor:pointer}.primary:hover{background:#164658}.primary:disabled{opacity:.55;cursor:wait}.secondary{border:1px solid var(--line);background:white;border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer;color:#52616b}
+.participant-status{font-size:11px;color:var(--muted);padding:9px 0 5px;border-bottom:1px solid var(--line);line-height:1.6}.participant-status b{color:var(--blue)}
 .profile{display:flex;gap:15px;align-items:center}.profile .portrait{width:68px;height:68px;font-size:32px;margin:0}.profile h3{margin:0;font-size:19px}.profile p{margin:5px 0;color:var(--muted);font-size:11px}.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.detail{background:#f6f8f9;border-radius:11px;padding:12px}.detail small{color:var(--muted);font-size:10px}.detail b{display:block;font-size:12px;margin-top:5px}
 .notice{font-size:10px;color:#75848d;line-height:1.6;margin-top:12px}.footer{text-align:center;color:#9aa6ae;font-size:10px;padding:24px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;padding:8px;gap:3px}.side-label,.side-note{display:none}.nav{white-space:nowrap;width:auto;padding:10px}.nav span{width:auto;margin-right:5px}.content-grid{grid-template-columns:1fr}.citizen-list{grid-template-columns:repeat(5,minmax(90px,1fr));overflow:auto}.chat-layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.shell{padding:12px}.topright .date{display:none}.hero{padding:21px;min-height:250px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:20px}.citizen-list{grid-template-columns:repeat(2,1fr)}.section-head{margin-top:18px}.panel{padding:14px}}
+@media(max-width:560px){.shell{padding:12px}.topright .date{display:none}.hero{padding:21px;min-height:250px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:20px}.citizen-list{grid-template-columns:repeat(2,1fr)}.section-head{margin-top:18px}.panel{padding:14px}.bubble{max-width:92%}}
 </style>
 </head>
 <body>
@@ -56,27 +58,51 @@ main{min-width:0}.hero{border-radius:18px;overflow:hidden;position:relative;min-
  </div>
  <div class="section-head"><div><h3>오늘의 시민</h3><p>서로 다른 삶을 살아가는 TOWN의 주민들</p></div><button class="secondary" onclick="showPage('citizens')">전체 시민 →</button></div>
  <div class="citizen-list" id="miniCitizens"></div>
- </section>
- <section class="page" id="citizens">
-  <h2 class="page-title">시민 데이터베이스</h2><p class="page-desc">TOWN에 거주하는 가상 시민 10명. 시민을 선택하면 프로필을 확인할 수 있습니다.</p>
-  <div class="citizen-list" id="allCitizens"></div>
-  <div class="panel" id="citizenDetail" style="margin-top:14px"><div class="tiny">시민을 선택해 주세요.</div></div>
- </section>
- <section class="page" id="chat">
-  <h2 class="page-title">시민과 대화하기</h2><p class="page-desc">가상 시민에게 말을 걸어 보세요. 시민의 성격과 배경을 반영해 Gemini AI가 답변합니다.</p>
-  <div class="chat-layout">
-   <div class="panel chat-box"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">TOWN 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div><div class="chat-messages" id="chatMessages"><div class="bubble"><strong>민수 · 카페 운영자</strong>안녕하세요! TOWN에 오신 걸 환영해요. 궁금한 게 있으면 편하게 물어보세요.</div><div class="bubble"><strong>서연 · 일러스트레이터</strong>오늘은 공원에 새로 핀 꽃을 그려볼까 해요.</div></div><form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary">전송</button></form><div class="notice">※ 시민의 설정을 바탕으로 Gemini AI가 답변합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div></div>
-   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
+</section>
+
+<section class="page" id="citizens">
+ <h2 class="page-title">시민 데이터베이스</h2>
+ <p class="page-desc">TOWN에 거주하는 가상 시민 10명. 시민을 선택하면 프로필을 확인할 수 있습니다.</p>
+ <div class="citizen-list" id="allCitizens"></div>
+ <div class="panel" id="citizenDetail" style="margin-top:14px"><div class="tiny">시민을 선택해 주세요.</div></div>
+</section>
+
+<section class="page" id="chat">
+ <h2 class="page-title">시민과 대화하기</h2>
+ <p class="page-desc">시민 한 명과 대화를 시작하면, 대화 주제에 따라 다른 시민도 자연스럽게 참여할 수 있습니다.</p>
+ <div class="chat-layout">
+  <div class="panel chat-box">
+   <div style="display:flex;justify-content:space-between;align-items:center">
+    <b style="font-size:13px">TOWN 공개 대화 채널</b>
+    <span class="live"><i class="dot"></i> 연결됨</span>
+   </div>
+   <div class="participant-status" id="participantStatus">대화 시작 시민: <b>민수</b></div>
+   <div class="chat-messages" id="chatMessages">
+    <div class="bubble"><strong>민수 · 카페 운영자</strong><div>안녕하세요! TOWN에 오신 걸 환영해요. 궁금한 게 있으면 편하게 물어보세요.</div></div>
+   </div>
+   <form class="chat-form" id="chatForm">
+    <input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off">
+    <button class="primary" id="sendButton">전송</button>
+   </form>
+   <div class="notice">※ 시민들은 각자의 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
- </section>
- <section class="page" id="events">
-  <h2 class="page-title">도시 기록 보관소</h2><p class="page-desc">TOWN에서 발생한 사건과 중앙 AI의 공지입니다.</p>
-  <div class="panel" id="allEvents"></div>
- </section>
- <div class="footer">TOWN 2070 · A FICTIONAL AI-OPERATED SOCIETY · PROTOTYPE 0.1</div>
+  <div class="panel">
+   <b style="font-size:13px">대화할 시민</b>
+   <div id="chatPeople" style="margin-top:10px"></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="events">
+ <h2 class="page-title">도시 기록 보관소</h2>
+ <p class="page-desc">TOWN에서 발생한 사건과 중앙 AI의 공지입니다.</p>
+ <div class="panel" id="allEvents"></div>
+</section>
+<div class="footer">TOWN 2070 · A FICTIONAL AI-OPERATED SOCIETY · PROTOTYPE 0.1</div>
 </main>
 </div>
 </div>
+
 <script>
 const citizens=[
  {name:"민수",job:"카페 운영자",age:29,emoji:"☕",mood:"활기참",personality:"사교적이고 유머가 많음. 동네 소식에 밝고 사람들과 어울리는 것을 좋아함.",bio:"중앙광장 근처에서 작은 카페 '오후의 온도'를 운영한다. 단골들의 이야기를 듣는 것이 하루의 낙이다.",likes:"커피, 재즈, 사람 구경",status:"카페",friend:"서연"},
@@ -90,35 +116,303 @@ const citizens=[
  {name:"소민",job:"음악 프로듀서",age:26,emoji:"🎧",mood:"영감 충만",personality:"감성적이고 자유분방함. 소리와 분위기에 민감함.",bio:"도시의 소리를 채집해 음악으로 만든다. 시민들이 편히 쉴 수 있는 사운드스케이프를 작업 중이다.",likes:"신시사이저, 야경, 고양이",status:"스튜디오",friend:"서연"},
  {name:"현우",job:"공공 서비스 기획자",age:41,emoji:"🏙️",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
+
 let selected="민수",talks=24;
+let activeCitizens=["민수"];
+let conversationHistory=[];
+let chatBusy=false;
+
 let feed=[
  ["민수","10:14","서연아, 카페에 새로 들어온 원두 마셔봤어? 향이 꽤 독특하더라.","일상"],
  ["서연","10:08","공원 산책하다가 빛이 예쁘게 들어오는 자리를 발견했어. 나중에 그림으로 남겨야지.","일상"],
  ["도윤","09:52","오늘 오전 교통 흐름은 평소보다 원활하네요. 셔틀 배차가 잘 맞았나 봅니다.","도시"],
  ["하린","09:40","옥상 정원에 토마토가 열렸어요! 생각보다 빨리 자라서 신기해요.","소식"]
 ];
+
 let events=[
  ["📡","중앙 AI 정기 보고","도시 에너지 효율이 전일 대비 2.4% 개선되었습니다.","09:00"],
  ["🌳","시민 정원 프로젝트","동부 구역 옥상 정원 참여 신청을 받고 있습니다.","08:30"],
  ["🚈","모빌리티 안내","순환 셔틀 3호선 운행 간격이 2분 단축되었습니다.","08:10"],
  ["🎭","문화 일정","이번 주말 중앙광장에서 시민 음악회가 열립니다.","어제"]
 ];
+
 const $=id=>document.getElementById(id);
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page===id));}
-document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>showPage(n.dataset.page)));
-function renderFeed(){$("feed").innerHTML=feed.map(f=>{let c=citizens.find(x=>x.name===f[0]);return `<div class="feed-item"><div class="feed-top"><div class="avatar">${c.emoji}</div><div><div class="feed-name">${f[0]} <span class="tag">${f[3]}</span></div></div><span class="feed-time">${f[1]}</span></div><div class="feed-text">${f[2]}</div></div>`}).join("");}
-function renderEvents(id){$(id).innerHTML=events.map(e=>`<div class="event"><div class="event-icon">${e[0]}</div><div><b>${e[1]}</b><p>${e[2]} <span style="color:#a0abb1">· ${e[3]}</span></p></div></div>`).join("");}
-function citizenCard(c){return `<div class="citizen" onclick="selectCitizen('${c.name}')"><div class="portrait">${c.emoji}</div><b>${c.name}</b><small>${c.job}</small><div class="status">● ${c.status}</div></div>`}
+
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
+}
+
+document.querySelectorAll(".nav[data-page]").forEach(n=>
+ n.addEventListener("click",()=>showPage(n.dataset.page))
+);
+
+function renderFeed(){
+ $("feed").innerHTML=feed.map(f=>{
+  let c=citizens.find(x=>x.name===f[0]);
+  return `<div class="feed-item"><div class="feed-top"><div class="avatar">${c?c.emoji:"🏙️"}</div><div><div class="feed-name">${f[0]} <span class="tag">${f[3]}</span></div></div><span class="feed-time">${f[1]}</span></div><div class="feed-text">${escapeHtml(f[2])}</div></div>`;
+ }).join("");
+}
+
+function renderEvents(id){
+ $(id).innerHTML=events.map(e=>
+  `<div class="event"><div class="event-icon">${e[0]}</div><div><b>${e[1]}</b><p>${e[2]} <span style="color:#a0abb1">· ${e[3]}</span></p></div></div>`
+ ).join("");
+}
+
+function citizenCard(c){
+ return `<div class="citizen" onclick="selectCitizen('${c.name}')"><div class="portrait">${c.emoji}</div><b>${c.name}</b><small>${c.job}</small><div class="status">● ${c.status}</div></div>`;
+}
+
 $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");
 $("allCitizens").innerHTML=citizens.map(citizenCard).join("");
-function selectCitizen(name){let c=citizens.find(x=>x.name===name);selected=name;$("citizenDetail").innerHTML=`<div class="profile"><div class="portrait">${c.emoji}</div><div><h3>${c.name}</h3><p>${c.age}세 · ${c.job}</p><span class="tag">${c.mood}</span></div></div><p style="font-size:12px;line-height:1.7;color:#52616b;margin-top:16px">${c.bio}</p><div class="detail-grid"><div class="detail"><small>성격</small><b>${c.personality}</b></div><div class="detail"><small>현재 위치</small><b>${c.status}</b></div><div class="detail"><small>관심사</small><b>${c.likes}</b></div><div class="detail"><small>가까운 시민</small><b>${c.friend}</b></div></div><button class="primary" style="margin-top:14px" onclick="startChat('${c.name}')">이 시민과 대화하기</button>`;}
-function startChat(name){selected=name;showPage("chat");$("chatMessages").innerHTML+=`<div class="bubble"><strong>${name}</strong>안녕하세요. 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?</div>`;$("chatMessages").scrollTop=$("chatMessages").scrollHeight;}
-$("chatPeople").innerHTML=citizens.map(c=>`<button class="nav" style="width:100%" onclick="startChat('${c.name}')">${c.emoji}　${c.name} <span style="float:right;color:#91a0a8">${c.job}</span></button>`).join("");
-function replyFor(text,name){let c=citizens.find(x=>x.name===name);let t=text.toLowerCase();if(t.includes("안녕"))return `안녕하세요! 저는 ${c.name}이에요. 오늘은 ${c.status}에서 시간을 보내고 있어요.`;if(t.includes("뭐")||t.includes("어디"))return `지금은 ${c.status}에 있어요. 요즘은 ${c.likes}에 관심이 많답니다.`;if(t.includes("ai")||t.includes("도시"))return "TOWN은 편리하지만, 중요한 결정에 시민들의 목소리도 반영되어야 한다고 생각해요.";if(t.includes("고마"))return "별말씀을요. 이렇게 이야기 나눌 수 있어서 저도 좋아요!";return `흥미로운 이야기네요. 저는 ${c.personality.split(".")[0]} 편이에요. 당신은 어떻게 생각하세요?`;}
-$("chatForm").addEventListener("submit",async e=>{e.preventDefault();let input=$("chatInput"),v=input.value.trim();if(!v)return;let box=$("chatMessages"),person=citizens.find(x=>x.name===selected);box.innerHTML+=`<div class="bubble me"><strong>방문자</strong>${escapeHtml(v)}</div>`;input.value="";const waiting=document.createElement("div");waiting.className="bubble";waiting.textContent=selected+"이(가) 답변을 생각하고 있습니다…";box.appendChild(waiting);box.scrollTop=box.scrollHeight;try{const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:v,citizen:`이름: ${person.name}\n직업: ${person.job}\n나이: ${person.age}\n성격: ${person.personality}\n배경: ${person.bio}\n관심사: ${person.likes}\n현재 위치: ${person.status}\n가까운 시민: ${person.friend}`})});const data=await response.json();if(!response.ok)throw new Error(data.error||'서버 오류');waiting.textContent=data.reply;}catch(err){waiting.textContent='AI 연결에 문제가 생겼습니다: '+err.message;}box.scrollTop=box.scrollHeight;});
-function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
-function updateClock(){let d=new Date();$("realDate").textContent=d.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"});$("cityClock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});}
-function addSimConversation(){let pairs=[["민수","서연","오늘 카페 창가 자리에 햇빛이 정말 예쁘게 들어오더라."],["하린","나윤","옥상 정원에 새 모종을 심었다면서요? 다음에 구경 가도 돼요?"],["도윤","준호","도시 데이터 공개 범위를 두고 시민 의견이 조금씩 모이고 있어요."],["소민","서연","이번에 만든 음악 들어봤어요? 공원에서 녹음한 소리를 넣어봤어요."]];let p=pairs[Math.floor(Math.random()*pairs.length)];feed.unshift([p[0],new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false}),p[2],"시민 대화"]);feed=feed.slice(0,5);talks++;$("talkCount").innerHTML=talks+' <em>건</em>';renderFeed();}
-renderFeed();renderEvents("eventPreview");renderEvents("allEvents");selectCitizen("민수");updateClock();setInterval(updateClock,1000);setInterval(addSimConversation,45000);
+
+function selectCitizen(name){
+ let c=citizens.find(x=>x.name===name);
+ if(!c)return;
+ selected=name;
+
+ $("citizenDetail").innerHTML=
+  `<div class="profile"><div class="portrait">${c.emoji}</div><div><h3>${c.name}</h3><p>${c.age}세 · ${c.job}</p><span class="tag">${c.mood}</span></div></div>
+  <p style="font-size:12px;line-height:1.7;color:#52616b;margin-top:16px">${c.bio}</p>
+  <div class="detail-grid">
+   <div class="detail"><small>성격</small><b>${c.personality}</b></div>
+   <div class="detail"><small>현재 위치</small><b>${c.status}</b></div>
+   <div class="detail"><small>관심사</small><b>${c.likes}</b></div>
+   <div class="detail"><small>가까운 시민</small><b>${c.friend}</b></div>
+  </div>
+  <button class="primary" style="margin-top:14px" onclick="startChat('${c.name}')">이 시민과 대화하기</button>`;
+}
+
+function updateParticipantStatus(){
+ const names=activeCitizens.map(name=>{
+  const c=citizens.find(x=>x.name===name);
+  return c?`${c.emoji} ${c.name}`:name;
+ });
+
+ $("participantStatus").innerHTML=
+  `현재 대화 참여 시민: <b>${names.length?names.join(" · "):"아직 없음"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
+}
+
+function startChat(name){
+ const c=citizens.find(x=>x.name===name);
+ if(!c)return;
+
+ selected=name;
+ activeCitizens=[name];
+ conversationHistory=[];
+
+ $("chatMessages").innerHTML="";
+ addChatBubble(
+  `${c.name} · ${c.job}`,
+  "안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?"
+ );
+
+ updateParticipantStatus();
+ showPage("chat");
+ $("chatInput").focus();
+}
+
+$("chatPeople").innerHTML=citizens.map(c=>
+ `<button class="nav" style="width:100%" onclick="startChat('${c.name}')">${c.emoji}　${c.name} <span style="float:right;color:#91a0a8">${c.job}</span></button>`
+).join("");
+
+function addChatBubble(name,message,isMe=false){
+ const box=$("chatMessages");
+ const bubble=document.createElement("div");
+ bubble.className=isMe?"bubble me":"bubble";
+
+ const label=document.createElement("strong");
+ label.textContent=name;
+
+ const content=document.createElement("div");
+ content.textContent=message;
+
+ bubble.appendChild(label);
+ bubble.appendChild(content);
+ box.appendChild(bubble);
+ box.scrollTop=box.scrollHeight;
+ return bubble;
+}
+
+function getCitizenProfile(c){
+ return {
+  name:c.name,
+  job:c.job,
+  age:c.age,
+  personality:c.personality,
+  bio:c.bio,
+  likes:c.likes,
+  status:c.status,
+  friend:c.friend
+ };
+}
+
+$("chatForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(chatBusy)return;
+
+ const input=$("chatInput");
+ const message=input.value.trim();
+
+ if(!message)return;
+
+ chatBusy=true;
+ input.disabled=true;
+ $("sendButton").disabled=true;
+
+ addChatBubble("방문자",message,true);
+ input.value="";
+
+ const waiting=addChatBubble(
+  "TOWN 시민들",
+  "대화에 어울리는 시민들이 이야기를 듣고 있습니다…"
+ );
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    message:message,
+    mainCitizen:selected,
+    active:activeCitizens,
+    history:conversationHistory.slice(-12),
+    citizens:citizens.map(getCitizenProfile)
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"서버 오류");
+  }
+
+  waiting.remove();
+
+  if(!Array.isArray(data.replies)||data.replies.length===0){
+   throw new Error("시민의 답변을 받지 못했습니다.");
+  }
+
+  const allowedNames=new Set(citizens.map(c=>c.name));
+
+  const replies=data.replies.filter(r=>
+   r &&
+   allowedNames.has(r.name) &&
+   typeof r.text==="string" &&
+   r.text.trim()
+  ).slice(0,3);
+
+  if(replies.length===0){
+   throw new Error("유효한 시민 답변이 없습니다.");
+  }
+
+  conversationHistory.push({
+   name:"방문자",
+   text:message
+  });
+
+  replies.forEach(r=>{
+   const c=citizens.find(x=>x.name===r.name);
+
+   addChatBubble(
+    `${c.name} · ${c.job}`,
+    r.text
+   );
+
+   conversationHistory.push({
+    name:r.name,
+    text:r.text
+   });
+  });
+
+  if(Array.isArray(data.participants)){
+   const valid=data.participants.filter(n=>allowedNames.has(n));
+   activeCitizens=[...new Set(valid)].slice(0,3);
+  }
+
+  if(activeCitizens.length===0){
+   activeCitizens=[replies[0].name];
+  }
+
+  conversationHistory=conversationHistory.slice(-12);
+  updateParticipantStatus();
+
+  talks++;
+  $("talkCount").innerHTML=talks+' <em>건</em>';
+
+ }catch(err){
+  waiting.textContent="AI 연결에 문제가 생겼습니다: "+err.message;
+ }finally{
+  chatBusy=false;
+  input.disabled=false;
+  $("sendButton").disabled=false;
+  input.focus();
+  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+ }
+});
+
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,m=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[m]));
+}
+
+function updateClock(){
+ let d=new Date();
+ $("realDate").textContent=d.toLocaleDateString("ko-KR",{
+  year:"numeric",
+  month:"long",
+  day:"numeric"
+ });
+ $("cityClock").textContent=d.toLocaleTimeString("ko-KR",{
+  hour12:false
+ });
+}
+
+function addSimConversation(){
+ let pairs=[
+  ["민수","서연","오늘 카페 창가 자리에 햇빛이 정말 예쁘게 들어오더라."],
+  ["하린","나윤","옥상 정원에 새 모종을 심었다면서요? 다음에 구경 가도 돼요?"],
+  ["도윤","준호","도시 데이터 공개 범위를 두고 시민 의견이 조금씩 모이고 있어요."],
+  ["소민","서연","이번에 만든 음악 들어봤어요? 공원에서 녹음한 소리를 넣어봤어요."]
+ ];
+
+ let p=pairs[Math.floor(Math.random()*pairs.length)];
+
+ feed.unshift([
+  p[0],
+  new Date().toLocaleTimeString("ko-KR",{
+   hour:"2-digit",
+   minute:"2-digit",
+   hour12:false
+  }),
+  p[2],
+  "시민 대화"
+ ]);
+
+ feed=feed.slice(0,5);
+ talks++;
+ $("talkCount").innerHTML=talks+' <em>건</em>';
+ renderFeed();
+}
+
+renderFeed();
+renderEvents("eventPreview");
+renderEvents("allEvents");
+selectCitizen("민수");
+updateParticipantStatus();
+updateClock();
+
+setInterval(updateClock,1000);
+setInterval(addSimConversation,45000);
 </script>
-</body></html>
+</body>
+</html>
