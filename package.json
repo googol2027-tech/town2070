@@ -1,8 +1,13 @@
+
 {
   "name": "town2070-gemini",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"dev": "vercel dev"},
-  "dependencies": {"@google/genai": "^1.30.0"}
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0"
+  }
 }
