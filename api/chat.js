@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from '@google/genai';
 
 function getText(value) {
@@ -122,7 +123,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Gemini SDK 자동 재시도를 최대 2회로 제한
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -136,10 +136,6 @@ export default async function handler(req, res) {
       }
     });
 
-    /*
-     * 이전 단일 시민 요청 형식도 지원한다.
-     * 현재 index.html은 여러 시민과 대화 이력을 보내는 형식을 사용한다.
-     */
     const legacyMode =
       !Array.isArray(body.citizens) &&
       typeof body.citizen === 'string';
@@ -157,7 +153,7 @@ ${body.citizen.slice(0, 1500)}
 ${message}`;
 
       const interaction = await ai.interactions.create({
-        model: 'models/gemini-4-hydrogen',
+        model: 'gemini-3.5-flash-lite',
         input: prompt,
         generation_config: {
           max_output_tokens: 800,
@@ -239,7 +235,7 @@ ${message}
 }`;
 
     const interaction = await ai.interactions.create({
-      model: 'models/gemini-4-hydrogen',
+      model: 'gemini-3.5-flash-lite',
       input: prompt,
       generation_config: {
         max_output_tokens: 1200,
@@ -288,4 +284,4 @@ ${message}
       error: 'Gemini 응답을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
     });
   }
-      }
+}
