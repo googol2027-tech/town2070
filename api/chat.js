@@ -67,7 +67,7 @@ function makeHistory(history) {
     }));
 }
 
-function validateReplies(value, allowedNames, mainCitizen) {
+function validateReplies(value, allowedNames) {
   if (!Array.isArray(value)) return [];
 
   const seen = new Set();
@@ -93,7 +93,9 @@ function validateReplies(value, allowedNames, mainCitizen) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'POST 요청만 지원합니다.' });
+    return res.status(405).json({
+      error: 'POST 요청만 지원합니다.'
+    });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -108,21 +110,39 @@ export default async function handler(req, res) {
   const message = cleanString(body.message, 2000);
 
   if (!message) {
-    return res.status(400).json({ error: '메시지를 입력해 주세요.' });
+    return res.status(400).json({
+      error: '메시지를 입력해 주세요.'
+    });
   }
 
   if (typeof body.message !== 'string' || body.message.length > 2000) {
-    return res.status(400).json({ error: '메시지는 2,000자 이내로 입력해 주세요.' });
+    return res.status(400).json({
+      error: '메시지는 2,000자 이내로 입력해 주세요.'
+    });
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    // Gemini SDK 자동 재시도를 최대 2회로 제한
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        retryOptions: {
+          attempts: 2,
+          initialDelay: 1000,
+          maxDelay: 3000,
+          expBase: 2,
+          jitter: 0.5
+        }
+      }
+    });
 
     /*
      * 이전 단일 시민 요청 형식도 지원한다.
-     * 현재 index.html은 citizens 배열과 대화 이력을 보내는 형식을 사용한다.
+     * 현재 index.html은 여러 시민과 대화 이력을 보내는 형식을 사용한다.
      */
-    const legacyMode = !Array.isArray(body.citizens) && typeof body.citizen === 'string';
+    const legacyMode =
+      !Array.isArray(body.citizens) &&
+      typeof body.citizen === 'string';
 
     if (legacyMode) {
       const prompt = `당신은 TOWN 2070이라는 가상 미래 도시의 시민입니다.
@@ -145,26 +165,36 @@ ${message}`;
         }
       });
 
-      const answer = getText(interaction.steps?.at(-1)) || getText(interaction);
+      const answer =
+        getText(interaction.steps?.at(-1)) ||
+        getText(interaction);
 
       if (!answer) {
         throw new Error('Gemini 응답에서 답변 문장을 찾지 못했습니다.');
       }
 
-      return res.status(200).json({ reply: answer });
+      return res.status(200).json({
+        reply: answer
+      });
     }
 
     const citizens = makeCitizenContext(body.citizens);
 
     if (citizens.length === 0) {
-      return res.status(400).json({ error: '시민 정보를 확인할 수 없습니다.' });
+      return res.status(400).json({
+        error: '시민 정보를 확인할 수 없습니다.'
+      });
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
     const mainCitizen = cleanString(body.mainCitizen, 40);
+
     const active = Array.isArray(body.active)
-      ? [...new Set(body.active.map(name => cleanString(name, 40)).filter(name => allowedNames.has(name)))]
-          .slice(0, 3)
+      ? [...new Set(
+          body.active
+            .map(name => cleanString(name, 40))
+            .filter(name => allowedNames.has(name))
+        )].slice(0, 3)
       : [];
 
     const history = makeHistory(body.history);
@@ -217,31 +247,40 @@ ${message}
       }
     });
 
-    const rawText = getText(interaction.steps?.at(-1)) || getText(interaction);
+    const rawText =
+      getText(interaction.steps?.at(-1)) ||
+      getText(interaction);
 
     if (!rawText) {
       throw new Error('Gemini 응답에서 대화 내용을 찾지 못했습니다.');
     }
 
     const parsed = parseJson(rawText);
-    const replies = validateReplies(parsed.replies, allowedNames, mainCitizen);
+    const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
       throw new Error('Gemini 응답에 유효한 시민 대사가 없습니다.');
     }
 
     const replyNames = new Set(replies.map(reply => reply.name));
+
     const participants = Array.isArray(parsed.participants)
-      ? [...new Set(parsed.participants
-          .map(name => cleanString(name, 40))
-          .filter(name => allowedNames.has(name) && replyNames.has(name)))]
-          .slice(0, 3)
+      ? [...new Set(
+          parsed.participants
+            .map(name => cleanString(name, 40))
+            .filter(name =>
+              allowedNames.has(name) && replyNames.has(name)
+            )
+        )].slice(0, 3)
       : replies.map(reply => reply.name);
 
     return res.status(200).json({
-      participants: participants.length ? participants : replies.map(reply => reply.name),
+      participants: participants.length
+        ? participants
+        : replies.map(reply => reply.name),
       replies
     });
+
   } catch (error) {
     console.error('Gemini API error:', error);
 
@@ -249,4 +288,4 @@ ${message}
       error: 'Gemini 응답을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
     });
   }
-    }
+      }
