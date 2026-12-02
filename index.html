@@ -97,6 +97,54 @@ main{min-width:0}
 .detail b{display:block;font-size:12px;margin-top:5px}
 .notice{font-size:10px;color:#75848d;line-height:1.6;margin-top:12px}
 .footer{text-align:center;color:#9aa6ae;font-size:10px;padding:24px}
+
+/* 프로필 사진 확대 가능 표시 */
+.avatar img,
+.portrait img,
+#participantStatus img,
+#chatPeople img{
+ cursor:zoom-in;
+}
+
+/* 프로필 사진 크게 보기 창 */
+#profileImageDialog{
+ width:min(92vw,760px);
+ max-width:92vw;
+ max-height:92vh;
+ padding:12px;
+ border:1px solid rgba(255,255,255,.2);
+ border-radius:18px;
+ background:#111827;
+ color:white;
+ overflow:auto;
+}
+
+#profileImageDialog::backdrop{
+ background:rgba(0,0,0,.88);
+ backdrop-filter:blur(5px);
+}
+
+#profileImageDialog img{
+ display:block;
+ width:100%;
+ max-width:100%;
+ max-height:82vh;
+ object-fit:contain;
+ border-radius:12px;
+}
+
+#profileImageDialog .image-viewer-close{
+ display:block;
+ margin:0 0 10px auto;
+ padding:9px 16px;
+ border:0;
+ border-radius:9px;
+ background:#374151;
+ color:white;
+ font-size:14px;
+ cursor:pointer;
+}
+
 @media(max-width:900px){
  .layout{grid-template-columns:1fr}
  .side{position:static;display:flex;overflow:auto;padding:8px;gap:3px}
@@ -200,6 +248,12 @@ main{min-width:0}
 </main>
 </div>
 </div>
+
+<!-- 프로필 사진 확대 창 -->
+<dialog id="profileImageDialog">
+ <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
+ <img id="profileImageLarge" src="" alt="프로필 사진 크게 보기">
+</dialog>
 
 <script>
 const citizens=[
@@ -561,6 +615,59 @@ async function loadLiveFeed(){
   feedBusy=false;
  }
 }
+
+/* 프로필 이미지 확대 기능 */
+(() => {
+ const dialog=$("profileImageDialog");
+ const largeImage=$("profileImageLarge");
+ const closeButton=$("profileImageClose");
+
+ const profileFiles=[
+  "minsoo.png",
+  "seoyeon.png",
+  "doyoon.png",
+  "harin.png",
+  "jiu.png",
+  "taeo.png",
+  "nayoon.png",
+  "junho.png",
+  "somin.png",
+  "hyeonwoo.png"
+ ];
+
+ document.addEventListener("click",event=>{
+  const img=event.target.closest("img");
+  if(!img)return;
+
+  const src=img.getAttribute("src");
+  if(!src)return;
+
+  const fileName=src.split("/").pop().split("?")[0];
+
+  if(!profileFiles.includes(fileName))return;
+
+  largeImage.src=img.src;
+  largeImage.alt=img.alt||"프로필 사진 크게 보기";
+
+  if(!dialog.open){
+   dialog.showModal();
+  }
+ });
+
+ closeButton.addEventListener("click",()=>{
+  dialog.close();
+ });
+
+ dialog.addEventListener("click",event=>{
+  if(event.target===dialog){
+   dialog.close();
+  }
+ });
+
+ dialog.addEventListener("close",()=>{
+  largeImage.src="";
+ });
+})();
 
 renderFeed();
 renderEvents("eventPreview");
