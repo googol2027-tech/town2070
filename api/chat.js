@@ -1,278 +1,252 @@
-
 import { GoogleGenAI } from '@google/genai';
 
-export default async function handler(req, res) {
-  // POST 요청만 허용
-  if (req.method !== 'POST') {
-    return res.status(405).json({
-      error: 'POST 요청만 지원합니다.'
-    });
+function getText(value) {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object') return '';
+
+  if (typeof value.text === 'string') return value.text;
+
+  if (Array.isArray(value)) {
+    return value.map(getText).filter(Boolean).join('\n');
   }
 
-  // Gemini API 키 확인
+  for (const key of ['content', 'parts', 'output', 'response', 'message', 'steps']) {
+    if (value[key] !== undefined) {
+      const found = getText(value[key]);
+      if (found) return found;
+    }
+  }
+
+  return '';
+}
+
+function cleanString(value, maxLength = 1500) {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+}
+
+function parseJson(text) {
+  const cleaned = String(text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+
+  return JSON.parse(cleaned);
+}
+
+function makeCitizenContext(citizens) {
+  if (!Array.isArray(citizens)) return [];
+
+  return citizens
+    .filter(c => c && typeof c.name === 'string')
+    .slice(0, 20)
+    .map(c => ({
+      name: cleanString(c.name, 40),
+      job: cleanString(c.job, 80),
+      age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
+      personality: cleanString(c.personality, 500),
+      bio: cleanString(c.bio, 700),
+      likes: cleanString(c.likes, 200),
+      status: cleanString(c.status, 100),
+      friend: cleanString(c.friend, 40)
+    }));
+}
+
+function makeHistory(history) {
+  if (!Array.isArray(history)) return [];
+
+  return history
+    .slice(-12)
+    .filter(item =>
+      item &&
+      typeof item.name === 'string' &&
+      typeof item.text === 'string'
+    )
+    .map(item => ({
+      name: cleanString(item.name, 40),
+      text: cleanString(item.text, 700)
+    }));
+}
+
+function validateReplies(value, allowedNames, mainCitizen) {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set();
+
+  return value
+    .filter(item => {
+      if (!item || typeof item !== 'object') return false;
+
+      const name = cleanString(item.name, 40);
+      const text = cleanString(item.text, 900);
+
+      if (!allowedNames.has(name) || !text || seen.has(name)) return false;
+
+      seen.add(name);
+      return true;
+    })
+    .slice(0, 3)
+    .map(item => ({
+      name: cleanString(item.name, 40),
+      text: cleanString(item.text, 900)
+    }));
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'POST 요청만 지원합니다.' });
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
     return res.status(500).json({
-      error: 'Gemini API 키가 서버에 설정되지 않았습니다.'
+      error: '서버에 Gemini API 키가 등록되지 않았습니다. Vercel 환경변수를 확인해 주세요.'
     });
   }
 
   const body = req.body || {};
+  const message = cleanString(body.message, 2000);
 
-  const message = body.message;
-  const mainCitizen = String(body.mainCitizen || '민수');
-
-  const citizens = Array.isArray(body.citizens)
-    ? body.citizens.slice(0, 10)
-    : [];
-
-  const active = Array.isArray(body.active)
-    ? body.active.slice(0, 3)
-    : [mainCitizen];
-
-  const history = Array.isArray(body.history)
-    ? body.history.slice(-12)
-    : [];
-
-  // 입력값 검사
-  if (typeof message !== 'string' || !message.trim()) {
-    return res.status(400).json({
-      error: '메시지를 입력해 주세요.'
-    });
+  if (!message) {
+    return res.status(400).json({ error: '메시지를 입력해 주세요.' });
   }
 
-  if (message.length > 2000) {
-    return res.status(400).json({
-      error: '메시지는 2,000자 이내로 입력해 주세요.'
-    });
-  }
-
-  if (citizens.length === 0) {
-    return res.status(400).json({
-      error: '시민 정보가 전달되지 않았습니다.'
-    });
+  if (typeof body.message !== 'string' || body.message.length > 2000) {
+    return res.status(400).json({ error: '메시지는 2,000자 이내로 입력해 주세요.' });
   }
 
   try {
-    const ai = new GoogleGenAI({
-      apiKey
-    });
+    const ai = new GoogleGenAI({ apiKey });
 
-    // 시민 정보 정리
-    const profiles = citizens.map(c => ({
-      name: String(c.name || '').slice(0, 30),
-      job: String(c.job || '').slice(0, 60),
-      age: Number(c.age) || 0,
-      personality: String(c.personality || '').slice(0, 300),
-      bio: String(c.bio || '').slice(0, 300),
-      likes: String(c.likes || '').slice(0, 150),
-      status: String(c.status || '').slice(0, 60),
-      friend: String(c.friend || '').slice(0, 30)
-    }));
+    /*
+     * 이전 단일 시민 요청 형식도 지원한다.
+     * 현재 index.html은 citizens 배열과 대화 이력을 보내는 형식을 사용한다.
+     */
+    const legacyMode = !Array.isArray(body.citizens) && typeof body.citizen === 'string';
 
-    const allowedNames = profiles.map(c => c.name);
+    if (legacyMode) {
+      const prompt = `당신은 TOWN 2070이라는 가상 미래 도시의 시민입니다.
+아래 시민 설정과 방문자의 메시지를 바탕으로 자연스러운 한국어로 답하세요.
+캐릭터 설정을 유지하고, 자신이 실제 인간이라고 주장하지 마세요.
+보통 2~5문장으로 간결하게 답하세요.
 
-    if (!allowedNames.includes(mainCitizen)) {
-      return res.status(400).json({
-        error: '선택한 시민을 찾을 수 없습니다.'
+[시민 설정]
+${body.citizen.slice(0, 1500)}
+
+[방문자 메시지]
+${message}`;
+
+      const interaction = await ai.interactions.create({
+        model: 'models/gemini-4-hydrogen',
+        input: prompt,
+        generation_config: {
+          max_output_tokens: 800,
+          thinking_level: 'medium'
+        }
       });
+
+      const answer = getText(interaction.steps?.at(-1)) || getText(interaction);
+
+      if (!answer) {
+        throw new Error('Gemini 응답에서 답변 문장을 찾지 못했습니다.');
+      }
+
+      return res.status(200).json({ reply: answer });
     }
 
-    const safeActive = [
-      ...new Set(
-        active.filter(name => allowedNames.includes(name))
-      )
-    ].slice(0, 3);
+    const citizens = makeCitizenContext(body.citizens);
 
-    const safeHistory = history.map(item => ({
-      name: String(item.name || '').slice(0, 30),
-      text: String(item.text || '').slice(0, 1000)
-    }));
+    if (citizens.length === 0) {
+      return res.status(400).json({ error: '시민 정보를 확인할 수 없습니다.' });
+    }
 
-    // AI 대화 프롬프트
-    const prompt = `
-당신은 TOWN 2070이라는 가상 미래 도시의
-시민들과 대화를 진행하는 AI입니다.
+    const allowedNames = new Set(citizens.map(c => c.name));
+    const mainCitizen = cleanString(body.mainCitizen, 40);
+    const active = Array.isArray(body.active)
+      ? [...new Set(body.active.map(name => cleanString(name, 40)).filter(name => allowedNames.has(name)))]
+          .slice(0, 3)
+      : [];
 
-당신의 역할은 시민들의 성격, 직업, 관심사,
-생활 배경과 인간관계를 바탕으로
-자연스러운 대화를 만들어 내는 것입니다.
+    const history = makeHistory(body.history);
+
+    const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 진행하는 대화 시뮬레이터입니다.
+아래 시민들의 성격과 배경을 일관되게 유지하고, 자연스러운 한국어 대화를 만드세요.
+이곳은 가상 도시의 시뮬레이션입니다. 시민을 실제 인간이라고 주장하지 마세요.
 
 [시민 데이터]
-${JSON.stringify(profiles)}
+${JSON.stringify(citizens, null, 2)}
 
-[대화의 중심 시민]
-${mainCitizen}
+[현재 대화 참여 시민]
+${JSON.stringify(active)}
 
-[현재 참여 중인 시민]
-${JSON.stringify(safeActive)}
+[방문자가 대화를 시작한 시민]
+${mainCitizen || '지정되지 않음'}
 
-[이전 대화 기록]
-${JSON.stringify(safeHistory)}
+[최근 대화 이력]
+${JSON.stringify(history, null, 2)}
 
-[방문자의 새로운 메시지]
-${message.trim()}
+[방문자의 새 메시지]
+${message}
 
-━━━━━━━━━━━━━━━━━━
-시민 행동 규칙
-━━━━━━━━━━━━━━━━━━
+[대화 작성 규칙]
+- 방문자에게 답하는 시민은 1~3명으로 제한하세요.
+- 각 시민은 자기 성격, 직업, 관심사, 관계와 현재 대화 흐름에 맞게 말하세요.
+- 이전 시민의 말에 동의하거나, 질문하거나, 가볍게 반박하거나, 자기 경험을 덧붙이는 등 서로의 발언에 실제로 반응하세요.
+- 매번 같은 인사나 같은 문장 구조를 반복하지 마세요. 불필요한 인사말과 상투적인 마무리는 피하세요.
+- 모든 시민이 매번 말할 필요는 없습니다. 대화에 어울리는 시민만 참여시키세요.
+- 시민끼리 서로 대화하더라도 방문자가 보낸 메시지와 최근 이력을 벗어나 갑자기 다른 주제로 전환하지 마세요.
+- 대화에 자연스럽게 맞을 때만 방문자에게 짧은 질문을 하세요. 매 답변마다 질문하지 마세요.
+- 응답은 한국어로, 시민별 1~3문장 정도로 간결하게 작성하세요.
+- 시민 이름은 제공된 시민 데이터에 있는 이름만 사용하세요.
+- 참여 시민 목록에는 실제로 답변한 시민 이름만 넣으세요.
 
-1. 시민들은 각자 독립적인 성격과 생활을 가진 존재처럼 행동합니다.
-
-2. 처음 선택한 시민을 중심으로 대화를 시작합니다.
-
-3. 방문자가 다른 시민의 이름을 직접 부르지 않아도
-   대화 주제와 관련이 있다면 시민이 자발적으로 참여할 수 있습니다.
-
-4. 시민의 직업, 관심사, 경험, 현재 위치,
-   친한 시민과의 관계를 고려합니다.
-
-5. 한 번의 대화에서 참여하는 시민은
-   최소 1명, 최대 3명입니다.
-
-6. 관련성이 낮은 시민은 억지로 등장시키지 않습니다.
-
-7. 현재 참여 중인 시민도 대화 주제가 바뀌면
-   자연스럽게 대화에서 빠질 수 있습니다.
-
-8. 새로운 주제와 관련된 시민이
-   기존 참여자를 대신해 등장할 수 있습니다.
-
-9. 시민들은 방문자에게만 답변하지 않아도 됩니다.
-   서로의 말에 반응하거나 의견을 주고받을 수 있습니다.
-
-10. 모든 시민이 매번 답변할 필요는 없습니다.
-
-11. 시민마다 고유한 성격과 말투를 유지합니다.
-
-12. 이전 대화 내용을 참고해 이야기를 자연스럽게 이어갑니다.
-
-13. 시민 데이터에 없는 새로운 시민을 만들지 않습니다.
-
-14. 실제로 말하지 않는 시민을 replies에 넣지 않습니다.
-
-15. participants에는 다음 대화에서
-    참여할 가능성이 있는 시민을 최대 3명까지 넣습니다.
-
-16. 방문자의 메시지에 대한 답변은
-    반드시 한 명 이상 작성합니다.
-
-17. 첫 대화에서는 중심 시민이 반드시 답변합니다.
-
-18. 답변은 자연스러운 한국어로 작성하고
-    보통 1~4문장으로 간결하게 유지합니다.
-
-━━━━━━━━━━━━━━━━━━
-출력 형식
-━━━━━━━━━━━━━━━━━━
-
-반드시 JSON만 출력합니다.
-마크다운이나 별도 설명을 붙이지 마세요.
-
+반드시 아래 JSON 형식만 출력하세요. 코드 블록이나 설명을 덧붙이지 마세요.
 {
-  "participants": ["민수", "서연"],
+  "participants": ["시민 이름"],
   "replies": [
-    {
-      "name": "민수",
-      "text": "시민의 답변"
-    },
-    {
-      "name": "서연",
-      "text": "시민의 답변"
-    }
+    { "name": "시민 이름", "text": "시민의 대사" }
   ]
-}
+}`;
 
-participants에는 다음 대화의 참여 시민을 넣습니다.
-replies에는 이번 차례에 실제로 말하는 시민만 넣습니다.
-`;
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt
-    });
-
-    const raw = response.text || '';
-
-    if (!raw.trim()) {
-      throw new Error('AI 답변이 비어 있습니다.');
-    }
-
-    // JSON 코드 블록 제거
-    const cleaned = raw
-      .replace(/^```json\s*/i, '')
-      .replace(/^```\s*/i, '')
-      .replace(/\s*```$/, '')
-      .trim();
-
-    const result = JSON.parse(cleaned);
-
-    // 시민 이름 검증
-    let replies = Array.isArray(result.replies)
-      ? result.replies
-          .filter(r =>
-            r &&
-            allowedNames.includes(r.name) &&
-            typeof r.text === 'string' &&
-            r.text.trim()
-          )
-          .slice(0, 3)
-          .map(r => ({
-            name: r.name,
-            text: r.text.slice(0, 1000)
-          }))
-      : [];
-
-    if (replies.length === 0) {
-      throw new Error('유효한 시민 답변이 없습니다.');
-    }
-
-    // 첫 대화에서는 중심 시민을 포함
-    if (
-      safeHistory.length === 0 &&
-      !replies.some(r => r.name === mainCitizen)
-    ) {
-      replies[0].name = mainCitizen;
-    }
-
-    // 다음 차례 참여자 결정
-    let participants = Array.isArray(result.participants)
-      ? [
-          ...new Set(
-            result.participants.filter(name =>
-              allowedNames.includes(name)
-            )
-          )
-        ].slice(0, 3)
-      : [];
-
-    // 실제 답변한 시민은 참여자에 포함
-    replies.forEach(reply => {
-      if (
-        !participants.includes(reply.name) &&
-        participants.length < 3
-      ) {
-        participants.push(reply.name);
+    const interaction = await ai.interactions.create({
+      model: 'models/gemini-4-hydrogen',
+      input: prompt,
+      generation_config: {
+        max_output_tokens: 1200,
+        thinking_level: 'medium'
       }
     });
 
-    if (participants.length === 0) {
-      participants = [mainCitizen];
+    const rawText = getText(interaction.steps?.at(-1)) || getText(interaction);
+
+    if (!rawText) {
+      throw new Error('Gemini 응답에서 대화 내용을 찾지 못했습니다.');
     }
 
-    // 프런트엔드로 전달
+    const parsed = parseJson(rawText);
+    const replies = validateReplies(parsed.replies, allowedNames, mainCitizen);
+
+    if (replies.length === 0) {
+      throw new Error('Gemini 응답에 유효한 시민 대사가 없습니다.');
+    }
+
+    const replyNames = new Set(replies.map(reply => reply.name));
+    const participants = Array.isArray(parsed.participants)
+      ? [...new Set(parsed.participants
+          .map(name => cleanString(name, 40))
+          .filter(name => allowedNames.has(name) && replyNames.has(name)))]
+          .slice(0, 3)
+      : replies.map(reply => reply.name);
+
     return res.status(200).json({
-      participants,
+      participants: participants.length ? participants : replies.map(reply => reply.name),
       replies
     });
-
   } catch (error) {
     console.error('Gemini API error:', error);
 
     return res.status(502).json({
-      error: 'Gemini 연결 실패: ' +
-        (error.message || '알 수 없는 오류')
+      error: 'Gemini 응답을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
     });
   }
-}
+    }
