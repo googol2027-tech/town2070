@@ -2,34 +2,14 @@
 import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 
-function getText(value) {
-  if (typeof value === 'string') return value;
-  if (!value || typeof value !== 'object') return '';
-
-  if (typeof value.text === 'string') return value.text;
-
-  if (Array.isArray(value)) {
-    return value.map(getText).filter(Boolean).join('\n');
-  }
-
-  for (const key of ['content', 'parts', 'output', 'response', 'message', 'steps']) {
-    if (value[key] !== undefined) {
-      const found = getText(value[key]);
-      if (found) return found;
-    }
-  }
-
-  return '';
-}
-
 function cleanString(value, maxLength = 500) {
   return typeof value === 'string'
     ? value.trim().slice(0, maxLength)
     : '';
 }
 
-function parseJson(text) {
-  const cleaned = String(text || '')
+function parseJson(value) {
+  const cleaned = String(value || '')
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/, '');
@@ -65,15 +45,6 @@ function getTimePeriod() {
   return '밤';
 }
 
-function getSlotStart() {
-  const now = Date.now();
-  const interval = 3 * 60 * 60 * 1000;
-
-  return new Date(
-    Math.floor(now / interval) * interval
-  ).toISOString();
-}
-
 function normalizeCitizens(value) {
   if (!Array.isArray(value)) return [];
 
@@ -97,56 +68,6 @@ function normalizeCitizens(value) {
     .filter(c => c.name);
 }
 
-function normalizeRecentFeed(value) {
-  if (!Array.isArray(value)) return [];
-
-  return value.slice(0, 12).map(item => {
-    if (Array.isArray(item)) {
-      return {
-        name: cleanString(item[0], 40),
-        time: cleanString(item[1], 20),
-        text: cleanString(item[2], 500),
-        tag: cleanString(item[3], 40)
-      };
-    }
-
-    if (item && typeof item === 'object') {
-      return {
-        name: cleanString(item.name, 40),
-        time: cleanString(item.time, 20),
-        text: cleanString(item.text, 500),
-        tag: cleanString(item.tag, 40)
-      };
-    }
-
-    return null;
-  }).filter(item => item && item.name && item.text);
-}
-
-function normalizeRecentEvents(value) {
-  if (!Array.isArray(value)) return [];
-
-  return value.slice(0, 8).map(item => {
-    if (Array.isArray(item)) {
-      return {
-        title: cleanString(item[1], 100),
-        text: cleanString(item[2], 300),
-        time: cleanString(item[3], 30)
-      };
-    }
-
-    if (item && typeof item === 'object') {
-      return {
-        title: cleanString(item.title, 100),
-        text: cleanString(item.text, 300),
-        time: cleanString(item.time, 30)
-      };
-    }
-
-    return null;
-  }).filter(item => item && item.title && item.text);
-}
-
 function validateFeed(value, allowedNames) {
   if (!Array.isArray(value)) return [];
 
@@ -168,7 +89,6 @@ function validateFeed(value, allowedNames) {
     }
 
     usedNames.add(name);
-
     return { name, text, tag };
   }).filter(Boolean);
 }
@@ -190,7 +110,7 @@ function getSupabase() {
   const key = process.env.SUPABASE_SECRET_KEY;
 
   if (!url || !key) {
-    throw new Error('Supabase 환경변수가 등록되지 않았습니다.');
+    throw new Error('Supabase 환경변수가 없습니다.');
   }
 
   return createClient(url, key, {
@@ -201,33 +121,32 @@ function getSupabase() {
   });
 }
 
-// 현재 3시간 슬롯에 저장된 피드와 공지
-async function getSavedData(supabase, slotStart) {
+// 웹사이트에는 가장 최근 피드와 공지를 반환합니다.
+async function getLatestData(supabase) {
   const { data: posts, error: postError } = await supabase
     .from('citizen_posts')
     .select('citizen_name, content, tag, created_at')
-    .eq('slot_start', slotStart)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false })
+    .limit(10);
 
   if (postError) throw postError;
 
   const { data: events, error: eventError } = await supabase
     .from('city_announcements')
     .select('title, content, created_at')
-    .eq('slot_start', slotStart)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(1);
 
   if (eventError) throw eventError;
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt: posts?.[0]?.created_at || null,
     feed: (posts || []).map(p => ({
       name: p.citizen_name,
       text: p.content,
       tag: p.tag || '시민 일상'
     })),
-    event: events && events.length
+    event: events?.length
       ? {
           icon: '🏙️',
           title: events[0].title,
@@ -237,7 +156,7 @@ async function getSavedData(supabase, slotStart) {
   };
 }
 
-// Supabase에서 이전 24시간의 실제 기록을 불러옵니다.
+// 이전 24시간의 실제 기록을 불러옵니다.
 async function getRecentHistory(supabase) {
   const since = new Date(
     Date.now() - 24 * 60 * 60 * 1000
@@ -276,6 +195,10 @@ async function getRecentHistory(supabase) {
   };
 }
 
+function randomIntervalHours() {
+  return Math.floor(Math.random() * 6) + 1;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({
@@ -283,154 +206,122 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    return res.status(500).json({
-      error: '서버에 Gemini API 키가 등록되지 않았습니다.'
-    });
-  }
-
-  const body = req.body || {};
-  const citizens = normalizeCitizens(body.citizens);
-
-  if (citizens.length === 0) {
-    return res.status(400).json({
-      error: '시민 정보를 확인할 수 없습니다.'
-    });
-  }
-
   let supabase;
-  let slotStart;
-  let ownsSlot = false;
 
   try {
     supabase = getSupabase();
-    slotStart = getSlotStart();
 
-    // 같은 3시간 슬롯의 중복 생성을 차단합니다.
-    const { error: slotError } = await supabase
-      .from('city_generation_slots')
-      .insert({
-        slot_start: slotStart,
-        status: 'generating'
+    // 일반 웹사이트 요청은 읽기만 수행합니다.
+    // 실제 생성은 비밀 키를 가진 예약 실행만 가능합니다.
+    const cronSecret = process.env.CRON_SECRET;
+    const suppliedSecret = req.headers['x-cron-secret'];
+
+    if (!suppliedSecret) {
+      const saved = await getLatestData(supabase);
+
+      return res.status(200).json({
+        ...saved,
+        readOnly: true
       });
-
-    if (slotError) {
-      if (slotError.code === '23505') {
-        const saved = await getSavedData(
-          supabase,
-          slotStart
-        );
-
-        return res.status(200).json({
-          ...saved,
-          duplicate: true
-        });
-      }
-
-      throw slotError;
     }
 
-    ownsSlot = true;
+    if (!cronSecret) {
+      throw new Error('CRON_SECRET 환경변수가 없습니다.');
+    }
 
-    // 이전 24시간의 시민 일상과 도시 공지를 불러옵니다.
-    const history = await getRecentHistory(supabase);
+    if (suppliedSecret !== cronSecret) {
+      return res.status(401).json({
+        error: '예약 실행 인증에 실패했습니다.'
+      });
+    }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const body = req.body || {};
+    const citizens = normalizeCitizens(body.citizens);
+
+    if (citizens.length === 0) {
+      return res.status(400).json({
+        error: '시민 정보가 없습니다.'
+      });
+    }
+
+    // Supabase 함수가 실행 가능 여부를 원자적으로 확인합니다.
+    const { data: claimed, error: claimError } = await supabase
+      .rpc('claim_city_feed_schedule');
+
+    if (claimError) throw claimError;
+
+    if (!claimed) {
+      const saved = await getLatestData(supabase);
+
+      return res.status(200).json({
+        ...saved,
+        skipped: true,
+        reason: '다음 업데이트 예정 시간이 아직 되지 않았습니다.'
+      });
+    }
 
     const now = getKoreanTime();
     const period = getTimePeriod();
 
-    const recentFeed = normalizeRecentFeed(
-      body.recentFeed
-    );
-
-    const recentEvents = normalizeRecentEvents(
-      body.recentEvents
-    );
+    const history = await getRecentHistory(supabase);
 
     const allowedNames = new Set(
       citizens.map(c => c.name)
     );
 
     const prompt = `
-당신은 TOWN 2070이라는 가상 미래 도시의 생활 시뮬레이션 AI입니다.
+당신은 TOWN 2070 가상 미래 도시의 생활 시뮬레이션 AI입니다.
 
-현재 한국 시간:
-${now}
-
-현재 시간대:
-${period}
-
-이 도시는 실제로 시간이 흐르고 시민들이 각자의 삶을 살아가는 가상 도시입니다.
+현재 한국 시간: ${now}
+현재 시간대: ${period}
 
 [시민 정보]
 ${JSON.stringify(citizens, null, 2)}
 
-[Supabase에 저장된 이전 24시간의 시민 일상]
+[이전 24시간의 시민 일상]
 ${JSON.stringify(history.posts, null, 2)}
 
-[Supabase에 저장된 이전 24시간의 도시 공지]
+[이전 24시간의 도시 공지]
 ${JSON.stringify(history.events, null, 2)}
 
-[브라우저에서 전달된 최근 피드]
-${JSON.stringify(recentFeed, null, 2)}
+반드시 다음 규칙을 지키세요.
 
-[브라우저에서 전달된 최근 공지]
-${JSON.stringify(recentEvents, null, 2)}
+1. 시간의 흐름
+- 이전 기록 이후 시간이 지난 것처럼 새로운 일상을 만드세요.
+- 현재 시간대인 ${period}에 맞는 생활을 반영하세요.
+- 아침, 낮, 저녁, 밤의 활동을 구분하세요.
+- 시민 모두가 같은 행동을 하지 않도록 하세요.
 
-다음 규칙을 반드시 지키세요.
-
-[1. 시간의 흐름]
-- 이전 기록에서 시간이 지난 것처럼 새로운 일상을 작성하세요.
-- 이전에 있었던 일의 결과나 후속 상황을 자연스럽게 반영하세요.
-- 현재 시간대인 ${period}에 어울리는 활동을 작성하세요.
-- 아침에는 출근, 기상, 식사, 준비 등을 반영할 수 있습니다.
-- 낮에는 업무, 공부, 외출, 만남 등을 반영할 수 있습니다.
-- 저녁에는 귀가, 식사, 휴식, 약속 등을 반영할 수 있습니다.
-- 밤에는 귀가 후 활동, 대화, 휴식, 수면 준비 등을 반영할 수 있습니다.
-- 모든 시민이 매번 같은 시간에 같은 행동을 하지 않도록 하세요.
-
-[2. 시민의 개성]
-- 시민의 직업, 성격, 관심사, 현재 상태, 친구 관계를 반영하세요.
+2. 시민의 개성
+- 직업, 성격, 관심사, 친구 관계를 반영하세요.
 - 시민마다 말투와 생각이 달라야 합니다.
-- 이전에 등장한 인물과 관계를 이어 가세요.
-- 시민의 성격이나 인간관계가 갑자기 바뀌지 않도록 하세요.
+- 성격과 인간관계가 갑자기 바뀌지 않도록 하세요.
 
-[3. 이야기의 연속성]
-- 이전 게시물에서 언급된 약속, 만남, 사건, 고민 등을 기억하세요.
-- 이전에 해결되지 않은 문제가 있다면 다음 상황에서 이어 갈 수 있습니다.
-- 이전에 만났던 시민과 다시 만나거나 대화를 나눌 수 있습니다.
-- 이전에 있었던 일을 매번 처음 겪는 것처럼 작성하지 마세요.
-- 이전 기록과 모순되는 내용을 만들지 마세요.
+3. 이야기의 연속성
+- 이전 약속, 만남, 사건, 고민을 이어 가세요.
+- 해결되지 않은 문제는 다음 상황에서 이어 갈 수 있습니다.
+- 과거에 있었던 일을 처음 겪는 것처럼 반복하지 마세요.
+- 이전 기록과 모순되지 않도록 하세요.
 
-[4. 중복 방지]
-- 이전 24시간의 게시물과 똑같은 내용은 작성하지 마세요.
-- 문장만 바꾸고 같은 사건을 반복하지 마세요.
-- 같은 시민이 매번 같은 장소에서 같은 행동을 하지 않도록 하세요.
-- 새로운 일상, 새로운 생각, 새로운 대화를 만들어 주세요.
+4. 중복 방지
+- 이전 게시물과 똑같거나 사실상 같은 내용을 만들지 마세요.
+- 같은 장소와 행동만 반복하지 마세요.
+- 새로운 경험과 생각을 만들어 주세요.
 
-[5. 시민 피드 생성]
-- 이번에는 시민 피드를 4~6개 생성하세요.
-- 서로 다른 시민의 게시물로 구성하세요.
-- 시민 데이터에 존재하는 이름만 사용하세요.
-- 각 게시물은 name, text, tag 필드를 가져야 합니다.
-- 게시물은 자연스러운 한국어 1~2문장으로 작성하세요.
-- 시민끼리 서로의 게시물에 반응하거나 대화를 이어 갈 수 있습니다.
-- 일상, 감정, 업무, 취미, 인간관계, 도시 생활 등을 다양하게 다루세요.
-- 실제로 확인하지 않은 사건을 사실처럼 단정하지 마세요.
+5. 시민 피드
+- 서로 다른 시민의 게시물 4~6개를 생성하세요.
+- 시민 정보에 있는 이름만 사용하세요.
+- 각 게시물은 name, text, tag를 포함하세요.
+- 자연스러운 한국어 1~2문장으로 작성하세요.
+- 일상, 감정, 업무, 취미, 인간관계를 다양하게 다루세요.
 
-[6. 도시 공지]
-- event는 새로운 공식 도시 공지 1개 또는 null입니다.
-- 공지는 시민 개인의 일상이 아니라 도시 시스템의 공식 안내입니다.
-- 이전 공지와 같은 제목이나 내용을 반복하지 마세요.
-- 근거 없는 긴급 상황이나 통계 수치를 만들지 마세요.
-- 새 공지가 자연스럽지 않으면 null을 반환하세요.
+6. 도시 공지
+- event는 공식 도시 공지 1개 또는 null입니다.
+- 이전 공지를 반복하지 마세요.
+- 새로운 공지가 자연스럽지 않으면 null을 반환하세요.
 
 반드시 JSON만 출력하세요.
 
-형식:
 {
   "feed": [
     {
@@ -446,26 +337,30 @@ ${JSON.stringify(recentEvents, null, 2)}
   }
 }
 
-공지사항이 없으면 event는 null로 반환하세요.
+공지가 없으면 event는 null입니다.
 `;
 
-    const interaction = await ai.interactions.create({
-      model: 'models/gemini-4-hydrogen',
-      input: prompt,
-      generation_config: {
-        max_output_tokens: 2400,
-        thinking_level: 'medium'
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY가 없습니다.');
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+
+    const result = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        maxOutputTokens: 2400
       }
     });
 
-    const rawText =
-      getText(interaction.steps?.at(-1)) ||
-      getText(interaction);
+    const rawText = result.text;
 
     if (!rawText) {
-      throw new Error(
-        'Gemini 응답에서 피드 내용을 찾지 못했습니다.'
-      );
+      throw new Error('Gemini 응답이 비어 있습니다.');
     }
 
     const parsed = parseJson(rawText);
@@ -481,6 +376,28 @@ ${JSON.stringify(recentEvents, null, 2)}
       throw new Error('유효한 시민 피드가 없습니다.');
     }
 
+    // 다음 업데이트 간격을 1~6시간 중 무작위로 선택합니다.
+    const intervalHours = randomIntervalHours();
+
+    const nextRunAt = new Date(
+      Date.now() + intervalHours * 60 * 60 * 1000
+    ).toISOString();
+
+    // 각 생성 실행마다 고유한 슬롯 시간을 사용합니다.
+    const slotStart = new Date().toISOString();
+
+    // 다음 예약 시각을 저장합니다.
+    const { error: scheduleError } = await supabase
+      .from('city_feed_schedule')
+      .update({
+        next_run_at: nextRunAt,
+        last_run_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', 1);
+
+    if (scheduleError) throw scheduleError;
+
     // 시민 피드 저장
     const postRows = feed.map(item => ({
       citizen_name: item.name,
@@ -489,15 +406,15 @@ ${JSON.stringify(recentEvents, null, 2)}
       slot_start: slotStart
     }));
 
-    const { error: savePostError } = await supabase
+    const { error: postError } = await supabase
       .from('citizen_posts')
       .insert(postRows);
 
-    if (savePostError) throw savePostError;
+    if (postError) throw postError;
 
     // 도시 공지 저장
     if (event) {
-      const { error: saveEventError } = await supabase
+      const { error: eventError } = await supabase
         .from('city_announcements')
         .insert({
           title: event.title,
@@ -505,41 +422,35 @@ ${JSON.stringify(recentEvents, null, 2)}
           slot_start: slotStart
         });
 
-      if (saveEventError) throw saveEventError;
+      if (eventError) throw eventError;
     }
-
-    // 생성 완료 표시
-    const { error: completeError } = await supabase
-      .from('city_generation_slots')
-      .update({
-        status: 'completed',
-        complete_at: new Date().toISOString()
-      })
-      .eq('slot_start', slotStart);
-
-    if (completeError) throw completeError;
 
     return res.status(200).json({
       generatedAt: new Date().toISOString(),
       feed,
-      event
+      event,
+      intervalHours,
+      nextRunAt,
+      success: true
     });
 
   } catch (error) {
     console.error('Feed API error:', error);
 
-    if (ownsSlot && supabase && slotStart) {
+    // 실패하면 다음 예약 실행에서 다시 시도할 수 있도록 합니다.
+    if (supabase) {
       await supabase
-        .from('city_generation_slots')
+        .from('city_feed_schedule')
         .update({
-          status: 'failed',
-          complete_at: new Date().toISOString()
+          next_run_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
         })
-        .eq('slot_start', slotStart);
+        .eq('id', 1);
     }
 
     return res.status(502).json({
-      error: '새 피드를 생성하거나 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'
+      error: '피드 생성 또는 저장에 실패했습니다.',
+      detail: error.message
     });
   }
 }
