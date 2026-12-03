@@ -7,73 +7,129 @@ const ALLOWED_CITIZENS = [
 ];
 
 function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SECRET_KEY
+  );
+}
 
-  if (!url || !key) {
-    throw new Error('Supabase environment variables are missing.');
-  }
+// 한국 시간 기준 날짜
+function getKoreanDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
 
-  return createClient(url, key);
+function validVisitorId(value) {
+  return typeof value === 'string' &&
+    /^[a-zA-Z0-9_-]{16,100}$/.test(value);
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'POST only' });
-  }
-
   try {
-    const citizenName = String(req.body?.citizenName || '').trim();
-    const visitorId = String(req.body?.visitorId || '').trim();
-
-    if (!ALLOWED_CITIZENS.includes(citizenName)) {
-      return res.status(400).json({ error: 'Invalid citizen.' });
-    }
-
-    if (!/^[a-zA-Z0-9_-]{16,100}$/.test(visitorId)) {
-      return res.status(400).json({ error: 'Invalid visitor ID.' });
-    }
-
     const supabase = getSupabase();
 
-    const { data, error } = await supabase
-      .from('citizen_likes')
-      .insert({
-        citizen_name: citizenName,
-        visitor_id: visitorId
-      })
-      .select('id')
-      .single();
+    // 현재 방문자의 좋아요 상태와 전체 누적 수 조회
+    if (req.method === 'GET') {
+      const visitorId = String(req.query?.visitorId || '');
 
-    if (error) {
-      if (error.code === '23505') {
-        return res.status(409).json({
-          success: false,
-          alreadyLiked: true
-        });
+      if (!validVisitorId(visitorId)) {
+        return res.status(400).json({ error: 'Invalid visitor ID.' });
       }
 
-      throw error;
+      const today = getKoreanDate();
+
+      const results = await Promise.all(
+        ALLOWED_CITIZENS.map(async name => {
+          const [total, todayLike] = await Promise.all([
+            supabase
+              .from('citizen_likes')
+              .select('*', { count: 'exact', head: true })
+              .eq('citizen_name', name),
+
+            supabase
+              .from('citizen_likes')
+              .select('id', { count: 'exact', head: true })
+              .eq('citizen_name', name)
+              .eq('visitor_id', visitorId)
+              .eq('liked_on', today)
+          ]);
+
+          if (total.error) throw total.error;
+          if (todayLike.error) throw todayLike.error;
+
+          return {
+            name,
+            count: total.count || 0,
+            liked: (todayLike.count || 0) > 0
+          };
+        })
+      );
+
+      return res.status(200).json({
+        success: true,
+        citizens: results
+      });
     }
 
-    const { count, error: countError } = await supabase
-      .from('citizen_likes')
-      .select('*', { count: 'exact', head: true })
-      .eq('citizen_name', citizenName);
+    // 좋아요 등록
+    if (req.method === 'POST') {
+      const citizenName = String(req.body?.citizenName || '').trim();
+      const visitorId = String(req.body?.visitorId || '').trim();
 
-    if (countError) throw countError;
+      if (!ALLOWED_CITIZENS.includes(citizenName)) {
+        return res.status(400).json({ error: 'Invalid citizen.' });
+      }
 
-    return res.status(200).json({
-      success: true,
-      alreadyLiked: false,
-      count
-    });
+      if (!validVisitorId(visitorId)) {
+        return res.status(400).json({ error: 'Invalid visitor ID.' });
+      }
+
+      const today = getKoreanDate();
+
+      const { error } = await supabase
+        .from('citizen_likes')
+        .insert({
+          citizen_name: citizenName,
+          visitor_id: visitorId,
+          liked_on: today
+        });
+
+      if (error) {
+        if (error.code === '23505') {
+          return res.status(409).json({
+            success: false,
+            alreadyLiked: true
+          });
+        }
+
+        throw error;
+      }
+
+      const { count, error: countError } = await supabase
+        .from('citizen_likes')
+        .select('*', { count: 'exact', head: true })
+        .eq('citizen_name', citizenName);
+
+      if (countError) throw countError;
+
+      return res.status(200).json({
+        success: true,
+        alreadyLiked: false,
+        count: count || 0
+      });
+    }
+
+    return res.status(405).json({ error: 'Method not allowed.' });
 
   } catch (error) {
     console.error('Like API error:', error);
 
     return res.status(500).json({
-      error: 'Could not save like.'
+      error: 'Could not process like.'
     });
   }
 }
