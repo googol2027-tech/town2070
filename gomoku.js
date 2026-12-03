@@ -1,6 +1,6 @@
 
 /* TOWN 2070 — Renju Gomoku module
- * Difficulty balancing revision.
+ * Beginner tactical safety revision.
  * Beginner / Intermediate: local strategic AI.
  * Advanced: Rapfi NNUE engine.
  */
@@ -618,8 +618,10 @@
     return found;
   }
 
-  // 즉시 승리할 수 있는 위치를 찾는다.
-  function findImmediateWin(color) {
+  // 모든 즉시 승리 위치를 찾는다.
+  function findImmediateWins(color) {
+    const wins = [];
+
     for (let r=0; r<SIZE; r++) {
       for (let c=0; c<SIZE; c++) {
         if (state.board[r][c] !== EMPTY) continue;
@@ -630,29 +632,70 @@
         const win = hasWon(r,c,color);
         state.board[r][c] = EMPTY;
 
-        if (win) return [r,c];
+        if (win) wins.push([r,c]);
       }
     }
 
-    return null;
+    return wins;
   }
 
-  // 상대의 즉시 승리 위치를 막는다.
+  function findImmediateWin(color) {
+    return findImmediateWins(color)[0] || null;
+  }
+
+  // 상대의 단일 즉시 승리 지점을 막는다.
   function findImmediateBlock(color) {
     const opponent = color === WHITE ? BLACK : WHITE;
-    const threat = findImmediateWin(opponent);
+    const threats = findImmediateWins(opponent);
 
-    if (!threat) return null;
+    if (threats.length !== 1) return null;
 
-    if (state.board[threat[0]][threat[1]] !== EMPTY) {
-      return null;
+    return threats[0];
+  }
+
+  // 후보 수를 둔 뒤 상대에게 즉시 승리를 허용하는지 검사한다.
+  function countImmediateThreatsAfterMove(r,c,color) {
+    state.board[r][c] = color;
+
+    const opponent = color === WHITE ? BLACK : WHITE;
+    const threats = findImmediateWins(opponent);
+
+    state.board[r][c] = EMPTY;
+
+    return threats.length;
+  }
+
+  // 상대의 열린 3목 위협을 평가한다.
+  function countOpenThreeThreats(color) {
+    let count = 0;
+
+    for (let r=0; r<SIZE; r++) {
+      for (let c=0; c<SIZE; c++) {
+        if (state.board[r][c] !== EMPTY) continue;
+        if (color === BLACK && forbiddenAt(r,c)) continue;
+
+        state.board[r][c] = color;
+
+        let createsFour = false;
+
+        for (const [dr,dc] of DIRS) {
+          const wins = winningPointsForDirection(
+            r,c,dr,dc,color
+          );
+
+          if (wins.length >= 2) {
+            createsFour = true;
+            break;
+          }
+        }
+
+        state.board[r][c] = EMPTY;
+
+        if (createsFour) count++;
+      }
     }
 
-    if (color === BLACK && forbiddenAt(threat[0],threat[1])) {
-      return null;
-    }
-
-    return threat;
+    return count;
   }
 
   function chooseAIMove() {
@@ -662,48 +705,91 @@
 
     candidates.sort((a,b) => b[2]-a[2]);
 
-    // 초급: 즉시 승리만 놓치지 않고, 방어와 공격은 불완전하게 수행
-    if (state.level === "beginner") {
-      const win = findImmediateWin(WHITE);
-      if (win && Math.random() < 0.65) {
-        return [win[0],win[1],0];
-      }
+    // 1. 자기 즉시 승리는 무조건 선택한다.
+    const win = findImmediateWin(WHITE);
 
-      const pool = candidates.slice(
-        0,
-        Math.min(8,candidates.length)
-      );
-
-      // 후보 상위권 안에서도 선택을 분산시켜 실수 가능성을 높임
-      const index = Math.floor(
-        Math.pow(Math.random(),0.8) * pool.length
-      );
-
-      return pool[index];
+    if (win) {
+      return [win[0],win[1],0];
     }
 
-    // 중급: 자기 승리와 상대의 즉시 승리를 우선적으로 처리
+    // 2. 상대가 한 곳에서 즉시 이길 수 있으면 반드시 막는다.
+    const blackWins = findImmediateWins(BLACK);
+
+    if (blackWins.length === 1) {
+      const [r,c] = blackWins[0];
+
+      return [r,c,0];
+    }
+
+    // 3. 후보 수를 실제로 시험해 안전성을 평가한다.
+    const evaluated = [];
+
+    for (const move of candidates) {
+      const [r,c,baseScore] = move;
+
+      // 백돌을 임시로 놓는다.
+      state.board[r][c] = WHITE;
+
+      // 백돌을 놓은 뒤 흑이 즉시 이길 수 있는지 확인한다.
+      const immediateThreats = findImmediateWins(BLACK);
+
+      // 흑의 열린 3목 위협을 계산한다.
+      const openThreeThreats = countOpenThreeThreats(BLACK);
+
+      // 백의 공격 형태도 평가한다.
+      const ownAttack = evaluatePoint(r,c,WHITE);
+
+      state.board[r][c] = EMPTY;
+
+      let score = baseScore + ownAttack * 0.25;
+
+      // 즉시 패배를 허용하는 후보는 매우 큰 감점.
+      score -= immediateThreats.length * 1000000;
+
+      // 상대의 열린 3목 위협을 방치하는 후보도 감점.
+      score -= openThreeThreats * 2500;
+
+      evaluated.push({
+        move,
+        score,
+        immediateThreats: immediateThreats.length
+      });
+    }
+
+    // 즉시 패배를 허용하지 않는 후보를 우선한다.
+    let safeMoves = evaluated.filter(
+      item => item.immediateThreats === 0
+    );
+
+    // 안전한 수가 하나도 없다면 피해가 가장 적은 수를 찾는다.
+    if (!safeMoves.length) {
+      safeMoves = evaluated;
+    }
+
+    safeMoves.sort((a,b) => b.score-a.score);
+
+    // 4. 중급은 상위 두 후보 안에서 선택한다.
     if (state.level === "intermediate") {
-      const win = findImmediateWin(WHITE);
-      if (win) return [win[0],win[1],0];
-
-      const block = findImmediateBlock(WHITE);
-
-      if (block && Math.random() < 0.88) {
-        return [block[0],block[1],0];
-      }
-
-      const pool = candidates.slice(
+      const pool = safeMoves.slice(
         0,
-        Math.min(3,candidates.length)
+        Math.min(2,safeMoves.length)
       );
 
       return pool[
         Math.floor(Math.random()*pool.length)
-      ];
+      ].move;
     }
 
-    return candidates[0];
+    // 5. 초급은 기본기를 유지하면서 상위 네 후보 중 선택한다.
+    // 복잡한 장기 전략에서는 중급보다 실수할 가능성이 높다.
+    const pool = safeMoves.slice(
+      0,
+      Math.min(4,safeMoves.length)
+    );
+
+    return pool[
+      Math.floor(Math.random()*pool.length)
+    ].move;
   }
 
   async function citizenTalk(kind,message) {
@@ -963,10 +1049,8 @@
       let move;
 
       if (useRapfi) {
-        // 상급: Rapfi 전문 엔진
         move = await askRapfiForMove();
       } else {
-        // 초급·중급: 자체 전략 AI
         const candidate = chooseAIMove();
 
         move = candidate
