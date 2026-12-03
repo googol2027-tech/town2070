@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ko">
 <head>
@@ -622,10 +621,15 @@ async function loadLiveFeed(){
     return true;
    });
 
-   const time=formatTime(data.generatedAt);
-   feed=uniqueItems.map(item=>[
+   /* 시민별 실제 저장 시간을 사용하고, 최신 게시물부터 표시 */
+   const sortedItems=[...uniqueItems].sort((a,b)=>{
+    return new Date(b.createdAt||data.generatedAt)
+     - new Date(a.createdAt||data.generatedAt);
+   });
+
+   feed=sortedItems.map(item=>[
     item.name,
-    time,
+    formatTime(item.createdAt||data.generatedAt),
     item.text.trim(),
     typeof item.tag==="string"&&item.tag.trim()?item.tag.trim():"시민 일상"
    ]);
@@ -702,4 +706,4 @@ loadLiveFeed();
 setInterval(loadLiveFeed,120000);
 </script>
 </body>
-</html>
+ </html>
