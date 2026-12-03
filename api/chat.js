@@ -22,7 +22,9 @@ function getText(value) {
 }
 
 function cleanString(value, maxLength = 1500) {
-  return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
+  return typeof value === 'string'
+    ? value.trim().slice(0, maxLength)
+    : '';
 }
 
 function parseJson(text) {
@@ -34,6 +36,48 @@ function parseJson(text) {
   return JSON.parse(cleaned);
 }
 
+/* 현재 한국 날짜와 시간 */
+function getKoreaTimeContext() {
+  const now = new Date();
+
+  const date = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long'
+  }).format(now);
+
+  const time = new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(now);
+
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Seoul',
+      hour: '2-digit',
+      hourCycle: 'h23'
+    }).format(now)
+  );
+
+  let period = '밤';
+
+  if (hour >= 5 && hour < 11) period = '아침';
+  else if (hour >= 11 && hour < 17) period = '낮';
+  else if (hour >= 17 && hour < 21) period = '저녁';
+
+  return {
+    date,
+    time,
+    period,
+    hour,
+    text: `${date} ${time} (한국 시간, ${period})`
+  };
+}
+
 function makeCitizenContext(citizens) {
   if (!Array.isArray(citizens)) return [];
 
@@ -42,8 +86,12 @@ function makeCitizenContext(citizens) {
     .slice(0, 20)
     .map(c => ({
       name: cleanString(c.name, 40),
+      gender: cleanString(c.gender, 20),
       job: cleanString(c.job, 80),
-      age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
+      age: Number.isFinite(Number(c.age))
+        ? Number(c.age)
+        : null,
+      mood: cleanString(c.mood, 100),
       personality: cleanString(c.personality, 500),
       bio: cleanString(c.bio, 700),
       likes: cleanString(c.likes, 200),
@@ -80,7 +128,9 @@ function validateReplies(value, allowedNames) {
       const name = cleanString(item.name, 40);
       const text = cleanString(item.text, 900);
 
-      if (!allowedNames.has(name) || !text || seen.has(name)) return false;
+      if (!allowedNames.has(name) || !text || seen.has(name)) {
+        return false;
+      }
 
       seen.add(name);
       return true;
@@ -92,83 +142,44 @@ function validateReplies(value, allowedNames) {
     }));
 }
 
-function chooseOpeningGroup(citizens, preferredName = '') {
-  const primary = preferredName
-    ? citizens.find(c => c.name === preferredName)
-    : citizens[Math.floor(Math.random() * citizens.length)];
+/* 첫 대화에 참여할 시민 선정 */
+function chooseOpeningCitizens(citizens, preferredName) {
+  const main = citizens.find(c => c.name === preferredName)
+    || citizens[Math.floor(Math.random() * citizens.length)];
 
-  if (!primary) {
-    throw new Error('첫 대화를 시작할 시민을 찾지 못했습니다.');
-  }
+  if (!main) return [];
 
   const roll = Math.random();
-  const count = roll < 0.60 ? 1 : roll < 0.90 ? 2 : 3;
+  const groupSize = roll < 0.6 ? 1 : roll < 0.9 ? 2 : 3;
 
-  const selected = [primary];
+  const selected = [main];
 
-  while (selected.length < count) {
-    const current = selected[selected.length - 1];
-    const friend = citizens.find(c =>
-      c.name === current.friend &&
-      !selected.some(s => s.name === c.name)
-    );
+  if (groupSize === 1) return selected;
 
-    if (friend) {
-      selected.push(friend);
-      continue;
-    }
+  const friend = citizens.find(c => c.name === main.friend);
 
-    const remaining = citizens.filter(c =>
-      !selected.some(s => s.name === c.name)
-    );
+  if (friend && friend.name !== main.name) {
+    selected.push(friend);
+  }
 
-    if (!remaining.length) break;
+  const remaining = citizens.filter(c =>
+    !selected.some(s => s.name === c.name)
+  );
 
-    selected.push(remaining[Math.floor(Math.random() * remaining.length)]);
+  while (selected.length < groupSize && remaining.length) {
+    const index = Math.floor(Math.random() * remaining.length);
+    selected.push(remaining.splice(index, 1)[0]);
   }
 
   return selected;
 }
 
-async function generateOpening(ai, citizens, selectedCitizens) {
-  const names = new Set(selectedCitizens.map(c => c.name));
-
-  const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 시작하는 역할입니다.
-
-아래에 제공된 시민들이 방문자가 대화방에 들어온 순간 자연스럽게 대화를 시작하는 장면을 만들어 주세요.
-
-[시민 데이터]
-${JSON.stringify(selectedCitizens, null, 2)}
-
-[대화 시작 규칙]
-- 선택된 시민의 나이, 직업, 성격, 현재 상태, 관심사, 배경을 적극 반영하세요.
-- 시민마다 말투와 표현 방식이 확실히 달라야 합니다.
-- 흔한 인사말인 "안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?" 또는 이와 비슷한 상투적인 문장을 사용하지 마세요.
-- 시민 한 명만 선택된 경우: 그 시민이 자신의 하루, 최근 경험, 관심사 또는 현재 상황을 바탕으로 방문자에게 자연스럽게 말을 건네세요.
-- 시민 두 명이 선택된 경우: 두 사람이 서로 이야기를 주고받는 장면으로 시작하세요. 한 사람이 말하면 다른 사람이 그 말에 자연스럽게 반응해야 합니다.
-- 시민 세 명이 선택된 경우: 세 사람이 모두 기계적으로 인사하지 말고, 실제 대화처럼 서로의 말에 반응하며 이야기를 이어가세요.
-- 시민끼리 대화하는 경우 방문자가 대화에 자연스럽게 끼어들 여지를 남겨 주세요.
-- 나이와 직업에 맞지 않는 부자연스러운 말투나 행동을 피하세요.
-- 선택되지 않은 시민은 등장시키지 마세요.
-- 선택된 시민은 모두 한 번씩 발언하게 해 주세요.
-- 각 발언은 1~3문장으로 작성하세요.
-- 매번 다른 상황과 주제를 사용하고, 똑같은 시작 문장을 반복하지 마세요.
-- 가상 도시의 시뮬레이션이라는 설정을 유지하세요.
-
-반드시 아래 JSON 형식만 출력하세요. 코드 블록이나 설명은 쓰지 마세요.
-
-{
-  "participants": ["시민 이름"],
-  "replies": [
-    { "name": "시민 이름", "text": "첫 대사" }
-  ]
-}`;
-
+async function generateJson(ai, prompt, maxTokens = 1200) {
   const interaction = await ai.interactions.create({
     model: 'gemini-3.5-flash-lite',
     input: prompt,
     generation_config: {
-      max_output_tokens: 1200,
+      max_output_tokens: maxTokens,
       thinking_level: 'medium'
     }
   });
@@ -178,30 +189,10 @@ ${JSON.stringify(selectedCitizens, null, 2)}
     getText(interaction);
 
   if (!rawText) {
-    throw new Error('첫 대화 내용을 생성하지 못했습니다.');
+    throw new Error('Gemini 응답에서 내용을 찾지 못했습니다.');
   }
 
-  const parsed = parseJson(rawText);
-  const replies = validateReplies(parsed.replies, names);
-
-  if (replies.length === 0) {
-    throw new Error('유효한 첫 대화가 없습니다.');
-  }
-
-  const replyNames = new Set(replies.map(r => r.name));
-
-  const participants = selectedCitizens
-    .map(c => c.name)
-    .filter(name => replyNames.has(name));
-
-  if (participants.length === 0) {
-    throw new Error('첫 대화 참여자를 확인하지 못했습니다.');
-  }
-
-  return {
-    participants,
-    replies: replies.filter(r => participants.includes(r.name))
-  };
+  return parseJson(rawText);
 }
 
 export default async function handler(req, res) {
@@ -220,24 +211,22 @@ export default async function handler(req, res) {
   }
 
   const body = req.body || {};
-  const openingMode = body.action === 'opening';
+  const action = cleanString(body.action, 30);
 
-  const legacyMode =
-    !Array.isArray(body.citizens) &&
-    typeof body.citizen === 'string';
-
-  const message = cleanString(body.message, 2000);
-
-  if (!openingMode && !message) {
+  if (
+    action !== 'opening' &&
+    (typeof body.message !== 'string' || body.message.length > 2000)
+  ) {
     return res.status(400).json({
-      error: '메시지를 입력해 주세요.'
+      error: '메시지는 2,000자 이내로 입력해 주세요.'
     });
   }
 
-  if (!openingMode &&
-      (typeof body.message !== 'string' || body.message.length > 2000)) {
+  const message = cleanString(body.message, 2000);
+
+  if (action !== 'opening' && !message) {
     return res.status(400).json({
-      error: '메시지는 2,000자 이내로 입력해 주세요.'
+      error: '메시지를 입력해 주세요.'
     });
   }
 
@@ -255,9 +244,22 @@ export default async function handler(req, res) {
       }
     });
 
+    const currentTime = getKoreaTimeContext();
+
+    /* 기존 호환 모드 */
+    const legacyMode =
+      !Array.isArray(body.citizens) &&
+      typeof body.citizen === 'string';
+
     if (legacyMode) {
       const prompt = `당신은 TOWN 2070이라는 가상 미래 도시의 시민입니다.
-아래 시민 설정과 방문자의 메시지를 바탕으로 자연스러운 한국어로 답하세요.
+
+현재 한국 날짜와 시간:
+${currentTime.text}
+
+현재 시간대에 맞는 생활 상황과 분위기를 고려해서 답하세요.
+시간을 직접 말할 필요는 없습니다.
+시민의 설정과 방문자의 메시지를 바탕으로 자연스러운 한국어로 답하세요.
 캐릭터 설정을 유지하고, 자신이 실제 인간이라고 주장하지 마세요.
 보통 2~5문장으로 간결하게 답하세요.
 
@@ -285,7 +287,8 @@ ${message}`;
       }
 
       return res.status(200).json({
-        reply: answer
+        reply: answer,
+        currentTime: currentTime.text
       });
     }
 
@@ -298,28 +301,78 @@ ${message}`;
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
-    const mainCitizen = cleanString(body.mainCitizen, 40);
 
-    if (openingMode) {
-      if (mainCitizen && !allowedNames.has(mainCitizen)) {
-        return res.status(400).json({
-          error: '선택한 시민을 찾을 수 없습니다.'
-        });
+    /* 첫 대화 생성 */
+    if (action === 'opening') {
+      const preferredName = cleanString(body.mainCitizen, 40);
+      const openingCitizens = chooseOpeningCitizens(
+        citizens,
+        preferredName
+      );
+
+      const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널입니다.
+
+이곳은 AI가 운영하는 가상 미래 도시입니다.
+시민들은 각자의 직업과 성격에 따라 실제로 하루를 살아가는 것처럼 행동합니다.
+
+[현재 한국 날짜와 시간]
+${currentTime.text}
+
+[시간에 따른 생활 규칙]
+- 아침에는 기상, 출근, 등교, 아침 식사, 영업 준비 등을 고려하세요.
+- 낮에는 업무, 수업, 외출, 점심 식사 등을 고려하세요.
+- 저녁에는 퇴근, 귀가, 저녁 식사, 약속 등을 고려하세요.
+- 밤에는 휴식, 귀가, 야간 작업, 잠들 준비 등을 고려하세요.
+- 시민의 직업과 실제 생활 패턴에 맞춰 활동을 판단하세요.
+- 모든 시민이 같은 시간에 같은 활동을 하지 않도록 하세요.
+- 현재 시간과 맞지 않는 일상을 묘사하지 마세요.
+
+[이번 첫 대화에 참여할 시민]
+${JSON.stringify(openingCitizens, null, 2)}
+
+[첫 대화 작성 규칙]
+- 선택된 시민만 대화에 참여하세요.
+- 한 명이면 혼잣말이나 방문자에게 말을 거는 자연스러운 첫마디를 작성하세요.
+- 두세 명이면 서로 이야기하던 중인 것처럼 자연스러운 대화를 만드세요.
+- 방문자가 들어온 것을 반드시 직접 인사할 필요는 없습니다.
+- 매번 똑같은 인사말이나 상투적인 문장을 사용하지 마세요.
+- 시민의 나이, 직업, 성격, 관심사, 기분을 반영하세요.
+- 현재 시간대에 맞는 활동과 상황을 반영하세요.
+- 시민끼리의 관계도 자연스럽게 반영하세요.
+- 각 시민은 1~3문장 정도로 말하세요.
+- 선택된 시민 모두 한 번씩 말하게 하세요.
+- 시간 자체를 대사에서 굳이 언급하지 마세요.
+
+반드시 아래 JSON 형식만 출력하세요.
+코드 블록이나 설명은 붙이지 마세요.
+
+{
+  "participants": ["시민 이름"],
+  "replies": [
+    { "name": "시민 이름", "text": "시민의 대사" }
+  ]
+}`;
+
+      const parsed = await generateJson(ai, prompt, 1200);
+      const replies = validateReplies(parsed.replies, new Set(
+        openingCitizens.map(c => c.name)
+      ));
+
+      if (replies.length === 0) {
+        throw new Error('첫 대화에 유효한 시민 대사가 없습니다.');
       }
 
-      const selectedCitizens = chooseOpeningGroup(
-        citizens,
-        mainCitizen
-      );
+      const participants = replies.map(reply => reply.name);
 
-      const opening = await generateOpening(
-        ai,
-        citizens,
-        selectedCitizens
-      );
-
-      return res.status(200).json(opening);
+      return res.status(200).json({
+        participants,
+        replies,
+        currentTime: currentTime.text
+      });
     }
+
+    /* 일반 시민 대화 */
+    const mainCitizen = cleanString(body.mainCitizen, 40);
 
     const active = Array.isArray(body.active)
       ? [...new Set(
@@ -332,8 +385,22 @@ ${message}`;
     const history = makeHistory(body.history);
 
     const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 진행하는 대화 시뮬레이터입니다.
-아래 시민들의 성격과 배경을 일관되게 유지하고, 자연스러운 한국어 대화를 만드세요.
+
+아래 시민들의 성격과 배경을 일관되게 유지하고 자연스러운 한국어 대화를 만드세요.
 이곳은 가상 도시의 시뮬레이션입니다. 시민을 실제 인간이라고 주장하지 마세요.
+
+[현재 한국 날짜와 시간]
+${currentTime.text}
+
+[시간 인식 규칙]
+- 시민들은 현재 날짜와 시각을 알고 있습니다.
+- 현재 시간대에 맞는 생활 상황과 활동을 고려하세요.
+- 아침, 낮, 저녁, 밤에 따라 대화 분위기와 행동을 자연스럽게 바꾸세요.
+- 직업과 생활 패턴에 따라 시민마다 다른 일상을 유지하세요.
+- 시간이 바뀌면 이전과 똑같은 상황에 계속 머물러 있지 마세요.
+- 이전 대화에서 있었던 일을 고려하고 시간이 지난 만큼 상황을 자연스럽게 이어가세요.
+- 방문자가 시간을 직접 묻지 않는 한 대화에서 시각을 굳이 말하지 마세요.
+- 현재 시간과 맞지 않는 활동을 현재 진행 중인 것처럼 말하지 마세요.
 
 [시민 데이터]
 ${JSON.stringify(citizens, null, 2)}
@@ -363,6 +430,7 @@ ${message}
 - 참여 시민 목록에는 실제로 답변한 시민 이름만 넣으세요.
 
 반드시 아래 JSON 형식만 출력하세요. 코드 블록이나 설명을 덧붙이지 마세요.
+
 {
   "participants": ["시민 이름"],
   "replies": [
@@ -370,24 +438,7 @@ ${message}
   ]
 }`;
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-3.5-flash-lite',
-      input: prompt,
-      generation_config: {
-        max_output_tokens: 1200,
-        thinking_level: 'medium'
-      }
-    });
-
-    const rawText =
-      getText(interaction.steps?.at(-1)) ||
-      getText(interaction);
-
-    if (!rawText) {
-      throw new Error('Gemini 응답에서 대화 내용을 찾지 못했습니다.');
-    }
-
-    const parsed = parseJson(rawText);
+    const parsed = await generateJson(ai, prompt, 1200);
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
@@ -410,7 +461,8 @@ ${message}
       participants: participants.length
         ? participants
         : replies.map(reply => reply.name),
-      replies
+      replies,
+      currentTime: currentTime.text
     });
 
   } catch (error) {
