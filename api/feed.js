@@ -121,7 +121,6 @@ function getSupabase() {
   });
 }
 
-// 웹사이트에는 가장 최근 피드와 공지를 반환합니다.
 async function getLatestData(supabase) {
   const { data: posts, error: postError } = await supabase
     .from('citizen_posts')
@@ -156,7 +155,6 @@ async function getLatestData(supabase) {
   };
 }
 
-// 이전 24시간의 실제 기록을 불러옵니다.
 async function getRecentHistory(supabase) {
   const since = new Date(
     Date.now() - 24 * 60 * 60 * 1000
@@ -207,15 +205,15 @@ export default async function handler(req, res) {
   }
 
   let supabase;
+  let claimed = false;
 
   try {
     supabase = getSupabase();
 
-    // 일반 웹사이트 요청은 읽기만 수행합니다.
-    // 실제 생성은 비밀 키를 가진 예약 실행만 가능합니다.
     const cronSecret = process.env.CRON_SECRET;
     const suppliedSecret = req.headers['x-cron-secret'];
 
+    // 일반 웹사이트 요청은 읽기만 수행합니다.
     if (!suppliedSecret) {
       const saved = await getLatestData(supabase);
 
@@ -244,13 +242,13 @@ export default async function handler(req, res) {
       });
     }
 
-    // Supabase 함수가 실행 가능 여부를 원자적으로 확인합니다.
-    const { data: claimed, error: claimError } = await supabase
+    // 실행 가능 여부를 원자적으로 확인합니다.
+    const { data: claimResult, error: claimError } = await supabase
       .rpc('claim_city_feed_schedule');
 
     if (claimError) throw claimError;
 
-    if (!claimed) {
+    if (!claimResult) {
       const saved = await getLatestData(supabase);
 
       return res.status(200).json({
@@ -260,9 +258,10 @@ export default async function handler(req, res) {
       });
     }
 
+    claimed = true;
+
     const now = getKoreanTime();
     const period = getTimePeriod();
-
     const history = await getRecentHistory(supabase);
 
     const allowedNames = new Set(
@@ -348,8 +347,9 @@ ${JSON.stringify(history.events, null, 2)}
 
     const ai = new GoogleGenAI({ apiKey });
 
+    // 사용 가능한 최신 모델로 변경
     const result = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
@@ -376,27 +376,8 @@ ${JSON.stringify(history.events, null, 2)}
       throw new Error('유효한 시민 피드가 없습니다.');
     }
 
-    // 다음 업데이트 간격을 1~6시간 중 무작위로 선택합니다.
-    const intervalHours = randomIntervalHours();
-
-    const nextRunAt = new Date(
-      Date.now() + intervalHours * 60 * 60 * 1000
-    ).toISOString();
-
-    // 각 생성 실행마다 고유한 슬롯 시간을 사용합니다.
+    // 이번 생성에 사용할 고유 슬롯
     const slotStart = new Date().toISOString();
-
-    // 다음 예약 시각을 저장합니다.
-    const { error: scheduleError } = await supabase
-      .from('city_feed_schedule')
-      .update({
-        next_run_at: nextRunAt,
-        last_run_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', 1);
-
-    if (scheduleError) throw scheduleError;
 
     // 시민 피드 저장
     const postRows = feed.map(item => ({
@@ -425,8 +406,28 @@ ${JSON.stringify(history.events, null, 2)}
       if (eventError) throw eventError;
     }
 
+    // 모든 저장이 성공한 뒤 다음 업데이트 시각을 예약합니다.
+    const intervalHours = randomIntervalHours();
+
+    const nextRunAt = new Date(
+      Date.now() + intervalHours * 60 * 60 * 1000
+    ).toISOString();
+
+    const completedAt = new Date().toISOString();
+
+    const { error: scheduleError } = await supabase
+      .from('city_feed_schedule')
+      .update({
+        next_run_at: nextRunAt,
+        last_run_at: completedAt,
+        updated_at: completedAt
+      })
+      .eq('id', 1);
+
+    if (scheduleError) throw scheduleError;
+
     return res.status(200).json({
-      generatedAt: new Date().toISOString(),
+      generatedAt: completedAt,
       feed,
       event,
       intervalHours,
@@ -437,20 +438,13 @@ ${JSON.stringify(history.events, null, 2)}
   } catch (error) {
     console.error('Feed API error:', error);
 
-    // 실패하면 다음 예약 실행에서 다시 시도할 수 있도록 합니다.
-    if (supabase) {
-      await supabase
-        .from('city_feed_schedule')
-        .update({
-          next_run_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', 1);
-    }
+    // 실패한 경우 현재 실행의 10분 잠금은 유지합니다.
+    // 즉시 재호출되어 중복 생성되는 것을 막습니다.
 
     return res.status(502).json({
       error: '피드 생성 또는 저장에 실패했습니다.',
-      detail: error.message
+      detail: error.message,
+      claimed
     });
   }
 }
