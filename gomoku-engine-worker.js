@@ -35,6 +35,7 @@ async function initialize() {
     }
 
     const instance = await self.Rapfi({
+      noExitRuntime: true,
       locateFile: file => ENGINE_BASE + file,
       onReceiveStdout: line => {
         if (!waitingForMove) return;
