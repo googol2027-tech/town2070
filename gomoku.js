@@ -1,6 +1,6 @@
+
 /* TOWN 2070 — Renju Gomoku module
- * Add this file after the existing inline application script in index.html.
- * The module injects its own menu item, page, styles and game logic.
+ * Diagnostic Worker error handling revision.
  */
 (() => {
   "use strict";
@@ -10,6 +10,7 @@
 
   const SIZE = 15;
   const EMPTY = 0, BLACK = 1, WHITE = 2;
+
   const state = {
     board: Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY)),
     turn: BLACK,
@@ -23,13 +24,29 @@
     lastMove: null
   };
 
-  const townCitizens = (() => { try { return Array.isArray(citizens) ? citizens : []; } catch (_) { return []; } })();
+  const townCitizens = (() => {
+    try {
+      return Array.isArray(citizens) ? citizens : [];
+    } catch (_) {
+      return [];
+    }
+  })();
+
   const byId = id => document.getElementById(id);
-  const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch =>
-    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]
-  );
+
+  const escapeHTML = value =>
+    String(value ?? "").replace(/[&<>"']/g, ch =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[ch]
+    );
 
   const style = document.createElement("style");
+
   style.textContent = `
     #gomokuPage .gm-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.8fr);gap:14px}
     #gomokuPage .gm-board-wrap{background:#f5f0e5;border:1px solid #e1d5bf;border-radius:15px;padding:10px;max-width:720px;margin:auto}
@@ -52,7 +69,7 @@
     #gomokuPage .gm-msg b{display:block;font-size:10px;color:#45616c;margin-bottom:3px}
     #gomokuPage .gm-chat-form{display:flex;gap:7px;border-top:1px solid var(--line);padding-top:10px}
     #gomokuPage .gm-chat-form input{flex:1;width:0}
-    #gomokuPage .gm-status{font-size:12px;line-height:1.6;color:#53636d;background:#f5f8f9;border-radius:10px;padding:10px;margin:10px 0}
+    #gomokuPage .gm-status{font-size:12px;line-height:1.6;color:#53636d;background:#f5f8f9;border-radius:10px;padding:10px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
     #gomokuPage .gm-pill{display:inline-block;border-radius:30px;background:#edf4f6;color:#426b79;padding:5px 9px;font-size:10px;font-weight:700}
     #gomokuPage .gm-muted{font-size:11px;color:var(--muted);line-height:1.6}
     #gomokuPage .gm-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -63,19 +80,23 @@
     @media(max-width:850px){#gomokuPage .gm-layout{grid-template-columns:1fr}}
     @media(max-width:560px){#gomokuPage .gm-guide{grid-template-columns:1fr}#gomokuPage .gm-board-wrap{padding:5px}}
   `;
+
   document.head.appendChild(style);
 
   const nav = document.createElement("button");
   nav.className = "nav";
   nav.dataset.page = "gomoku";
   nav.innerHTML = "<span>⚫</span> 시민과 오목";
+
   const side = document.querySelector(".side");
   const note = side && side.querySelector(".side-note");
+
   if (side) side.insertBefore(nav, note || null);
 
   const page = document.createElement("section");
   page.className = "page";
   page.id = "gomokuPage";
+
   page.innerHTML = `
     <h2 class="page-title">시민과 렌주 오목</h2>
     <p class="page-desc">시민의 성격과 실력에 맞춰 대국하고, 돌을 두면서 자유롭게 대화할 수 있습니다.</p>
@@ -86,6 +107,7 @@
         <h2 style="font-size:25px;margin:10px 0 5px">다섯 수의 승부, 렌주</h2>
         <p class="gm-muted" style="margin:0">흑과 백은 서로 다른 규칙을 가지고 있습니다. 아래 그림으로 핵심 규칙을 확인해 보세요.</p>
       </div>
+
       <div class="gm-guide">
         <div class="gm-guide-card">
           <h4>① 승리 조건</h4>
@@ -108,6 +130,7 @@
           <p>한 수로 사를 두 방향에 동시에 만드는 수는 금수입니다. 백에게는 33·44 금수가 적용되지 않습니다.</p>
         </div>
       </div>
+
       <div class="gm-status" style="margin-top:14px"><b>대국 기본 설정</b><br>15×15 판 · 내가 흑돌(선공) · 시민이 백돌(후공) · 흑의 33·44·장목 금수 적용</div>
       <div style="text-align:center"><button class="gm-primary" id="gmContinue">규칙을 이해했어요. 상대를 선택하기 →</button></div>
       <p class="gm-muted" style="text-align:center;margin:10px 0 0">※ 이 버전은 기본 렌주 규칙을 구현하며, 정식 대회용 개막 절차는 적용하지 않습니다.</p>
@@ -126,7 +149,10 @@
         </select>
       </div>
       <p class="gm-muted" id="gmCitizenBio"></p>
-      <div class="gm-actions"><button class="gm-primary" id="gmStart">대국 시작</button><button class="gm-secondary" id="gmShowRules">렌주룰 다시 보기</button></div>
+      <div class="gm-actions">
+        <button class="gm-primary" id="gmStart">대국 시작</button>
+        <button class="gm-secondary" id="gmShowRules">렌주룰 다시 보기</button>
+      </div>
     </div>
 
     <div class="gm-layout gm-hidden" id="gmGame">
@@ -144,6 +170,7 @@
         </div>
         <p class="gm-muted">흑돌은 정확히 5개를 연결해야 승리합니다. 흑의 금수 위치에는 돌을 놓을 수 없습니다.</p>
       </div>
+
       <div style="display:flex;flex-direction:column;gap:13px">
         <div class="panel gm-chat">
           <b style="font-size:13px">대국 중 대화</b>
@@ -155,6 +182,7 @@
             <button class="gm-primary" id="gmChatSend">전송</button>
           </form>
         </div>
+
         <div class="panel">
           <b style="font-size:13px">대국 정보</b>
           <div class="gm-status" id="gmInfo">내가 흑돌 · 시민이 백돌</div>
@@ -163,401 +191,955 @@
       </div>
     </div>
   `;
+
   const main = document.querySelector("main");
   const footer = main && main.querySelector(".footer");
+
   if (main) main.insertBefore(page, footer || null);
 
   nav.addEventListener("click", () => {
-    if (typeof window.showPage === "function") window.showPage("gomokuPage");
-    // Existing showPage compares section ids; set the injected page active explicitly.
-    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p === page));
-    document.querySelectorAll(".nav[data-page]").forEach(n => n.classList.toggle("active", n === nav));
+    if (typeof window.showPage === "function") {
+      window.showPage("gomokuPage");
+    }
+
+    document.querySelectorAll(".page").forEach(p =>
+      p.classList.toggle("active", p === page)
+    );
+
+    document.querySelectorAll(".nav[data-page]").forEach(n =>
+      n.classList.toggle("active", n === nav)
+    );
   });
 
-  function setStatus(text) { byId("gmStatus").textContent = text; }
+  function setStatus(text) {
+    byId("gmStatus").textContent = text;
+  }
+
   function lineCells(r, c, dr, dc, color) {
     let count = 1;
+
     for (const sign of [-1, 1]) {
-      let rr = r + dr * sign, cc = c + dc * sign;
-      while (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE && state.board[rr][cc] === color) {
-        count++; rr += dr * sign; cc += dc * sign;
+      let rr = r + dr * sign;
+      let cc = c + dc * sign;
+
+      while (
+        rr >= 0 && rr < SIZE &&
+        cc >= 0 && cc < SIZE &&
+        state.board[rr][cc] === color
+      ) {
+        count++;
+        rr += dr * sign;
+        cc += dc * sign;
       }
     }
+
     return count;
   }
+
   const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
+
   function isOverline(r,c) {
-    return DIRS.some(([dr,dc]) => lineCells(r,c,dr,dc,BLACK) >= 6);
+    return DIRS.some(([dr,dc]) =>
+      lineCells(r,c,dr,dc,BLACK) >= 6
+    );
   }
+
   function winningPointsForDirection(r,c,dr,dc,color) {
     const wins = [];
+
     for (let k = -5; k <= 5; k++) {
       if (k === 0) continue;
-      const rr = r + dr*k, cc = c + dc*k;
-      if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE || state.board[rr][cc] !== EMPTY) continue;
+
+      const rr = r + dr*k;
+      const cc = c + dc*k;
+
+      if (
+        rr < 0 || rr >= SIZE ||
+        cc < 0 || cc >= SIZE ||
+        state.board[rr][cc] !== EMPTY
+      ) continue;
+
       state.board[rr][cc] = color;
       const n = lineCells(rr,cc,dr,dc,color);
       state.board[rr][cc] = EMPTY;
-      if (color === BLACK ? n === 5 : n >= 5) wins.push([rr,cc]);
+
+      if (color === BLACK ? n === 5 : n >= 5) {
+        wins.push([rr,cc]);
+      }
     }
+
     return wins;
   }
+
   function openThreeDirections(r,c) {
     let count = 0;
+
     for (const [dr,dc] of DIRS) {
       let createsOpenFour = false;
+
       for (let k = -4; k <= 4 && !createsOpenFour; k++) {
         if (k === 0) continue;
-        const rr = r + dr*k, cc = c + dc*k;
-        if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE || state.board[rr][cc] !== EMPTY) continue;
+
+        const rr = r + dr*k;
+        const cc = c + dc*k;
+
+        if (
+          rr < 0 || rr >= SIZE ||
+          cc < 0 || cc >= SIZE ||
+          state.board[rr][cc] !== EMPTY
+        ) continue;
+
         state.board[rr][cc] = BLACK;
-        // A straight open four has two distinct exact-five completion points.
         const wins = winningPointsForDirection(rr,cc,dr,dc,BLACK);
         state.board[rr][cc] = EMPTY;
+
         if (wins.length >= 2) createsOpenFour = true;
       }
+
       if (createsOpenFour) count++;
     }
+
     return count;
   }
+
   function forbiddenAt(r,c) {
-    if (state.board[r][c] !== EMPTY) return "이미 돌이 놓인 자리입니다.";
+    if (state.board[r][c] !== EMPTY) {
+      return "이미 돌이 놓인 자리입니다.";
+    }
+
     state.board[r][c] = BLACK;
+
     if (isOverline(r,c)) {
       state.board[r][c] = EMPTY;
       return "장목 금수입니다. 흑돌은 6개 이상을 연결할 수 없습니다.";
     }
-    // Exact five takes precedence over double-four/double-three.
-    if (DIRS.some(([dr,dc]) => lineCells(r,c,dr,dc,BLACK) === 5)) {
+
+    if (DIRS.some(([dr,dc]) =>
+      lineCells(r,c,dr,dc,BLACK) === 5
+    )) {
       state.board[r][c] = EMPTY;
       return "";
     }
-    const fours = DIRS.filter(([dr,dc]) => winningPointsForDirection(r,c,dr,dc,BLACK).length > 0).length;
+
+    const fours = DIRS.filter(([dr,dc]) =>
+      winningPointsForDirection(r,c,dr,dc,BLACK).length > 0
+    ).length;
+
     if (fours >= 2) {
       state.board[r][c] = EMPTY;
       return "44 금수입니다. 한 수로 두 방향의 사를 만들 수 없습니다.";
     }
+
     const threes = openThreeDirections(r,c);
     state.board[r][c] = EMPTY;
-    if (threes >= 2) return "33 금수입니다. 한 수로 두 방향의 열린 삼을 만들 수 없습니다.";
+
+    if (threes >= 2) {
+      return "33 금수입니다. 한 수로 두 방향의 열린 삼을 만들 수 없습니다.";
+    }
+
     return "";
   }
+
   function hasWon(r,c,color) {
-    const lengths = DIRS.map(([dr,dc]) => lineCells(r,c,dr,dc,color));
-    return color === BLACK ? lengths.some(n => n === 5) : lengths.some(n => n >= 5);
+    const lengths = DIRS.map(([dr,dc]) =>
+      lineCells(r,c,dr,dc,color)
+    );
+
+    return color === BLACK
+      ? lengths.some(n => n === 5)
+      : lengths.some(n => n >= 5);
   }
+
   function drawBoard() {
-    const canvas = byId("gmCanvas"), ctx = canvas.getContext("2d");
-    const w = canvas.width, pad = 34, step = (w - pad*2)/(SIZE-1);
+    const canvas = byId("gmCanvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const pad = 34;
+    const step = (w - pad*2)/(SIZE-1);
+
     ctx.clearRect(0,0,w,w);
-    ctx.fillStyle = "#ead7b3"; ctx.fillRect(0,0,w,w);
-    ctx.strokeStyle = "#8f7958"; ctx.lineWidth = 1.35;
-    for(let i=0;i<SIZE;i++){
-      const p=pad+i*step;
-      ctx.beginPath();ctx.moveTo(pad,p);ctx.lineTo(w-pad,p);ctx.stroke();
-      ctx.beginPath();ctx.moveTo(p,pad);ctx.lineTo(p,w-pad);ctx.stroke();
+    ctx.fillStyle = "#ead7b3";
+    ctx.fillRect(0,0,w,w);
+    ctx.strokeStyle = "#8f7958";
+    ctx.lineWidth = 1.35;
+
+    for (let i=0; i<SIZE; i++) {
+      const p = pad+i*step;
+
+      ctx.beginPath();
+      ctx.moveTo(pad,p);
+      ctx.lineTo(w-pad,p);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(p,pad);
+      ctx.lineTo(p,w-pad);
+      ctx.stroke();
     }
-    [3,7,11].forEach(rr=>[3,7,11].forEach(cc=>{
-      ctx.beginPath();ctx.arc(pad+cc*step,pad+rr*step,3.2,0,Math.PI*2);ctx.fillStyle="#705c40";ctx.fill();
-    }));
-    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
-      const v=state.board[r][c];if(!v)continue;
-      const x=pad+c*step,y=pad+r*step;
-      ctx.beginPath();ctx.arc(x+1,y+2,step*.43,0,Math.PI*2);ctx.fillStyle="#0002";ctx.fill();
-      ctx.beginPath();ctx.arc(x,y,step*.43,0,Math.PI*2);
-      const g=ctx.createRadialGradient(x-step*.15,y-step*.18,step*.04,x,y,step*.45);
-      if(v===BLACK){g.addColorStop(0,"#666");g.addColorStop(.45,"#25282b");g.addColorStop(1,"#090a0b");}
-      else{g.addColorStop(0,"#fff");g.addColorStop(.7,"#f4f4f0");g.addColorStop(1,"#c8c8c4");}
-      ctx.fillStyle=g;ctx.fill();
-      if(state.lastMove&&state.lastMove[0]===r&&state.lastMove[1]===c){
-        ctx.strokeStyle="#d94e57";ctx.lineWidth=2;ctx.stroke();
+
+    [3,7,11].forEach(rr =>
+      [3,7,11].forEach(cc => {
+        ctx.beginPath();
+        ctx.arc(pad+cc*step,pad+rr*step,3.2,0,Math.PI*2);
+        ctx.fillStyle = "#705c40";
+        ctx.fill();
+      })
+    );
+
+    for (let r=0; r<SIZE; r++) {
+      for (let c=0; c<SIZE; c++) {
+        const v = state.board[r][c];
+        if (!v) continue;
+
+        const x = pad+c*step;
+        const y = pad+r*step;
+
+        ctx.beginPath();
+        ctx.arc(x+1,y+2,step*.43,0,Math.PI*2);
+        ctx.fillStyle = "#0002";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x,y,step*.43,0,Math.PI*2);
+
+        const g = ctx.createRadialGradient(
+          x-step*.15,y-step*.18,step*.04,
+          x,y,step*.45
+        );
+
+        if (v === BLACK) {
+          g.addColorStop(0,"#666");
+          g.addColorStop(.45,"#25282b");
+          g.addColorStop(1,"#090a0b");
+        } else {
+          g.addColorStop(0,"#fff");
+          g.addColorStop(.7,"#f4f4f0");
+          g.addColorStop(1,"#c8c8c4");
+        }
+
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        if (
+          state.lastMove &&
+          state.lastMove[0] === r &&
+          state.lastMove[1] === c
+        ) {
+          ctx.strokeStyle = "#d94e57";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
     }
   }
+
   function canvasPoint(event) {
-    const rect=byId("gmCanvas").getBoundingClientRect();
-    const scale=byId("gmCanvas").width/rect.width;
-    const x=(event.clientX-rect.left)*scale,y=(event.clientY-rect.top)*scale;
-    const pad=34,step=(720-pad*2)/(SIZE-1);
-    return [Math.round((y-pad)/step),Math.round((x-pad)/step)];
+    const rect = byId("gmCanvas").getBoundingClientRect();
+    const scale = byId("gmCanvas").width/rect.width;
+    const x = (event.clientX-rect.left)*scale;
+    const y = (event.clientY-rect.top)*scale;
+    const pad = 34;
+    const step = (720-pad*2)/(SIZE-1);
+
+    return [
+      Math.round((y-pad)/step),
+      Math.round((x-pad)/step)
+    ];
   }
+
   function putStone(r,c,color) {
-    state.board[r][c]=color;
+    state.board[r][c] = color;
     state.moveCount++;
-    state.lastMove=[r,c];
+    state.lastMove = [r,c];
     state.history.push({r,c,color});
     drawBoard();
   }
+
   function setTurn(turn) {
-    state.turn=turn;
-    byId("gmTurnLabel").textContent=state.over?"대국 종료":turn===BLACK?"내 차례 · 흑돌":"시민 차례 · 백돌";
+    state.turn = turn;
+
+    byId("gmTurnLabel").textContent =
+      state.over
+        ? "대국 종료"
+        : turn === BLACK
+          ? "내 차례 · 흑돌"
+          : "시민 차례 · 백돌";
   }
+
   function addGameMessage(name,text,me=false) {
-    const box=byId("gmChatLog"),el=document.createElement("div");
-    el.className="gm-msg"+(me?" me":"");
-    const b=document.createElement("b");b.textContent=name;
-    const span=document.createElement("span");span.textContent=text;
-    el.append(b,span);box.appendChild(el);box.scrollTop=box.scrollHeight;
+    const box = byId("gmChatLog");
+    const el = document.createElement("div");
+
+    el.className = "gm-msg" + (me ? " me" : "");
+
+    const b = document.createElement("b");
+    b.textContent = name;
+
+    const span = document.createElement("span");
+    span.textContent = text;
+
+    el.append(b,span);
+    box.appendChild(el);
+    box.scrollTop = box.scrollHeight;
   }
+
   function getCitizen() {
-    return state.citizen || townCitizens.find(c=>c.name===byId("gmCitizen").value) || townCitizens[0] || {name:"시민",job:"시민",personality:"차분함",bio:""};
+    return state.citizen ||
+      townCitizens.find(c => c.name === byId("gmCitizen").value) ||
+      townCitizens[0] ||
+      {
+        name:"시민",
+        job:"시민",
+        personality:"차분함",
+        bio:""
+      };
   }
+
   function resetGame() {
-    state.board=Array.from({length:SIZE},()=>Array(SIZE).fill(EMPTY));
-    state.turn=BLACK;state.over=false;state.busy=false;state.moveCount=0;
-    state.history=[];state.chatHistory=[];state.lastMove=null;
-    byId("gmChatLog").innerHTML="";
-    byId("gmChatInput").value="";
-    setTurn(BLACK);setStatus("대국 시작! 흑돌인 당신부터 두세요.");
-    byId("gmInfo").textContent=`${getCitizen().name} · ${byId("gmLevel").selectedOptions[0].text} · 내가 흑돌 / 시민이 백돌`;
+    state.board = Array.from(
+      {length:SIZE},
+      () => Array(SIZE).fill(EMPTY)
+    );
+
+    state.turn = BLACK;
+    state.over = false;
+    state.busy = false;
+    state.moveCount = 0;
+    state.history = [];
+    state.chatHistory = [];
+    state.lastMove = null;
+
+    byId("gmChatLog").innerHTML = "";
+    byId("gmChatInput").value = "";
+
+    setTurn(BLACK);
+    setStatus("대국 시작! 흑돌인 당신부터 두세요.");
+
+    byId("gmInfo").textContent =
+      `${getCitizen().name} · ${byId("gmLevel").selectedOptions[0].text} · 내가 흑돌 / 시민이 백돌`;
+
     drawBoard();
     citizenTalk("opening","대국 시작 인사").catch(()=>{});
   }
-  function boardSnapshot() { return state.board.map(row=>row.slice()); }
+
   function scoreRun(count, openEnds, color) {
-    const sign=color===WHITE?1:1;
-    if(count>=5)return 10000000;
-    if(count===4&&openEnds===2)return 180000;
-    if(count===4&&openEnds===1)return 30000;
-    if(count===3&&openEnds===2)return 7000;
-    if(count===3&&openEnds===1)return 900;
-    if(count===2&&openEnds===2)return 350;
-    if(count===2&&openEnds===1)return 60;
+    if (count >= 5) return 10000000;
+    if (count === 4 && openEnds === 2) return 180000;
+    if (count === 4 && openEnds === 1) return 30000;
+    if (count === 3 && openEnds === 2) return 7000;
+    if (count === 3 && openEnds === 1) return 900;
+    if (count === 2 && openEnds === 2) return 350;
+    if (count === 2 && openEnds === 1) return 60;
     return 5;
   }
+
   function evaluatePoint(r,c,color) {
-    let total=0;
-    for(const [dr,dc] of DIRS){
-      let count=1,open=0;
-      for(const sign of [-1,1]){
-        let rr=r+dr*sign,cc=c+dc*sign;
-        while(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE&&state.board[rr][cc]===color){count++;rr+=dr*sign;cc+=dc*sign;}
-        if(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE&&state.board[rr][cc]===EMPTY)open++;
+    let total = 0;
+
+    for (const [dr,dc] of DIRS) {
+      let count = 1;
+      let open = 0;
+
+      for (const sign of [-1,1]) {
+        let rr = r+dr*sign;
+        let cc = c+dc*sign;
+
+        while (
+          rr >= 0 && rr < SIZE &&
+          cc >= 0 && cc < SIZE &&
+          state.board[rr][cc] === color
+        ) {
+          count++;
+          rr += dr*sign;
+          cc += dc*sign;
+        }
+
+        if (
+          rr >= 0 && rr < SIZE &&
+          cc >= 0 && cc < SIZE &&
+          state.board[rr][cc] === EMPTY
+        ) {
+          open++;
+        }
       }
-      total+=scoreRun(count,open,color);
+
+      total += scoreRun(count,open,color);
     }
+
     return total;
   }
+
   function candidateMoves(color) {
-    const found=[];
-    let any=false;
-    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)if(state.board[r][c]!==EMPTY)any=true;
-    if(!any)return [[7,7,0]];
-    for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++){
-      if(state.board[r][c]!==EMPTY)continue;
-      let near=false;
-      for(let dr=-2;dr<=2&&!near;dr++)for(let dc=-2;dc<=2;dc++){
-        const rr=r+dr,cc=c+dc;
-        if(rr>=0&&rr<SIZE&&cc>=0&&cc<SIZE&&state.board[rr][cc]!==EMPTY){near=true;break;}
+    const found = [];
+    let any = false;
+
+    for (let r=0; r<SIZE; r++) {
+      for (let c=0; c<SIZE; c++) {
+        if (state.board[r][c] !== EMPTY) any = true;
       }
-      if(!near)continue;
-      if(color===BLACK&&forbiddenAt(r,c))continue;
-      const own=evaluatePoint(r,c,color);
-      const opp=evaluatePoint(r,c,color===BLACK?WHITE:BLACK);
-      found.push([r,c,own*1.08+opp]);
     }
+
+    if (!any) return [[7,7,0]];
+
+    for (let r=0; r<SIZE; r++) {
+      for (let c=0; c<SIZE; c++) {
+        if (state.board[r][c] !== EMPTY) continue;
+
+        let near = false;
+
+        for (let dr=-2; dr<=2 && !near; dr++) {
+          for (let dc=-2; dc<=2; dc++) {
+            const rr = r+dr;
+            const cc = c+dc;
+
+            if (
+              rr >= 0 && rr < SIZE &&
+              cc >= 0 && cc < SIZE &&
+              state.board[rr][cc] !== EMPTY
+            ) {
+              near = true;
+              break;
+            }
+          }
+        }
+
+        if (!near) continue;
+        if (color === BLACK && forbiddenAt(r,c)) continue;
+
+        const own = evaluatePoint(r,c,color);
+        const opp = evaluatePoint(r,c,color === BLACK ? WHITE : BLACK);
+
+        found.push([r,c,own*1.08+opp]);
+      }
+    }
+
     return found;
   }
+
   function chooseAIMove() {
-    const candidates=candidateMoves(WHITE);
-    if(!candidates.length)return null;
-    candidates.sort((a,b)=>b[2]-a[2]);
-    if(state.level==="beginner"){
-      const pool=candidates.slice(0,Math.min(8,candidates.length));
+    const candidates = candidateMoves(WHITE);
+    if (!candidates.length) return null;
+
+    candidates.sort((a,b) => b[2]-a[2]);
+
+    if (state.level === "beginner") {
+      const pool = candidates.slice(0,Math.min(8,candidates.length));
       return pool[Math.floor(Math.random()*pool.length)];
     }
-    if(state.level==="intermediate"){
-      const pool=candidates.slice(0,Math.min(3,candidates.length));
+
+    if (state.level === "intermediate") {
+      const pool = candidates.slice(0,Math.min(3,candidates.length));
       return pool[Math.floor(Math.random()*pool.length)];
     }
-    // Advanced: prioritize immediate win, then prevent an immediate black win.
-    for(const m of candidates){
-      const [r,c]=m;state.board[r][c]=WHITE;
-      const win=hasWon(r,c,WHITE);state.board[r][c]=EMPTY;
-      if(win)return m;
+
+    for (const m of candidates) {
+      const [r,c] = m;
+      state.board[r][c] = WHITE;
+      const win = hasWon(r,c,WHITE);
+      state.board[r][c] = EMPTY;
+      if (win) return m;
     }
-    const blackThreats=candidateMoves(BLACK).filter(m=>m[2]>=180000);
-    if(blackThreats.length){
-      const threat=blackThreats[0];
-      const block=candidates.find(m=>m[0]===threat[0]&&m[1]===threat[1]);
-      if(block)return block;
+
+    const blackThreats = candidateMoves(BLACK)
+      .filter(m => m[2] >= 180000);
+
+    if (blackThreats.length) {
+      const threat = blackThreats[0];
+      const block = candidates.find(
+        m => m[0] === threat[0] && m[1] === threat[1]
+      );
+      if (block) return block;
     }
+
     return candidates[0];
   }
+
   async function citizenTalk(kind,message) {
-    const c=getCitizen();
-    const context={
+    const c = getCitizen();
+
+    const context = {
       kind,
-      message:message||"",
-      moveCount:state.moveCount,
-      level:state.level,
-      levelLabel:({beginner:"초급",intermediate:"중급",advanced:"상급"})[state.level],
-      board:state.board.map(row=>row.map(v=>v===BLACK?"B":v===WHITE?"W":".").join("")).join("\n"),
-      recentMoves:state.history.slice(-8).map(m=>`${m.color===BLACK?"흑":"백"}(${m.r+1},${m.c+1})`),
-      recentDialogue:state.chatHistory.slice(-8)
+      message: message || "",
+      moveCount: state.moveCount,
+      level: state.level,
+      levelLabel: ({
+        beginner:"초급",
+        intermediate:"중급",
+        advanced:"상급"
+      })[state.level],
+
+      board: state.board
+        .map(row => row.map(v =>
+          v === BLACK ? "B" : v === WHITE ? "W" : "."
+        ).join(""))
+        .join("\n"),
+
+      recentMoves: state.history.slice(-8).map(m =>
+        `${m.color===BLACK?"흑":"백"}(${m.r+1},${m.c+1})`
+      ),
+
+      recentDialogue: state.chatHistory.slice(-8)
     };
-    const response=await fetch("/api/gomoku-chat",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({citizen:{name:c.name,job:c.job,age:c.age,personality:c.personality,bio:c.bio,likes:c.likes},context})
+
+    const response = await fetch("/api/gomoku-chat", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({
+        citizen: {
+          name:c.name,
+          job:c.job,
+          age:c.age,
+          personality:c.personality,
+          bio:c.bio,
+          likes:c.likes
+        },
+        context
+      })
     });
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.error||"시민 대화 오류");
-    if(data.reply){
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "시민 대화 오류");
+    }
+
+    if (data.reply) {
       addGameMessage(c.name,data.reply);
-      state.chatHistory.push({name:c.name,text:data.reply});
+      state.chatHistory.push({
+        name:c.name,
+        text:data.reply
+      });
     }
   }
+
+  /* Rapfi Worker management */
   let engineWorker = null;
   let engineReady = false;
   let engineRequestId = 0;
   const engineWaiters = new Map();
 
+  function rejectAllEngineWaiters(error) {
+    for (const waiter of engineWaiters.values()) {
+      waiter.reject(error);
+    }
+    engineWaiters.clear();
+  }
+
+  function describeWorkerError(event) {
+    const parts = [];
+
+    if (event && event.message) {
+      parts.push("메시지: " + event.message);
+    }
+
+    if (event && event.filename) {
+      parts.push("파일: " + event.filename);
+    }
+
+    if (event && event.lineno) {
+      parts.push("줄: " + event.lineno);
+    }
+
+    if (event && event.colno) {
+      parts.push("열: " + event.colno);
+    }
+
+    if (event && event.error && event.error.message) {
+      parts.push("상세: " + event.error.message);
+    }
+
+    return parts.length
+      ? parts.join("\n")
+      : "브라우저가 Worker 종료 원인을 전달하지 않았습니다.";
+  }
+
+  function handleWorkerFailure(message) {
+    const error = new Error(message);
+
+    engineReady = false;
+
+    if (engineWorker) {
+      try {
+        engineWorker.terminate();
+      } catch (_) {}
+    }
+
+    engineWorker = null;
+
+    rejectAllEngineWaiters(error);
+
+    setStatus(
+      "Rapfi Worker 실행 오류\n" +
+      message +
+      "\n\n오류 내용을 그대로 전달해 주세요."
+    );
+
+    console.error("Rapfi Worker failure:", error);
+  }
+
   function ensureEngineWorker() {
     if (engineWorker) return;
-    if (typeof Worker === "undefined") throw new Error("이 브라우저에서는 오목 AI 엔진을 실행할 수 없습니다.");
+
+    if (typeof Worker === "undefined") {
+      throw new Error(
+        "이 브라우저에서는 오목 AI 엔진을 실행할 수 없습니다."
+      );
+    }
+
     engineWorker = new Worker("./gomoku-engine-worker.js");
+
     engineWorker.onmessage = event => {
       const data = event.data || {};
+
       if (data.type === "ready") {
         engineReady = true;
         setStatus("Rapfi 렌주 엔진 준비 완료. 대국을 진행합니다.");
-      } else if (data.type === "move" || data.type === "error") {
+        return;
+      }
+
+      if (data.type === "error") {
         const waiter = engineWaiters.get(data.requestId);
+
         if (waiter) {
           engineWaiters.delete(data.requestId);
-          if (data.type === "error") waiter.reject(new Error(data.message || "Rapfi 엔진 오류"));
-          else waiter.resolve([data.y, data.x]);
+          waiter.reject(
+            new Error(data.message || "Rapfi 엔진 오류")
+          );
+        } else {
+          setStatus(
+            "Rapfi 엔진 초기화 오류\n" +
+            (data.message || "상세 오류가 전달되지 않았습니다.")
+          );
         }
-      } else if (data.type === "log") {
-        console.debug("Rapfi:", data.message);
+
+        return;
+      }
+
+      if (data.type === "move") {
+        const waiter = engineWaiters.get(data.requestId);
+
+        if (waiter) {
+          engineWaiters.delete(data.requestId);
+          waiter.resolve([data.y,data.x]);
+        }
+
+        return;
+      }
+
+      if (data.type === "log") {
+        console.debug("Rapfi:",data.message);
       }
     };
+
     engineWorker.onerror = event => {
-      for (const waiter of engineWaiters.values()) waiter.reject(new Error(event.message || "AI 엔진 로딩에 실패했습니다."));
-      engineWaiters.clear();
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+
+      handleWorkerFailure(
+        "Worker에서 오류 이벤트가 발생했습니다.\n" +
+        describeWorkerError(event)
+      );
     };
-    engineWorker.postMessage({ type: "init" });
+
+    engineWorker.onmessageerror = event => {
+      handleWorkerFailure(
+        "Worker 메시지를 해석하지 못했습니다.\n" +
+        describeWorkerError(event)
+      );
+    };
+
+    try {
+      engineWorker.postMessage({type:"init"});
+    } catch (error) {
+      handleWorkerFailure(
+        "Worker 초기화 메시지 전송 실패: " +
+        (error.message || String(error))
+      );
+    }
   }
 
   function askRapfiForMove() {
     ensureEngineWorker();
+
     const requestId = ++engineRequestId;
-    const timeoutByLevel = { beginner: 1200, intermediate: 4200, advanced: 9000 };
+
+    const timeoutByLevel = {
+      beginner:1200,
+      intermediate:4200,
+      advanced:9000
+    };
+
     const moves = state.history.map(move => ({
-      x: move.c,
-      y: move.r,
-      player: move.color === BLACK ? 1 : 2
+      x:move.c,
+      y:move.r,
+      player:move.color === BLACK ? 1 : 2
     }));
-    return new Promise((resolve, reject) => {
-      engineWaiters.set(requestId, { resolve, reject });
-      engineWorker.postMessage({
-        type: "move", requestId,
-        timeout: timeoutByLevel[state.level] || 4200,
-        moves
-      });
+
+    return new Promise((resolve,reject) => {
+      engineWaiters.set(requestId,{resolve,reject});
+
+      try {
+        engineWorker.postMessage({
+          type:"move",
+          requestId,
+          timeout:timeoutByLevel[state.level] || 4200,
+          moves
+        });
+      } catch (error) {
+        engineWaiters.delete(requestId);
+        reject(error);
+      }
     });
   }
 
   async function makeAIMove() {
-    if(state.over||state.busy)return;
-    state.busy=true;setTurn(WHITE);setStatus(`${getCitizen().name}이(가) 전문 렌주 엔진으로 수를 계산하고 있습니다…`);
+    if (state.over || state.busy) return;
+
+    state.busy = true;
+    setTurn(WHITE);
+
+    setStatus(
+      `${getCitizen().name}이(가) 전문 렌주 엔진으로 수를 계산하고 있습니다…`
+    );
+
     try {
       const move = await askRapfiForMove();
-      if (!move || !Array.isArray(move)) throw new Error("엔진이 유효한 수를 반환하지 않았습니다.");
+
+      if (!move || !Array.isArray(move)) {
+        throw new Error("엔진이 유효한 수를 반환하지 않았습니다.");
+      }
+
       const [r,c] = move;
-      if (r < 0 || r >= SIZE || c < 0 || c >= SIZE || state.board[r][c] !== EMPTY) {
-        throw new Error("엔진이 이미 돌이 놓인 위치를 반환했습니다. 새 대국으로 다시 시도해 주세요.");
+
+      if (
+        r < 0 || r >= SIZE ||
+        c < 0 || c >= SIZE ||
+        state.board[r][c] !== EMPTY
+      ) {
+        throw new Error(
+          "엔진이 이미 돌이 놓인 위치를 반환했습니다. 새 대국으로 다시 시도해 주세요."
+        );
       }
-      putStone(r,c,WHITE);state.busy=false;
-      if(hasWon(r,c,WHITE)){
-        state.over=true;setStatus(`${getCitizen().name} 승리! 백돌이 5개 이상 연결했습니다.`);setTurn(WHITE);
-      }else if(state.moveCount>=SIZE*SIZE){
-        state.over=true;setStatus("무승부입니다.");setTurn(WHITE);
-      }else{
-        setTurn(BLACK);setStatus("시민이 수를 두었습니다. 이제 당신 차례입니다.");
+
+      putStone(r,c,WHITE);
+      state.busy = false;
+
+      if (hasWon(r,c,WHITE)) {
+        state.over = true;
+        setStatus(
+          `${getCitizen().name} 승리! 백돌이 5개 이상 연결했습니다.`
+        );
+        setTurn(WHITE);
+
+      } else if (state.moveCount >= SIZE*SIZE) {
+        state.over = true;
+        setStatus("무승부입니다.");
+        setTurn(WHITE);
+
+      } else {
+        setTurn(BLACK);
+        setStatus("시민이 수를 두었습니다. 이제 당신 차례입니다.");
       }
-      try{await citizenTalk("move","방금 둔 수에 대해 짧게 반응해 주세요. 성격과 현재 대국 흐름에 맞춰 자연스럽게 말해 주세요.");}
-      catch(err){console.warn("대국 대사 생성 실패:",err);}
+
+      try {
+        await citizenTalk(
+          "move",
+          "방금 둔 수에 대해 짧게 반응해 주세요. 성격과 현재 대국 흐름에 맞춰 자연스럽게 말해 주세요."
+        );
+      } catch (err) {
+        console.warn("대국 대사 생성 실패:",err);
+      }
+
     } catch (err) {
-      state.busy=false;
+      state.busy = false;
       setTurn(BLACK);
-      setStatus("강화 AI 엔진을 불러오지 못했습니다: " + (err.message || "알 수 없는 오류") + " 페이지를 새로고침한 뒤 다시 시도해 주세요.");
-      console.error(err);
+
+      setStatus(
+        "강화 AI 엔진 오류\n" +
+        (err.message || "알 수 없는 오류") +
+        "\n\n브라우저 콘솔에도 상세 오류를 기록했습니다."
+      );
+
+      console.error("Rapfi move error:",err);
     }
   }
+
   function playerMove(r,c) {
-    if(state.over||state.busy||state.turn!==BLACK)return;
-    if(r<0||r>=SIZE||c<0||c>=SIZE)return;
-    if(state.board[r][c]!==EMPTY)return;
-    const ban=forbiddenAt(r,c);
-    if(ban){setStatus(ban);return;}
-    putStone(r,c,BLACK);
-    if(hasWon(r,c,BLACK)){
-      state.over=true;setStatus("축하합니다! 흑돌이 정확히 5개를 연결해 승리했습니다.");setTurn(BLACK);return;
+    if (state.over || state.busy || state.turn !== BLACK) return;
+    if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+    if (state.board[r][c] !== EMPTY) return;
+
+    const ban = forbiddenAt(r,c);
+
+    if (ban) {
+      setStatus(ban);
+      return;
     }
-    if(state.moveCount>=SIZE*SIZE){state.over=true;setStatus("무승부입니다.");setTurn(BLACK);return;}
+
+    putStone(r,c,BLACK);
+
+    if (hasWon(r,c,BLACK)) {
+      state.over = true;
+      setStatus("축하합니다! 흑돌이 정확히 5개를 연결해 승리했습니다.");
+      setTurn(BLACK);
+      return;
+    }
+
+    if (state.moveCount >= SIZE*SIZE) {
+      state.over = true;
+      setStatus("무승부입니다.");
+      setTurn(BLACK);
+      return;
+    }
+
     setTurn(WHITE);
     makeAIMove();
   }
+
   function startGame() {
-    const name=byId("gmCitizen").value;
-    state.citizen=townCitizens.find(c=>c.name===name)||townCitizens[0]||null;
-    state.level=byId("gmLevel").value;
+    const name = byId("gmCitizen").value;
+
+    state.citizen =
+      townCitizens.find(c => c.name === name) ||
+      townCitizens[0] ||
+      null;
+
+    state.level = byId("gmLevel").value;
+
     byId("gmSetup").classList.add("gm-hidden");
     byId("gmGame").classList.remove("gm-hidden");
+
     resetGame();
   }
 
-  const select=byId("gmCitizen");
-  if(townCitizens.length){
-    select.innerHTML=townCitizens.map(c=>`<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)} · ${escapeHTML(c.job)}</option>`).join("");
-    const preferred=townCitizens.find(c=>c.name==="도윤")||townCitizens[0];
-    select.value=preferred.name;state.citizen=preferred;
-    byId("gmCitizenBio").textContent=`${preferred.name} · ${preferred.age}세 · ${preferred.job} — ${preferred.personality}`;
+  const select = byId("gmCitizen");
+
+  if (townCitizens.length) {
+    select.innerHTML = townCitizens.map(c =>
+      `<option value="${escapeHTML(c.name)}">${escapeHTML(c.name)} · ${escapeHTML(c.job)}</option>`
+    ).join("");
+
+    const preferred =
+      townCitizens.find(c => c.name === "도윤") ||
+      townCitizens[0];
+
+    select.value = preferred.name;
+    state.citizen = preferred;
+
+    byId("gmCitizenBio").textContent =
+      `${preferred.name} · ${preferred.age}세 · ${preferred.job} — ${preferred.personality}`;
+
   } else {
-    select.innerHTML='<option value="">시민 정보를 불러오지 못했습니다</option>';
+    select.innerHTML =
+      '<option value="">시민 정보를 불러오지 못했습니다</option>';
   }
-  select.addEventListener("change",()=>{
-    state.citizen=townCitizens.find(c=>c.name===select.value)||null;
-    const c=state.citizen;
-    byId("gmCitizenBio").textContent=c?`${c.name} · ${c.age}세 · ${c.job} — ${c.personality}`:"";
+
+  select.addEventListener("change",() => {
+    state.citizen =
+      townCitizens.find(c => c.name === select.value) || null;
+
+    const c = state.citizen;
+
+    byId("gmCitizenBio").textContent = c
+      ? `${c.name} · ${c.age}세 · ${c.job} — ${c.personality}`
+      : "";
   });
-  byId("gmContinue").addEventListener("click",()=>{
+
+  byId("gmContinue").addEventListener("click",() => {
     byId("gmIntro").classList.add("gm-hidden");
     byId("gmSetup").classList.remove("gm-hidden");
   });
-  byId("gmShowRules").addEventListener("click",()=>{
-    byId("gmSetup").classList.add("gm-hidden");byId("gmIntro").classList.remove("gm-hidden");
+
+  byId("gmShowRules").addEventListener("click",() => {
+    byId("gmSetup").classList.add("gm-hidden");
+    byId("gmIntro").classList.remove("gm-hidden");
   });
-  byId("gmRulesDuring").addEventListener("click",()=>{
-    byId("gmGame").classList.add("gm-hidden");byId("gmIntro").classList.remove("gm-hidden");
+
+  byId("gmRulesDuring").addEventListener("click",() => {
+    byId("gmGame").classList.add("gm-hidden");
+    byId("gmIntro").classList.remove("gm-hidden");
   });
-  byId("gmStart").addEventListener("click",()=>{
-    try { ensureEngineWorker(); } catch (err) { setStatus(err.message); }
+
+  byId("gmStart").addEventListener("click",() => {
+    try {
+      ensureEngineWorker();
+    } catch (err) {
+      setStatus(err.message);
+    }
+
     startGame();
   });
+
   byId("gmNew").addEventListener("click",resetGame);
-  byId("gmUndo").addEventListener("click",()=>{
-    if(state.busy||state.over||state.history.length<2){setStatus("무르기는 시민의 응수까지 진행된 뒤 사용할 수 있습니다.");return;}
-    for(let i=0;i<2;i++){
-      const m=state.history.pop();if(m)state.board[m.r][m.c]=EMPTY;
+
+  byId("gmUndo").addEventListener("click",() => {
+    if (
+      state.busy ||
+      state.over ||
+      state.history.length < 2
+    ) {
+      setStatus(
+        "무르기는 시민의 응수까지 진행된 뒤 사용할 수 있습니다."
+      );
+      return;
     }
-    state.moveCount=state.history.length;state.lastMove=state.history.length?[state.history[state.history.length-1].r,state.history[state.history.length-1].c]:null;
-    state.turn=BLACK;drawBoard();setTurn(BLACK);setStatus("직전의 한 수씩 되돌렸습니다. 다시 두세요.");
+
+    for (let i=0; i<2; i++) {
+      const m = state.history.pop();
+      if (m) state.board[m.r][m.c] = EMPTY;
+    }
+
+    state.moveCount = state.history.length;
+
+    state.lastMove = state.history.length
+      ? [
+          state.history[state.history.length-1].r,
+          state.history[state.history.length-1].c
+        ]
+      : null;
+
+    state.turn = BLACK;
+    drawBoard();
+    setTurn(BLACK);
+    setStatus("직전의 한 수씩 되돌렸습니다. 다시 두세요.");
   });
-  byId("gmCanvas").addEventListener("click",event=>{
-    const [r,c]=canvasPoint(event);playerMove(r,c);
+
+  byId("gmCanvas").addEventListener("click",event => {
+    const [r,c] = canvasPoint(event);
+    playerMove(r,c);
   });
-  byId("gmChatForm").addEventListener("submit",async event=>{
+
+  byId("gmChatForm").addEventListener("submit",async event => {
     event.preventDefault();
-    const input=byId("gmChatInput"),message=input.value.trim();
-    if(!message)return;
-    input.value="";addGameMessage("나",message,true);
-    state.chatHistory.push({name:"방문자",text:message});
-    byId("gmChatSend").disabled=true;
-    try{await citizenTalk("chat",message);}
-    catch(err){addGameMessage("TOWN CENTRAL AI","대화 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.");}
-    finally{byId("gmChatSend").disabled=false;input.focus();}
+
+    const input = byId("gmChatInput");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    input.value = "";
+    addGameMessage("나",message,true);
+
+    state.chatHistory.push({
+      name:"방문자",
+      text:message
+    });
+
+    byId("gmChatSend").disabled = true;
+
+    try {
+      await citizenTalk("chat",message);
+    } catch (err) {
+      addGameMessage(
+        "TOWN CENTRAL AI",
+        "대화 연결에 실패했습니다. 잠시 후 다시 시도해 주세요."
+      );
+    } finally {
+      byId("gmChatSend").disabled = false;
+      input.focus();
+    }
   });
+
   drawBoard();
 })();
