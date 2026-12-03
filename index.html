@@ -170,12 +170,12 @@ main{min-width:0}
 </section>
 <section class="page" id="chat">
  <h2 class="page-title">시민과 대화하기</h2>
- <p class="page-desc">시민 한 명과 대화를 시작하면, 대화 주제에 따라 다른 시민도 자연스럽게 참여할 수 있습니다.</p>
+ <p class="page-desc">대화에 들어오면 시민 한 명이 무작위로 먼저 인사하고, 대화 주제에 따라 다른 시민도 자연스럽게 참여합니다.</p>
  <div class="chat-layout">
   <div class="panel chat-box">
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">TOWN 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
-   <div class="participant-status" id="participantStatus">대화 시작 시민: <b>민수</b></div>
-   <div class="chat-messages" id="chatMessages"><div class="bubble"><strong>민수 · 카페 운영자</strong><div>안녕하세요! TOWN에 오신 걸 환영해요. 궁금한 게 있으면 편하게 물어보세요.</div></div></div>
+   <div class="participant-status" id="participantStatus">대화 시작 시민을 선정하는 중입니다.</div>
+   <div class="chat-messages" id="chatMessages"></div>
    <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
    <div class="notice">※ 시민들은 각자의 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
@@ -211,11 +211,16 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
-let selected="민수",talks=24;
-let activeCitizens=["민수"];
+/* 기본 대화 시작 시민은 페이지를 열 때마다 무작위로 선정 */
+function chooseRandomCitizen(){
+ return citizens[Math.floor(Math.random()*citizens.length)];
+}
+let selected=chooseRandomCitizen().name,talks=24;
+let activeCitizens=[selected];
 let conversationHistory=[];
 let chatBusy=false;
 let feedBusy=false;
+let chatInitialized=false;
 
 let feed=[
  ["민수","10:14","서연아, 카페에 새로 들어온 원두 마셔봤어? 향이 꽤 독특하더라.","일상"],
@@ -235,6 +240,9 @@ const $=id=>document.getElementById(id);
 function showPage(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
+ if(id==="chat"&&!chatInitialized){
+  initializeRandomChat();
+ }
 }
 document.querySelectorAll(".nav[data-page]").forEach(n=>n.addEventListener("click",()=>showPage(n.dataset.page)));
 
@@ -295,11 +303,24 @@ function startChat(name){
  selected=name;
  activeCitizens=[name];
  conversationHistory=[];
+ chatInitialized=true;
  $("chatMessages").innerHTML="";
  addChatBubble(`${c.name} · ${c.job}`,"안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?");
  updateParticipantStatus();
  showPage("chat");
  $("chatInput").focus();
+}
+
+/* 기본 대화방에 들어올 때 무작위 시민으로 새 대화 시작 */
+function initializeRandomChat(){
+ const c=chooseRandomCitizen();
+ selected=c.name;
+ activeCitizens=[c.name];
+ conversationHistory=[];
+ chatInitialized=true;
+ $("chatMessages").innerHTML="";
+ addChatBubble(`${c.name} · ${c.job}`,"안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?");
+ updateParticipantStatus();
 }
 $("chatPeople").innerHTML=citizens.map(c=>
  `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
@@ -502,9 +523,10 @@ renderFeed();
 renderEvents("eventPreview");
 renderEvents("allEvents");
 selectCitizen("민수");
-updateParticipantStatus();
 updateClock();
 
+/* 페이지에 들어가기 전에는 무작위 대화 시작 시민을 확정하지 않음 */
+updateParticipantStatus();
 setInterval(updateClock,1000);
 
 /* 첫 접속 즉시 확인하고 이후 2분 간격으로 확인 */
