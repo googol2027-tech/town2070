@@ -121,6 +121,35 @@ function getSupabase() {
   });
 }
 
+function randomNumber(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+/*
+ * 시민마다 다른 게시 시각 생성
+ * 첫 게시물은 현재 시각에서 0~3분 전
+ * 다음 게시물은 각각 3~8분 전으로 분산
+ * 모든 게시물의 시간은 현재 시각보다 과거입니다.
+ */
+function createStaggeredTimes(count) {
+  const times = [];
+  let timestamp = Date.now() - randomNumber(0, 3) * 60 * 1000;
+
+  for (let i = 0; i < count; i++) {
+    times.push(new Date(timestamp).toISOString());
+
+    timestamp -= randomNumber(3, 8) * 60 * 1000;
+  }
+
+  // 시민과 시간의 순서가 매번 달라지도록 섞습니다.
+  for (let i = times.length - 1; i > 0; i--) {
+    const j = randomNumber(0, i);
+    [times[i], times[j]] = [times[j], times[i]];
+  }
+
+  return times;
+}
+
 async function getLatestData(supabase) {
   const { data: posts, error: postError } = await supabase
     .from('citizen_posts')
@@ -143,13 +172,15 @@ async function getLatestData(supabase) {
     feed: (posts || []).map(p => ({
       name: p.citizen_name,
       text: p.content,
-      tag: p.tag || '시민 일상'
+      tag: p.tag || '시민 일상',
+      createdAt: p.created_at
     })),
     event: events?.length
       ? {
           icon: '🏙️',
           title: events[0].title,
-          text: events[0].content
+          text: events[0].content,
+          createdAt: events[0].created_at
         }
       : null
   };
@@ -347,7 +378,6 @@ ${JSON.stringify(history.events, null, 2)}
 
     const ai = new GoogleGenAI({ apiKey });
 
-    // 사용 가능한 최신 모델로 변경
     const result = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',
       contents: prompt,
@@ -376,15 +406,19 @@ ${JSON.stringify(history.events, null, 2)}
       throw new Error('유효한 시민 피드가 없습니다.');
     }
 
+    // 시민마다 서로 다른 게시 시각을 만듭니다.
+    const staggeredTimes = createStaggeredTimes(feed.length);
+
     // 이번 생성에 사용할 고유 슬롯
     const slotStart = new Date().toISOString();
 
-    // 시민 피드 저장
-    const postRows = feed.map(item => ({
+    // 시민 피드 저장: 시민별 created_at 적용
+    const postRows = feed.map((item, index) => ({
       citizen_name: item.name,
       content: item.text,
       tag: item.tag,
-      slot_start: slotStart
+      slot_start: slotStart,
+      created_at: staggeredTimes[index]
     }));
 
     const { error: postError } = await supabase
@@ -392,6 +426,12 @@ ${JSON.stringify(history.events, null, 2)}
       .insert(postRows);
 
     if (postError) throw postError;
+
+    // 저장 결과에 실제 게시 시각을 포함합니다.
+    const feedWithTimes = feed.map((item, index) => ({
+      ...item,
+      createdAt: staggeredTimes[index]
+    }));
 
     // 도시 공지 저장
     if (event) {
@@ -428,7 +468,7 @@ ${JSON.stringify(history.events, null, 2)}
 
     return res.status(200).json({
       generatedAt: completedAt,
-      feed,
+      feed: feedWithTimes,
       event,
       intervalHours,
       nextRunAt,
