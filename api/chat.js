@@ -92,6 +92,118 @@ function validateReplies(value, allowedNames) {
     }));
 }
 
+function chooseOpeningGroup(citizens, preferredName = '') {
+  const primary = preferredName
+    ? citizens.find(c => c.name === preferredName)
+    : citizens[Math.floor(Math.random() * citizens.length)];
+
+  if (!primary) {
+    throw new Error('첫 대화를 시작할 시민을 찾지 못했습니다.');
+  }
+
+  const roll = Math.random();
+  const count = roll < 0.60 ? 1 : roll < 0.90 ? 2 : 3;
+
+  const selected = [primary];
+
+  while (selected.length < count) {
+    const current = selected[selected.length - 1];
+    const friend = citizens.find(c =>
+      c.name === current.friend &&
+      !selected.some(s => s.name === c.name)
+    );
+
+    if (friend) {
+      selected.push(friend);
+      continue;
+    }
+
+    const remaining = citizens.filter(c =>
+      !selected.some(s => s.name === c.name)
+    );
+
+    if (!remaining.length) break;
+
+    selected.push(remaining[Math.floor(Math.random() * remaining.length)]);
+  }
+
+  return selected;
+}
+
+async function generateOpening(ai, citizens, selectedCitizens) {
+  const names = new Set(selectedCitizens.map(c => c.name));
+
+  const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 시작하는 역할입니다.
+
+아래에 제공된 시민들이 방문자가 대화방에 들어온 순간 자연스럽게 대화를 시작하는 장면을 만들어 주세요.
+
+[시민 데이터]
+${JSON.stringify(selectedCitizens, null, 2)}
+
+[대화 시작 규칙]
+- 선택된 시민의 나이, 직업, 성격, 현재 상태, 관심사, 배경을 적극 반영하세요.
+- 시민마다 말투와 표현 방식이 확실히 달라야 합니다.
+- 흔한 인사말인 "안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?" 또는 이와 비슷한 상투적인 문장을 사용하지 마세요.
+- 시민 한 명만 선택된 경우: 그 시민이 자신의 하루, 최근 경험, 관심사 또는 현재 상황을 바탕으로 방문자에게 자연스럽게 말을 건네세요.
+- 시민 두 명이 선택된 경우: 두 사람이 서로 이야기를 주고받는 장면으로 시작하세요. 한 사람이 말하면 다른 사람이 그 말에 자연스럽게 반응해야 합니다.
+- 시민 세 명이 선택된 경우: 세 사람이 모두 기계적으로 인사하지 말고, 실제 대화처럼 서로의 말에 반응하며 이야기를 이어가세요.
+- 시민끼리 대화하는 경우 방문자가 대화에 자연스럽게 끼어들 여지를 남겨 주세요.
+- 나이와 직업에 맞지 않는 부자연스러운 말투나 행동을 피하세요.
+- 선택되지 않은 시민은 등장시키지 마세요.
+- 선택된 시민은 모두 한 번씩 발언하게 해 주세요.
+- 각 발언은 1~3문장으로 작성하세요.
+- 매번 다른 상황과 주제를 사용하고, 똑같은 시작 문장을 반복하지 마세요.
+- 가상 도시의 시뮬레이션이라는 설정을 유지하세요.
+
+반드시 아래 JSON 형식만 출력하세요. 코드 블록이나 설명은 쓰지 마세요.
+
+{
+  "participants": ["시민 이름"],
+  "replies": [
+    { "name": "시민 이름", "text": "첫 대사" }
+  ]
+}`;
+
+  const interaction = await ai.interactions.create({
+    model: 'gemini-3.5-flash-lite',
+    input: prompt,
+    generation_config: {
+      max_output_tokens: 1200,
+      thinking_level: 'medium'
+    }
+  });
+
+  const rawText =
+    getText(interaction.steps?.at(-1)) ||
+    getText(interaction);
+
+  if (!rawText) {
+    throw new Error('첫 대화 내용을 생성하지 못했습니다.');
+  }
+
+  const parsed = parseJson(rawText);
+  const replies = validateReplies(parsed.replies, names);
+
+  if (replies.length === 0) {
+    throw new Error('유효한 첫 대화가 없습니다.');
+  }
+
+  const replyNames = new Set(replies.map(r => r.name));
+
+  const participants = selectedCitizens
+    .map(c => c.name)
+    .filter(name => replyNames.has(name));
+
+  if (participants.length === 0) {
+    throw new Error('첫 대화 참여자를 확인하지 못했습니다.');
+  }
+
+  return {
+    participants,
+    replies: replies.filter(r => participants.includes(r.name))
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({
@@ -108,15 +220,22 @@ export default async function handler(req, res) {
   }
 
   const body = req.body || {};
+  const openingMode = body.action === 'opening';
+
+  const legacyMode =
+    !Array.isArray(body.citizens) &&
+    typeof body.citizen === 'string';
+
   const message = cleanString(body.message, 2000);
 
-  if (!message) {
+  if (!openingMode && !message) {
     return res.status(400).json({
       error: '메시지를 입력해 주세요.'
     });
   }
 
-  if (typeof body.message !== 'string' || body.message.length > 2000) {
+  if (!openingMode &&
+      (typeof body.message !== 'string' || body.message.length > 2000)) {
     return res.status(400).json({
       error: '메시지는 2,000자 이내로 입력해 주세요.'
     });
@@ -135,10 +254,6 @@ export default async function handler(req, res) {
         }
       }
     });
-
-    const legacyMode =
-      !Array.isArray(body.citizens) &&
-      typeof body.citizen === 'string';
 
     if (legacyMode) {
       const prompt = `당신은 TOWN 2070이라는 가상 미래 도시의 시민입니다.
@@ -184,6 +299,27 @@ ${message}`;
 
     const allowedNames = new Set(citizens.map(c => c.name));
     const mainCitizen = cleanString(body.mainCitizen, 40);
+
+    if (openingMode) {
+      if (mainCitizen && !allowedNames.has(mainCitizen)) {
+        return res.status(400).json({
+          error: '선택한 시민을 찾을 수 없습니다.'
+        });
+      }
+
+      const selectedCitizens = chooseOpeningGroup(
+        citizens,
+        mainCitizen
+      );
+
+      const opening = await generateOpening(
+        ai,
+        citizens,
+        selectedCitizens
+      );
+
+      return res.status(200).json(opening);
+    }
 
     const active = Array.isArray(body.active)
       ? [...new Set(
