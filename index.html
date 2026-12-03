@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ko">
 <head>
@@ -62,8 +63,6 @@ main{min-width:0}
 .citizen b{display:block;font-size:12px}
 .citizen small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .status{font-size:9px;color:var(--green);margin-top:8px}
-
-/* 미니멀 좋아요 버튼 */
 .like-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;padding:4px 5px;color:#929ba2;cursor:pointer;border-radius:7px;vertical-align:middle;transition:color .18s,background .18s}
 .like-control:hover{background:#f8f1f3;color:var(--heart)}
 .like-control svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:fill .18s,stroke .18s,transform .18s}
@@ -76,7 +75,6 @@ main{min-width:0}
 .profile-name-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .profile-name-row h3{margin:0;font-size:19px}
 .like-message{font-size:10px;color:var(--muted);margin-top:5px;min-height:14px}
-
 .event{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
 .event-icon{width:30px;height:30px;border-radius:9px;background:#f0f4f6;display:grid;place-items:center}
@@ -183,14 +181,14 @@ main{min-width:0}
 </section>
 <section class="page" id="chat">
  <h2 class="page-title">시민과 대화하기</h2>
- <p class="page-desc">대화에 들어오면 시민 한 명이 무작위로 먼저 인사하고, 대화 주제에 따라 다른 시민도 자연스럽게 참여합니다.</p>
+ <p class="page-desc">대화방에 들어올 때마다 시민 한 명 또는 두세 명이 각자의 일상과 성격에 맞는 이야기로 대화를 시작합니다.</p>
  <div class="chat-layout">
   <div class="panel chat-box">
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">TOWN 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
-   <div class="participant-status" id="participantStatus">대화 시작 시민을 선정하는 중입니다.</div>
+   <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
    <div class="chat-messages" id="chatMessages"></div>
    <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
-   <div class="notice">※ 시민들은 각자의 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
+   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
  </div>
@@ -224,7 +222,7 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
-/* 방문자별 고유 ID: 같은 브라우저에서는 계속 유지 */
+/* 방문자별 고유 ID */
 function getVisitorId(){
  const key="town2070_visitor_id";
  let id=localStorage.getItem(key);
@@ -241,8 +239,6 @@ function getVisitorId(){
 }
 
 const visitorId=getVisitorId();
-
-/* 시민별 좋아요 정보 */
 const likeData={};
 const likingInProgress=new Set();
 
@@ -349,7 +345,6 @@ async function toggleLike(name){
  }
 }
 
-/* 좋아요 버튼 클릭은 시민 카드 선택 동작과 분리 */
 document.addEventListener("click",event=>{
  const button=event.target.closest("[data-like-name]");
  if(!button)return;
@@ -358,10 +353,10 @@ document.addEventListener("click",event=>{
  toggleLike(button.dataset.likeName);
 });
 
-/* 기본 대화 시작 시민은 페이지를 열 때마다 무작위로 선정 */
 function chooseRandomCitizen(){
  return citizens[Math.floor(Math.random()*citizens.length)];
 }
+
 let selected=chooseRandomCitizen().name,talks=24;
 let activeCitizens=[selected];
 let conversationHistory=[];
@@ -387,35 +382,42 @@ const $=id=>document.getElementById(id);
 function showPage(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
+
  if(id==="chat"&&!chatInitialized){
   initializeRandomChat();
  }
 }
+
 document.querySelectorAll(".nav[data-page]").forEach(n=>n.addEventListener("click",()=>showPage(n.dataset.page)));
 
 function escapeHtml(s){
  return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 }
+
 function getCurrentTime(){
  return new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false});
 }
+
 function formatTime(value){
  if(!value)return getCurrentTime();
  const date=new Date(value);
  if(Number.isNaN(date.getTime()))return getCurrentTime();
  return date.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false});
 }
+
 function renderFeed(){
  $("feed").innerHTML=feed.length?feed.map(f=>{
   const c=citizens.find(x=>x.name===f[0]);
   return `<div class="feed-item"><div class="feed-top"><div class="avatar">${c?`<img src="${c.image}" alt="${escapeHtml(c.name)}">`:"🏙️"}</div><div><div class="feed-name">${escapeHtml(f[0])} <span class="tag">${escapeHtml(f[3])}</span></div></div><span class="feed-time">${escapeHtml(f[1])}</span></div><div class="feed-text">${escapeHtml(f[2])}</div></div>`;
  }).join(""):'<div class="tiny">새로운 시민 일상을 불러오는 중입니다.</div>';
 }
+
 function renderEvents(id){
  $(id).innerHTML=events.length?events.map(e=>
   `<div class="event"><div class="event-icon">${escapeHtml(e[0])}</div><div><b>${escapeHtml(e[1])}</b><p>${escapeHtml(e[2])} <span style="color:#a0abb1">· ${escapeHtml(e[3])}</span></p></div></div>`
  ).join(""):'<div class="tiny">현재 등록된 새로운 도시 공지가 없습니다.</div>';
 }
+
 function citizenCard(c){
  return `<div class="citizen" onclick="selectCitizen('${c.name}')">
   <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}" loading="lazy"></div>
@@ -425,13 +427,16 @@ function citizenCard(c){
   <div class="status">● ${escapeHtml(c.status)}</div>
  </div>`;
 }
+
 $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");
 $("allCitizens").innerHTML=citizens.map(citizenCard).join("");
 
 function selectCitizen(name){
- let c=citizens.find(x=>x.name===name);
+ const c=citizens.find(x=>x.name===name);
  if(!c)return;
+
  selected=name;
+
  $("citizenDetail").innerHTML=
   `<div class="profile">
     <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}"></div>
@@ -454,72 +459,180 @@ function selectCitizen(name){
   </div>
   <button class="primary" style="margin-top:14px" onclick="startChat('${c.name}')">이 시민과 대화하기</button>`;
 }
+
 function updateParticipantStatus(){
  const names=activeCitizens.map(name=>{
   const c=citizens.find(x=>x.name===name);
   return c?`<span style="display:inline-flex;align-items:center;gap:5px"><img src="${c.image}" alt="" style="width:22px;height:22px;border-radius:7px;object-fit:cover">${escapeHtml(c.name)}</span>`:escapeHtml(name);
  });
- $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"아직 없음"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
-}
-function startChat(name){
- const c=citizens.find(x=>x.name===name);
- if(!c)return;
- selected=name;
- activeCitizens=[name];
- conversationHistory=[];
- chatInitialized=true;
- $("chatMessages").innerHTML="";
- addChatBubble(`${c.name} · ${c.job}`,"안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?");
- updateParticipantStatus();
- showPage("chat");
- $("chatInput").focus();
-}
 
-/* 기본 대화방에 들어올 때 무작위 시민으로 새 대화 시작 */
-function initializeRandomChat(){
- const c=chooseRandomCitizen();
- selected=c.name;
- activeCitizens=[c.name];
- conversationHistory=[];
- chatInitialized=true;
- $("chatMessages").innerHTML="";
- addChatBubble(`${c.name} · ${c.job}`,"안녕하세요! 저에게 말을 걸어주셨네요. 어떤 이야기를 나눠볼까요?");
- updateParticipantStatus();
+ $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
 }
-$("chatPeople").innerHTML=citizens.map(c=>
- `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
-).join("");
 
 function addChatBubble(name,message,isMe=false){
  const box=$("chatMessages");
  const bubble=document.createElement("div");
  bubble.className=isMe?"bubble me":"bubble";
+
  const label=document.createElement("strong");
  label.textContent=name;
+
  const content=document.createElement("div");
  content.textContent=message;
+
  bubble.appendChild(label);
  bubble.appendChild(content);
  box.appendChild(bubble);
  box.scrollTop=box.scrollHeight;
+
  return bubble;
 }
+
 function getCitizenProfile(c){
- return {name:c.name,job:c.job,age:c.age,personality:c.personality,bio:c.bio,likes:c.likes,status:c.status,friend:c.friend};
+ return {
+  name:c.name,
+  job:c.job,
+  age:c.age,
+  personality:c.personality,
+  bio:c.bio,
+  likes:c.likes,
+  status:c.status,
+  friend:c.friend
+ };
 }
+
+/* Gemini가 첫 대화 장면을 생성 */
+async function beginChatOpening(preferredName=""){
+ if(chatBusy)return;
+
+ chatInitialized=true;
+ chatBusy=true;
+
+ selected=preferredName||"";
+ activeCitizens=[];
+ conversationHistory=[];
+
+ $("chatMessages").innerHTML="";
+ $("participantStatus").textContent="시민들이 각자의 일상에서 대화를 시작하고 있습니다…";
+ $("chatInput").disabled=true;
+ $("sendButton").disabled=true;
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    action:"opening",
+    mainCitizen:preferredName,
+    citizens:citizens.map(getCitizenProfile)
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"첫 대화를 생성하지 못했습니다.");
+  }
+
+  if(!Array.isArray(data.replies)||data.replies.length===0){
+   throw new Error("시민들의 첫 대화를 받지 못했습니다.");
+  }
+
+  const allowedNames=new Set(citizens.map(c=>c.name));
+
+  const replies=data.replies
+   .filter(r=>
+    r &&
+    allowedNames.has(r.name) &&
+    typeof r.text==="string" &&
+    r.text.trim()
+   )
+   .slice(0,3);
+
+  if(!replies.length){
+   throw new Error("유효한 첫 대화가 없습니다.");
+  }
+
+  const replyNames=new Set(replies.map(r=>r.name));
+
+  activeCitizens=Array.isArray(data.participants)
+   ? [...new Set(data.participants.filter(name=>
+      allowedNames.has(name)&&replyNames.has(name)
+     ))].slice(0,3)
+   : replies.map(r=>r.name);
+
+  if(preferredName&&!activeCitizens.includes(preferredName)){
+   activeCitizens.unshift(preferredName);
+   activeCitizens=activeCitizens.slice(0,3);
+  }
+
+  if(!activeCitizens.length){
+   activeCitizens=replies.map(r=>r.name);
+  }
+
+  selected=preferredName||activeCitizens[0];
+
+  replies.forEach(r=>{
+   const c=citizens.find(x=>x.name===r.name);
+   addChatBubble(`${c.name} · ${c.job}`,r.text);
+   conversationHistory.push({name:r.name,text:r.text});
+  });
+
+  conversationHistory=conversationHistory.slice(-12);
+  updateParticipantStatus();
+
+ }catch(error){
+  console.error("첫 대화 생성 실패:",error);
+  activeCitizens=preferredName?[preferredName]:[];
+  updateParticipantStatus();
+  addChatBubble(
+   "TOWN CENTRAL AI",
+   "시민들의 첫 대화를 불러오지 못했습니다. 잠시 후 다시 대화방에 들어와 주세요."
+  );
+ }finally{
+  chatBusy=false;
+  $("chatInput").disabled=false;
+  $("sendButton").disabled=false;
+ }
+}
+
+/* 대화방에 처음 들어올 때 무작위 첫 대화 생성 */
+function initializeRandomChat(){
+ beginChatOpening("");
+}
+
+/* 특정 시민을 선택했을 때 해당 시민을 포함한 첫 대화 생성 */
+function startChat(name){
+ const c=citizens.find(x=>x.name===name);
+ if(!c)return;
+
+ chatInitialized=true;
+ showPage("chat");
+ beginChatOpening(name);
+ $("chatInput").focus();
+}
+
+$("chatPeople").innerHTML=citizens.map(c=>
+ `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
+).join("");
 
 $("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  if(chatBusy)return;
+
  const input=$("chatInput");
  const message=input.value.trim();
+
  if(!message)return;
 
  chatBusy=true;
  input.disabled=true;
  $("sendButton").disabled=true;
+
  addChatBubble("방문자",message,true);
  input.value="";
+
  const waiting=addChatBubble("TOWN 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
 
  try{
@@ -534,17 +647,32 @@ $("chatForm").addEventListener("submit",async e=>{
     citizens:citizens.map(getCitizenProfile)
    })
   });
+
   const data=await response.json();
+
   if(!response.ok)throw new Error(data.error||"서버 오류");
+
   waiting.remove();
 
-  if(!Array.isArray(data.replies)||data.replies.length===0)throw new Error("시민의 답변을 받지 못했습니다.");
+  if(!Array.isArray(data.replies)||data.replies.length===0){
+   throw new Error("시민의 답변을 받지 못했습니다.");
+  }
 
   const allowedNames=new Set(citizens.map(c=>c.name));
-  const replies=data.replies.filter(r=>r&&allowedNames.has(r.name)&&typeof r.text==="string"&&r.text.trim()).slice(0,3);
-  if(replies.length===0)throw new Error("유효한 시민 답변이 없습니다.");
+
+  const replies=data.replies.filter(r=>
+   r &&
+   allowedNames.has(r.name) &&
+   typeof r.text==="string" &&
+   r.text.trim()
+  ).slice(0,3);
+
+  if(replies.length===0){
+   throw new Error("유효한 시민 답변이 없습니다.");
+  }
 
   conversationHistory.push({name:"방문자",text:message});
+
   replies.forEach(r=>{
    const c=citizens.find(x=>x.name===r.name);
    addChatBubble(`${c.name} · ${c.job}`,r.text);
@@ -555,9 +683,14 @@ $("chatForm").addEventListener("submit",async e=>{
    const valid=data.participants.filter(n=>allowedNames.has(n));
    activeCitizens=[...new Set(valid)].slice(0,3);
   }
-  if(activeCitizens.length===0)activeCitizens=[replies[0].name];
+
+  if(activeCitizens.length===0){
+   activeCitizens=[replies[0].name];
+  }
+
   conversationHistory=conversationHistory.slice(-12);
   updateParticipantStatus();
+
   talks++;
   $("talkCount").innerHTML=talks+' <em>건</em>';
 
@@ -574,17 +707,18 @@ $("chatForm").addEventListener("submit",async e=>{
 
 function updateClock(){
  const d=new Date();
- $("realDate").textContent=d.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"});
- $("cityClock").textContent=d.toLocaleTimeString("ko-KR",{hour12:false});
+
+ $("realDate").textContent=d.toLocaleDateString("ko-KR",{
+  year:"numeric",
+  month:"long",
+  day:"numeric"
+ });
+
+ $("cityClock").textContent=d.toLocaleTimeString("ko-KR",{
+  hour12:false
+ });
 }
 
-/*
- * 피드 처리:
- * - 서버에서 Supabase에 저장된 데이터를 받습니다.
- * - 2분마다 서버를 확인합니다.
- * - 같은 게시물을 화면에 중복 추가하지 않고 서버 응답으로 교체합니다.
- * - 공지도 서버 응답을 기준으로 교체합니다.
- */
 async function loadLiveFeed(){
  if(feedBusy)return;
  feedBusy=true;
@@ -601,6 +735,7 @@ async function loadLiveFeed(){
   });
 
   const data=await response.json();
+
   if(!response.ok)throw new Error(data.error||"피드 확인 오류");
 
   if(Array.isArray(data.feed)){
@@ -614,14 +749,16 @@ async function loadLiveFeed(){
    );
 
    const seen=new Set();
+
    const uniqueItems=validItems.filter(item=>{
     const key=item.name+"|"+item.text.trim();
+
     if(seen.has(key))return false;
+
     seen.add(key);
     return true;
    });
 
-   /* 시민별 실제 저장 시간을 사용하고, 최신 게시물부터 표시 */
    const sortedItems=[...uniqueItems].sort((a,b)=>{
     return new Date(b.createdAt||data.generatedAt)
      - new Date(a.createdAt||data.generatedAt);
@@ -631,13 +768,15 @@ async function loadLiveFeed(){
     item.name,
     formatTime(item.createdAt||data.generatedAt),
     item.text.trim(),
-    typeof item.tag==="string"&&item.tag.trim()?item.tag.trim():"시민 일상"
+    typeof item.tag==="string"&&item.tag.trim()
+     ?item.tag.trim()
+     :"시민 일상"
    ]);
 
    renderFeed();
   }
 
-  if(data.event && data.event.title && data.event.text){
+  if(data.event&&data.event.title&&data.event.text){
    events=[[
     typeof data.event.icon==="string"?data.event.icon:"🏙️",
     String(data.event.title),
@@ -663,6 +802,7 @@ async function loadLiveFeed(){
  const dialog=$("profileImageDialog");
  const largeImage=$("profileImageLarge");
  const closeButton=$("profileImageClose");
+
  const profileFiles=[
   "minsoo.png","seoyeon.png","doyoon.png","harin.png","jiu.png",
   "taeo.png","nayoon.png","junho.png","somin.png","hyeonwoo.png"
@@ -671,21 +811,29 @@ async function loadLiveFeed(){
  document.addEventListener("click",event=>{
   const img=event.target.closest("img");
   if(!img)return;
+
   const src=img.getAttribute("src");
   if(!src)return;
+
   const fileName=src.split("/").pop().split("?")[0];
+
   if(!profileFiles.includes(fileName))return;
 
   largeImage.src=img.src;
   largeImage.alt=img.alt||"프로필 사진 크게 보기";
+
   if(!dialog.open)dialog.showModal();
  });
 
  closeButton.addEventListener("click",()=>dialog.close());
+
  dialog.addEventListener("click",event=>{
   if(event.target===dialog)dialog.close();
  });
- dialog.addEventListener("close",()=>{largeImage.src="";});
+
+ dialog.addEventListener("close",()=>{
+  largeImage.src="";
+ });
 })();
 
 renderFeed();
@@ -694,16 +842,12 @@ renderEvents("allEvents");
 selectCitizen("민수");
 updateClock();
 
-/* 페이지에 들어가기 전에는 무작위 대화 시작 시민을 확정하지 않음 */
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
-/* 좋아요 누적 수와 방문자의 오늘 좋아요 상태 불러오기 */
 loadLikes();
-
-/* 첫 접속 즉시 피드 확인하고 이후 2분 간격으로 확인 */
 loadLiveFeed();
 setInterval(loadLiveFeed,120000);
 </script>
 </body>
- </html>
+</html>
