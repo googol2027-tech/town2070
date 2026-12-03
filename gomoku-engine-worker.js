@@ -1,7 +1,7 @@
 
 /* TOWN 2070 — Rapfi Renju Diagnostic Worker
+ * Reports the exact command where the WASM engine exits.
  * Fresh WASM instance per move.
- * Captures all engine output for diagnosis.
  */
 "use strict";
 
@@ -32,22 +32,33 @@ function parseMove(line) {
   return { x, y };
 }
 
-function isNormalExit(error) {
-  const message = String(
-    error && error.message ? error.message : error
-  );
+function errorText(error) {
+  if (!error) return "알 수 없는 오류";
 
-  return (
-    !!error &&
-    (
-      error.status === 0 ||
-      /Program terminated with exit\(0\)/i.test(message)
-    )
+  const parts = [];
+
+  if (error.message) parts.push(error.message);
+  else parts.push(String(error));
+
+  if (error.stack) parts.push(error.stack);
+
+  return parts.join("\n");
+}
+
+function isNormalExit(error) {
+  const message = errorText(error);
+
+  return !!error && (
+    error.status === 0 ||
+    /Program terminated with exit\(0\)/i.test(message)
   );
 }
 
 function loadEngineScript() {
-  if (loaderError) throw new Error(loaderError);
+  if (loaderError) {
+    throw new Error(loaderError);
+  }
+
   if (loaderReady) return;
 
   try {
@@ -64,15 +75,30 @@ function loadEngineScript() {
     loaderReady = true;
 
   } catch (error) {
-    loaderError = error.message || String(error);
+    loaderError = errorText(error);
     throw error;
   }
+}
+
+function sendDiagnostic(stage, error, stdout, stderr) {
+  const output = [
+    "Rapfi 실행 단계: " + stage,
+    "오류: " + errorText(error),
+    "최근 엔진 출력:",
+    stdout.slice(-20).join("\n") || "(출력 없음)",
+    "최근 오류 출력:",
+    stderr.slice(-12).join("\n") || "(출력 없음)"
+  ];
+
+  return output.join("\n\n");
 }
 
 async function calculateMove(data) {
   loadEngineScript();
 
   let latestMove = null;
+  let stage = "WASM 초기화";
+
   const stdoutLines = [];
   const stderrLines = [];
 
@@ -85,6 +111,8 @@ async function calculateMove(data) {
     onReceiveStdout: line => {
       const raw = String(line || "").trim();
 
+      if (!raw) return;
+
       stdoutLines.push(raw);
 
       const move = parseMove(raw);
@@ -94,10 +122,16 @@ async function calculateMove(data) {
       }
     },
 
+    print: line => {
+      const raw = String(line || "").trim();
+
+      if (raw) stdoutLines.push(raw);
+    },
+
     printErr: line => {
       const raw = String(line || "").trim();
 
-      stderrLines.push(raw);
+      if (raw) stderrLines.push(raw);
 
       self.postMessage({
         type: "log",
@@ -112,6 +146,12 @@ async function calculateMove(data) {
     }
   });
 
+  if (!ai || typeof ai.sendCommand !== "function") {
+    throw new Error(
+      "Rapfi 초기화는 끝났지만 sendCommand를 찾을 수 없습니다."
+    );
+  }
+
   const timeout = Math.max(
     500,
     Math.min(
@@ -124,75 +164,126 @@ async function calculateMove(data) {
     ? data.moves
     : [];
 
-  ai.sendCommand("START 15");
-  ai.sendCommand("INFO rule 4");
-  ai.sendCommand("INFO timeout_turn " + timeout);
-  ai.sendCommand("BOARD");
+  function runCommand(command, label) {
+    stage = label;
 
-  for (const move of moves) {
-    const x = Number(move.x);
-    const y = Number(move.y);
-    const player = Number(move.player);
+    try {
+      ai.sendCommand(command);
+      return false;
 
-    if (
-      !Number.isInteger(x) ||
-      !Number.isInteger(y) ||
-      x < 0 || x >= 15 ||
-      y < 0 || y >= 15 ||
-      (player !== 1 && player !== 2)
-    ) {
+    } catch (error) {
+      if (isNormalExit(error)) {
+        if (latestMove) {
+          return true;
+        }
+
+        throw new Error(
+          sendDiagnostic(
+            stage + " 단계에서 exit(0) 발생",
+            error,
+            stdoutLines,
+            stderrLines
+          )
+        );
+      }
+
       throw new Error(
-        "대국 기록에 잘못된 좌표가 있습니다."
-      );
-    }
-
-    ai.sendCommand(
-      x + "," + y + "," + player
-    );
-  }
-
-  try {
-    ai.sendCommand("DONE");
-
-  } catch (error) {
-    if (!isNormalExit(error)) {
-      throw error;
-    }
-
-    if (!latestMove) {
-      throw new Error(
-        "엔진이 정상 종료했지만 착수를 반환하지 않았습니다.\n" +
-        "출력 내용: " +
-        (
-          stdoutLines.slice(-15).join(" | ") ||
-          "출력 없음"
-        ) +
-        "\n오류 출력: " +
-        (
-          stderrLines.slice(-10).join(" | ") ||
-          "없음"
+        sendDiagnostic(
+          stage,
+          error,
+          stdoutLines,
+          stderrLines
         )
       );
     }
   }
 
-  if (!latestMove) {
-    throw new Error(
-      "착수 좌표를 받지 못했습니다.\n" +
-      "엔진 출력: " +
-      (
-        stdoutLines.slice(-15).join(" | ") ||
-        "출력 없음"
-      ) +
-      "\n오류 출력: " +
-      (
-        stderrLines.slice(-10).join(" | ") ||
-        "없음"
-      )
-    );
-  }
+  try {
+    if (runCommand("START 15", "START 15")) {
+      return latestMove;
+    }
 
-  return latestMove;
+    if (runCommand("INFO rule 4", "렌주 규칙 설정")) {
+      return latestMove;
+    }
+
+    if (
+      runCommand(
+        "INFO timeout_turn " + timeout,
+        "계산 시간 설정"
+      )
+    ) {
+      return latestMove;
+    }
+
+    if (runCommand("BOARD", "BOARD 초기화")) {
+      return latestMove;
+    }
+
+    for (let i = 0; i < moves.length; i++) {
+      const move = moves[i];
+
+      const x = Number(move.x);
+      const y = Number(move.y);
+      const player = Number(move.player);
+
+      if (
+        !Number.isInteger(x) ||
+        !Number.isInteger(y) ||
+        x < 0 || x >= 15 ||
+        y < 0 || y >= 15 ||
+        (player !== 1 && player !== 2)
+      ) {
+        throw new Error(
+          "대국 기록에 잘못된 좌표가 있습니다. 기록 번호: " +
+          (i + 1)
+        );
+      }
+
+      const command = x + "," + y + "," + player;
+
+      if (
+        runCommand(
+          command,
+          "대국 기록 입력 " + (i + 1) + "번째 수"
+        )
+      ) {
+        return latestMove;
+      }
+    }
+
+    const exited = runCommand(
+      "DONE",
+      "DONE 검색 실행"
+    );
+
+    if (exited && latestMove) {
+      return latestMove;
+    }
+
+    if (!latestMove) {
+      throw new Error(
+        sendDiagnostic(
+          "DONE 이후 착수 좌표 없음",
+          new Error("엔진이 착수 좌표를 출력하지 않았습니다."),
+          stdoutLines,
+          stderrLines
+        )
+      );
+    }
+
+    return latestMove;
+
+  } catch (error) {
+    if (
+      latestMove &&
+      isNormalExit(error)
+    ) {
+      return latestMove;
+    }
+
+    throw error;
+  }
 }
 
 self.onmessage = async event => {
@@ -210,7 +301,7 @@ self.onmessage = async event => {
       self.postMessage({
         type: "error",
         requestId: 0,
-        message: error.message || String(error)
+        message: errorText(error)
       });
     }
 
@@ -234,6 +325,12 @@ self.onmessage = async event => {
   try {
     const move = await calculateMove(data);
 
+    if (!move) {
+      throw new Error(
+        "엔진에서 착수 좌표를 받지 못했습니다."
+      );
+    }
+
     self.postMessage({
       type: "move",
       requestId: data.requestId,
@@ -245,10 +342,7 @@ self.onmessage = async event => {
     self.postMessage({
       type: "error",
       requestId: data.requestId,
-      message:
-        error && error.message
-          ? error.message
-          : String(error)
+      message: errorText(error)
     });
 
   } finally {
