@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TOWN 2070 — AI Operated City</title>
 <style>
-:root{--bg:#f3f6f8;--panel:#fff;--ink:#17232d;--muted:#73818c;--line:#e4eaee;--blue:#256b82;--blue2:#e9f3f6;--green:#23856b;--shadow:0 8px 28px rgba(22,44,57,.06)}
+:root{--bg:#f3f6f8;--panel:#fff;--ink:#17232d;--muted:#73818c;--line:#e4eaee;--blue:#256b82;--blue2:#e9f3f6;--green:#23856b;--shadow:0 8px 28px rgba(22,44,57,.06);--heart:#d65b70}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif}
 button,input{font:inherit}
@@ -63,6 +63,21 @@ main{min-width:0}
 .citizen b{display:block;font-size:12px}
 .citizen small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .status{font-size:9px;color:var(--green);margin-top:8px}
+
+/* 미니멀 좋아요 버튼 */
+.like-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;padding:4px 5px;color:#929ba2;cursor:pointer;border-radius:7px;vertical-align:middle;transition:color .18s,background .18s}
+.like-control:hover{background:#f8f1f3;color:var(--heart)}
+.like-control svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:fill .18s,stroke .18s,transform .18s}
+.like-control.liked{color:var(--heart)}
+.like-control.liked svg{fill:var(--heart);stroke:var(--heart)}
+.like-control:active svg{transform:scale(.88)}
+.like-control:disabled{cursor:wait;opacity:.55}
+.like-count{font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;min-width:8px}
+.citizen-like-row{display:flex;justify-content:center;align-items:center;margin-top:5px;min-height:25px}
+.profile-name-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.profile-name-row h3{margin:0;font-size:19px}
+.like-message{font-size:10px;color:var(--muted);margin-top:5px;min-height:14px}
+
 .event{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .event:last-child{border:0}
 .event-icon{width:30px;height:30px;border-radius:9px;background:#f0f4f6;display:grid;place-items:center}
@@ -89,7 +104,6 @@ main{min-width:0}
 .participant-status b{color:var(--blue)}
 .profile{display:flex;gap:15px;align-items:center}
 .profile .portrait{width:68px;height:68px;margin:0;flex:none}
-.profile h3{margin:0;font-size:19px}
 .profile p{margin:5px 0;color:var(--muted);font-size:11px}
 .detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
 .detail{background:#f6f8f9;border-radius:11px;padding:12px}
@@ -211,6 +225,140 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
+/* 방문자별 고유 ID: 같은 브라우저에서는 계속 유지 */
+function getVisitorId(){
+ const key="town2070_visitor_id";
+ let id=localStorage.getItem(key);
+
+ if(!id){
+  if(window.crypto&&typeof crypto.randomUUID==="function"){
+   id=crypto.randomUUID().replace(/-/g,"");
+  }else{
+   id="visitor_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+  }
+  localStorage.setItem(key,id);
+ }
+ return id;
+}
+
+const visitorId=getVisitorId();
+
+/* 시민별 좋아요 정보 */
+const likeData={};
+const likingInProgress=new Set();
+
+citizens.forEach(c=>{
+ likeData[c.name]={count:0,liked:false};
+});
+
+function heartSvg(){
+ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>`;
+}
+
+function likeControl(name){
+ const data=likeData[name]||{count:0,liked:false};
+ const busy=likingInProgress.has(name);
+
+ return `<button type="button"
+  class="like-control ${data.liked?"liked":""}"
+  data-like-name="${escapeHtml(name)}"
+  aria-label="${escapeHtml(name)} 좋아요 ${data.count}개"
+  aria-pressed="${data.liked?"true":"false"}"
+  title="${data.liked?"오늘은 이미 좋아요를 눌렀습니다":"하루 한 번 좋아요"}"
+  ${data.liked||busy?"disabled":""}>
+  ${heartSvg()}
+  <span class="like-count" data-like-count="${escapeHtml(name)}">${data.count}</span>
+ </button>`;
+}
+
+function refreshLikeUI(){
+ document.querySelectorAll("[data-like-name]").forEach(button=>{
+  const name=button.dataset.likeName;
+  const data=likeData[name];
+  if(!data)return;
+
+  button.classList.toggle("liked",data.liked);
+  button.disabled=data.liked||likingInProgress.has(name);
+  button.setAttribute("aria-pressed",data.liked?"true":"false");
+  button.setAttribute("aria-label",`${name} 좋아요 ${data.count}개`);
+  button.title=data.liked?"오늘은 이미 좋아요를 눌렀습니다":"하루 한 번 좋아요";
+
+  const count=button.querySelector(".like-count");
+  if(count)count.textContent=data.count;
+ });
+}
+
+async function loadLikes(){
+ try{
+  const response=await fetch(
+   "/api/like?visitorId="+encodeURIComponent(visitorId),
+   {method:"GET",cache:"no-store"}
+  );
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"좋아요 정보를 불러오지 못했습니다.");
+
+  if(Array.isArray(data.citizens)){
+   data.citizens.forEach(item=>{
+    if(!likeData[item.name])return;
+    likeData[item.name].count=Number(item.count)||0;
+    likeData[item.name].liked=Boolean(item.liked);
+   });
+   refreshLikeUI();
+  }
+ }catch(error){
+  console.warn("좋아요 정보 확인 실패:",error);
+ }
+}
+
+async function toggleLike(name){
+ const data=likeData[name];
+ if(!data||data.liked||likingInProgress.has(name))return;
+
+ likingInProgress.add(name);
+ refreshLikeUI();
+
+ try{
+  const response=await fetch("/api/like",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    citizenName:name,
+    visitorId:visitorId
+   })
+  });
+
+  const result=await response.json();
+
+  if(response.status===409||result.alreadyLiked){
+   data.liked=true;
+   await loadLikes();
+   return;
+  }
+
+  if(!response.ok)throw new Error(result.error||"좋아요 저장에 실패했습니다.");
+
+  data.count=Number(result.count)||data.count+1;
+  data.liked=true;
+
+ }catch(error){
+  console.error("좋아요 등록 실패:",error);
+  alert("좋아요를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+ }finally{
+  likingInProgress.delete(name);
+  refreshLikeUI();
+ }
+}
+
+/* 좋아요 버튼 클릭은 시민 카드 선택 동작과 분리 */
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-like-name]");
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ toggleLike(button.dataset.likeName);
+});
+
 /* 기본 대화 시작 시민은 페이지를 열 때마다 무작위로 선정 */
 function chooseRandomCitizen(){
  return citizens[Math.floor(Math.random()*citizens.length)];
@@ -270,7 +418,13 @@ function renderEvents(id){
  ).join(""):'<div class="tiny">현재 등록된 새로운 도시 공지가 없습니다.</div>';
 }
 function citizenCard(c){
- return `<div class="citizen" onclick="selectCitizen('${c.name}')"><div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}" loading="lazy"></div><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.job)}</small><div class="status">● ${escapeHtml(c.status)}</div></div>`;
+ return `<div class="citizen" onclick="selectCitizen('${c.name}')">
+  <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}" loading="lazy"></div>
+  <b>${escapeHtml(c.name)}</b>
+  <div class="citizen-like-row">${likeControl(c.name)}</div>
+  <small>${escapeHtml(c.job)}</small>
+  <div class="status">● ${escapeHtml(c.status)}</div>
+ </div>`;
 }
 $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");
 $("allCitizens").innerHTML=citizens.map(citizenCard).join("");
@@ -280,7 +434,18 @@ function selectCitizen(name){
  if(!c)return;
  selected=name;
  $("citizenDetail").innerHTML=
-  `<div class="profile"><div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}"></div><div><h3>${escapeHtml(c.name)}</h3><p>${c.age}세 · ${escapeHtml(c.job)}</p><span class="tag">${escapeHtml(c.mood)}</span></div></div>
+  `<div class="profile">
+    <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}"></div>
+    <div>
+     <div class="profile-name-row">
+      <h3>${escapeHtml(c.name)}</h3>
+      ${likeControl(c.name)}
+     </div>
+     <p>${c.age}세 · ${escapeHtml(c.job)}</p>
+     <span class="tag">${escapeHtml(c.mood)}</span>
+     <div class="like-message">${likeData[c.name].liked?"오늘의 좋아요를 보냈습니다.":"하루 한 번 시민에게 응원을 보낼 수 있습니다."}</div>
+    </div>
+   </div>
   <p style="font-size:12px;line-height:1.7;color:#52616b;margin-top:16px">${escapeHtml(c.bio)}</p>
   <div class="detail-grid">
    <div class="detail"><small>성격</small><b>${escapeHtml(c.personality)}</b></div>
@@ -416,7 +581,7 @@ function updateClock(){
 
 /*
  * 피드 처리:
- * - 서버에서 Supabase에 저장된 현재 슬롯의 데이터를 받습니다.
+ * - 서버에서 Supabase에 저장된 데이터를 받습니다.
  * - 2분마다 서버를 확인합니다.
  * - 같은 게시물을 화면에 중복 추가하지 않고 서버 응답으로 교체합니다.
  * - 공지도 서버 응답을 기준으로 교체합니다.
@@ -529,7 +694,10 @@ updateClock();
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
-/* 첫 접속 즉시 확인하고 이후 2분 간격으로 확인 */
+/* 좋아요 누적 수와 방문자의 오늘 좋아요 상태 불러오기 */
+loadLikes();
+
+/* 첫 접속 즉시 피드 확인하고 이후 2분 간격으로 확인 */
 loadLiveFeed();
 setInterval(loadLiveFeed,120000);
 </script>
