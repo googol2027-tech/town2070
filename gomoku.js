@@ -1,6 +1,8 @@
 
 /* TOWN 2070 — Renju Gomoku module
- * Diagnostic Worker error handling revision.
+ * Difficulty balancing revision.
+ * Beginner / Intermediate: local strategic AI.
+ * Advanced: Rapfi NNUE engine.
  */
 (() => {
   "use strict";
@@ -143,9 +145,9 @@
         <select id="gmCitizen"></select>
         <label class="gm-muted" for="gmLevel">난이도</label>
         <select id="gmLevel">
-          <option value="beginner">초급 · 빠른 계산</option>
-          <option value="intermediate" selected>중급 · 깊은 계산</option>
-          <option value="advanced">상급 · 최대 계산</option>
+          <option value="beginner">초급 · 기본 전략</option>
+          <option value="intermediate" selected>중급 · 전술 대응</option>
+          <option value="advanced">상급 · Rapfi 강화 엔진</option>
         </select>
       </div>
       <p class="gm-muted" id="gmCitizenBio"></p>
@@ -186,7 +188,7 @@
         <div class="panel">
           <b style="font-size:13px">대국 정보</b>
           <div class="gm-status" id="gmInfo">내가 흑돌 · 시민이 백돌</div>
-          <div class="gm-muted">Rapfi 전문 렌주 엔진이 선택한 난이도에 따라 계산 시간을 조절합니다. 시민의 성격과 대화 기능은 기존대로 유지됩니다.</div>
+          <div class="gm-muted">초급과 중급은 자체 전략 AI를 사용하고, 상급은 Rapfi 전문 렌주 엔진을 사용합니다. 시민의 성격과 대화 기능은 유지됩니다.</div>
         </div>
       </div>
     </div>
@@ -616,39 +618,89 @@
     return found;
   }
 
+  // 즉시 승리할 수 있는 위치를 찾는다.
+  function findImmediateWin(color) {
+    for (let r=0; r<SIZE; r++) {
+      for (let c=0; c<SIZE; c++) {
+        if (state.board[r][c] !== EMPTY) continue;
+
+        if (color === BLACK && forbiddenAt(r,c)) continue;
+
+        state.board[r][c] = color;
+        const win = hasWon(r,c,color);
+        state.board[r][c] = EMPTY;
+
+        if (win) return [r,c];
+      }
+    }
+
+    return null;
+  }
+
+  // 상대의 즉시 승리 위치를 막는다.
+  function findImmediateBlock(color) {
+    const opponent = color === WHITE ? BLACK : WHITE;
+    const threat = findImmediateWin(opponent);
+
+    if (!threat) return null;
+
+    if (state.board[threat[0]][threat[1]] !== EMPTY) {
+      return null;
+    }
+
+    if (color === BLACK && forbiddenAt(threat[0],threat[1])) {
+      return null;
+    }
+
+    return threat;
+  }
+
   function chooseAIMove() {
     const candidates = candidateMoves(WHITE);
+
     if (!candidates.length) return null;
 
     candidates.sort((a,b) => b[2]-a[2]);
 
+    // 초급: 즉시 승리만 놓치지 않고, 방어와 공격은 불완전하게 수행
     if (state.level === "beginner") {
-      const pool = candidates.slice(0,Math.min(8,candidates.length));
-      return pool[Math.floor(Math.random()*pool.length)];
-    }
+      const win = findImmediateWin(WHITE);
+      if (win && Math.random() < 0.65) {
+        return [win[0],win[1],0];
+      }
 
-    if (state.level === "intermediate") {
-      const pool = candidates.slice(0,Math.min(3,candidates.length));
-      return pool[Math.floor(Math.random()*pool.length)];
-    }
-
-    for (const m of candidates) {
-      const [r,c] = m;
-      state.board[r][c] = WHITE;
-      const win = hasWon(r,c,WHITE);
-      state.board[r][c] = EMPTY;
-      if (win) return m;
-    }
-
-    const blackThreats = candidateMoves(BLACK)
-      .filter(m => m[2] >= 180000);
-
-    if (blackThreats.length) {
-      const threat = blackThreats[0];
-      const block = candidates.find(
-        m => m[0] === threat[0] && m[1] === threat[1]
+      const pool = candidates.slice(
+        0,
+        Math.min(8,candidates.length)
       );
-      if (block) return block;
+
+      // 후보 상위권 안에서도 선택을 분산시켜 실수 가능성을 높임
+      const index = Math.floor(
+        Math.pow(Math.random(),0.8) * pool.length
+      );
+
+      return pool[index];
+    }
+
+    // 중급: 자기 승리와 상대의 즉시 승리를 우선적으로 처리
+    if (state.level === "intermediate") {
+      const win = findImmediateWin(WHITE);
+      if (win) return [win[0],win[1],0];
+
+      const block = findImmediateBlock(WHITE);
+
+      if (block && Math.random() < 0.88) {
+        return [block[0],block[1],0];
+      }
+
+      const pool = candidates.slice(
+        0,
+        Math.min(3,candidates.length)
+      );
+
+      return pool[
+        Math.floor(Math.random()*pool.length)
+      ];
     }
 
     return candidates[0];
@@ -899,15 +951,31 @@
     state.busy = true;
     setTurn(WHITE);
 
+    const useRapfi = state.level === "advanced";
+
     setStatus(
-      `${getCitizen().name}이(가) 전문 렌주 엔진으로 수를 계산하고 있습니다…`
+      useRapfi
+        ? `${getCitizen().name}이(가) 강화 렌주 엔진으로 계산하고 있습니다…`
+        : `${getCitizen().name}이(가) 다음 수를 생각하고 있습니다…`
     );
 
     try {
-      const move = await askRapfiForMove();
+      let move;
+
+      if (useRapfi) {
+        // 상급: Rapfi 전문 엔진
+        move = await askRapfiForMove();
+      } else {
+        // 초급·중급: 자체 전략 AI
+        const candidate = chooseAIMove();
+
+        move = candidate
+          ? [candidate[0],candidate[1]]
+          : null;
+      }
 
       if (!move || !Array.isArray(move)) {
-        throw new Error("엔진이 유효한 수를 반환하지 않았습니다.");
+        throw new Error("AI가 유효한 수를 찾지 못했습니다.");
       }
 
       const [r,c] = move;
@@ -918,7 +986,7 @@
         state.board[r][c] !== EMPTY
       ) {
         throw new Error(
-          "엔진이 이미 돌이 놓인 위치를 반환했습니다. 새 대국으로 다시 시도해 주세요."
+          "AI가 이미 돌이 놓인 위치를 선택했습니다."
         );
       }
 
@@ -956,12 +1024,12 @@
       setTurn(BLACK);
 
       setStatus(
-        "강화 AI 엔진 오류\n" +
+        "AI 계산 오류\n" +
         (err.message || "알 수 없는 오류") +
         "\n\n브라우저 콘솔에도 상세 오류를 기록했습니다."
       );
 
-      console.error("Rapfi move error:",err);
+      console.error("Gomoku AI error:",err);
     }
   }
 
@@ -1062,10 +1130,12 @@
   });
 
   byId("gmStart").addEventListener("click",() => {
-    try {
-      ensureEngineWorker();
-    } catch (err) {
-      setStatus(err.message);
+    if (byId("gmLevel").value === "advanced") {
+      try {
+        ensureEngineWorker();
+      } catch (err) {
+        setStatus(err.message);
+      }
     }
 
     startGame();
