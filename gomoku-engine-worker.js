@@ -1,6 +1,6 @@
 
 /* TOWN 2070 — Rapfi Renju Worker
- * Only accepts coordinates printed during the actual DONE search.
+ * Rapfi WASM worker with batch BOARD input.
  */
 "use strict";
 
@@ -75,7 +75,6 @@ async function calculateMove(data) {
 
   let latestMove = null;
   let acceptingMoveOutput = false;
-  let stage = "WASM 초기화";
 
   const stdoutLines = [];
   const stderrLines = [];
@@ -91,7 +90,6 @@ async function calculateMove(data) {
 
       stdoutLines.push(raw);
 
-      // 실제 DONE 검색 중에 출력된 좌표만 착수로 인정
       if (acceptingMoveOutput) {
         const move = parseMove(raw);
 
@@ -150,8 +148,6 @@ async function calculateMove(data) {
   }
 
   function command(commandText, label) {
-    stage = label;
-
     try {
       ai.sendCommand(commandText);
     } catch (error) {
@@ -165,7 +161,9 @@ async function calculateMove(data) {
     "INFO timeout_turn " + timeout,
     "계산 시간 설정"
   );
-  command("BOARD", "BOARD 초기화");
+
+  const boardLines = [];
+  const occupied = new Set();
 
   for (let i = 0; i < moves.length; i++) {
     const move = moves[i];
@@ -186,37 +184,59 @@ async function calculateMove(data) {
       );
     }
 
-    command(
-      x + "," + y + "," + player,
-      "대국 기록 입력 " + (i + 1) + "번째 수"
-    );
-  }
+    const key = x + "," + y;
 
-  // 이 시점부터 출력되는 좌표만 AI의 새 착수로 인정
-  acceptingMoveOutput = true;
-  stage = "DONE 검색 실행";
-
-  try {
-    ai.sendCommand("DONE");
-  } catch (error) {
-    if (!isNormalExit(error)) {
-      throw new Error(diagnostic(stage, error));
+    if (occupied.has(key)) {
+      throw new Error(
+        "대국 기록에 중복된 착수 위치가 있습니다: " + key
+      );
     }
 
-    // Emscripten의 정상 종료 예외라도 착수가 확보됐다면 사용
-    if (!latestMove) {
-      throw new Error(diagnostic(
-        "DONE 중 exit(0), 착수 좌표 없음",
-        error
-      ));
+    occupied.add(key);
+    boardLines.push(x + "," + y + "," + player);
+  }
+
+  acceptingMoveOutput = true;
+
+  if (boardLines.length === 0) {
+    try {
+      ai.sendCommand("BEGIN");
+    } catch (error) {
+      if (!isNormalExit(error) || !latestMove) {
+        throw new Error(
+          diagnostic("빈 판 검색 실행", error)
+        );
+      }
+    }
+  } else {
+    const boardCommand =
+      "BOARD\n" +
+      boardLines.join("\n") +
+      "\nDONE";
+
+    try {
+      ai.sendCommand(boardCommand);
+    } catch (error) {
+      if (!isNormalExit(error) || !latestMove) {
+        throw new Error(
+          diagnostic("대국 기록 일괄 입력 및 검색", error)
+        );
+      }
     }
   }
 
   if (!latestMove) {
     throw new Error(diagnostic(
-      "DONE 완료 후 착수 좌표 없음",
-      new Error("검색 중 유효한 x,y 좌표가 출력되지 않았습니다.")
+      "검색 완료 후 착수 좌표 없음",
+      new Error("유효한 착수 좌표가 출력되지 않았습니다.")
     ));
+  }
+
+  if (occupied.has(latestMove.x + "," + latestMove.y)) {
+    throw new Error(
+      "Rapfi가 이미 놓인 위치를 반환했습니다: " +
+      latestMove.x + "," + latestMove.y
+    );
   }
 
   return latestMove;
@@ -229,7 +249,9 @@ self.onmessage = async event => {
     try {
       loadEngineScript();
 
-      self.postMessage({ type: "ready" });
+      self.postMessage({
+        type: "ready"
+      });
     } catch (error) {
       self.postMessage({
         type: "error",
