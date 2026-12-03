@@ -1,0 +1,36 @@
+
+name: TOWN 2070 Automatic Feed
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+jobs:
+  generate-feed:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate citizen daily lives
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --retry 2 \
+            -X POST \
+            "https://town2070.vercel.app/api/feed" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${CRON_SECRET}" \
+            -d '{
+              "citizens": [
+                {"name":"민수"},
+                {"name":"서연"},
+                {"name":"도윤"},
+                {"name":"하린"},
+                {"name":"지우"},
+                {"name":"태오"},
+                {"name":"나윤"},
+                {"name":"준호"},
+                {"name":"소민"},
+                {"name":"현우"}
+              ]
+            }'
