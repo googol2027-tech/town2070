@@ -174,6 +174,51 @@ export default async function handler(req, res) {
       return res.status(200).json({ config: data?.config || null });
     }
 
+
+    if (action === 'public-events' && req.method === 'GET') {
+      const { data, error } = await db().from('town2070_events')
+        .select('id,title,category,icon,content,created_at')
+        .eq('published', true).order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      const ids = (data || []).map(item => item.id);
+      let reactions = [];
+      if (ids.length) {
+        const result = await db().from('town2070_event_reactions')
+          .select('event_id,citizen_name,reaction,comment,created_at')
+          .in('event_id', ids).order('created_at', { ascending: true });
+        if (result.error) throw result.error;
+        reactions = result.data || [];
+      }
+      return res.status(200).json({ events: data || [], reactions });
+    }
+
+    if (action === 'event-reaction' && req.method === 'POST') {
+      const item = req.body || {};
+      const eventId = String(item.eventId || '');
+      const citizenName = String(item.citizenName || '').trim().slice(0, 40);
+      const reaction = String(item.reaction || '').trim().slice(0, 12);
+      const comment = String(item.comment || '').trim().slice(0, 500);
+      if (!eventId || !citizenName || !['기대돼요','걱정돼요','좋아요','관심 있어요'].includes(reaction)) {
+        return res.status(400).json({ error: '시민, 반응, 사건을 올바르게 선택해 주세요.' });
+      }
+      const client = db();
+      const [settings, event] = await Promise.all([
+        client.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle(),
+        client.from('town2070_events').select('id').eq('id', eventId).eq('published', true).maybeSingle()
+      ]);
+      if (settings.error) throw settings.error;
+      if (event.error) throw event.error;
+      if (!event.data) return res.status(404).json({ error: '공개된 도시 소식을 찾을 수 없습니다.' });
+      if (!(settings.data?.config?.citizens || []).some(c => c.name === citizenName)) {
+        return res.status(400).json({ error: '등록된 시민이 아닙니다.' });
+      }
+      const { data, error } = await client.from('town2070_event_reactions')
+        .upsert({ event_id: eventId, citizen_name: citizenName, reaction, comment, updated_at: new Date().toISOString() }, { onConflict: 'event_id,citizen_name' })
+        .select().single();
+      if (error) throw error;
+      return res.status(200).json({ reaction: data });
+    }
+
     if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
 
     const supabase = db();
@@ -224,22 +269,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
-    if (action === 'event-reaction' && req.method === 'POST') {
-      const item = req.body || {};
-      const eventId = String(item.eventId || '');
-      const citizenName = String(item.citizenName || '').trim().slice(0, 40);
-      const reaction = String(item.reaction || '').trim().slice(0, 12);
-      const comment = String(item.comment || '').trim().slice(0, 500);
-      if (!eventId || !citizenName || !reaction) return res.status(400).json({ error: '시민, 반응, 사건을 모두 선택해 주세요.' });
-      const { data: settings, error: settingsError } = await supabase.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
-      if (settingsError) throw settingsError;
-      if (!(settings?.config?.citizens || []).some(c => c.name === citizenName)) return res.status(400).json({ error: '등록된 시민이 아닙니다.' });
-      const { data, error } = await supabase.from('town2070_event_reactions')
-        .upsert({ event_id: eventId, citizen_name: citizenName, reaction, comment, updated_at: new Date().toISOString() }, { onConflict: 'event_id,citizen_name' })
-        .select().single();
-      if (error) throw error;
-      return res.status(200).json({ reaction: data });
-    }
+
 
     if (action === 'event-reaction-delete' && req.method === 'POST') {
       const { error } = await supabase.from('town2070_event_reactions').delete().eq('id', String(req.body?.id || ''));
