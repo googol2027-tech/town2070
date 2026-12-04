@@ -131,7 +131,8 @@ function cleanConfig(value) {
       bio: clean(c.bio, 700),
       likes: clean(c.likes, 200),
       status: clean(c.status, 100),
-      friend: clean(c.friend, 40)
+      friend: clean(c.friend, 40),
+       visible: c.visible !== false
     }))
   };
 }
