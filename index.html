@@ -245,6 +245,7 @@ const citizens=[
 
 async function applyPublicConfig(){
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
+ if(Array.isArray(cfg.relationships))cityRelationships=cfg.relationships.map(r=>({...r}));
  if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));Object.keys(likeData).forEach(name=>{if(!citizens.some(c=>c.name===name))delete likeData[name];});citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
  if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
  if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
@@ -442,6 +443,7 @@ function renderFeed(){
  }).join(""):'<div class="tiny">새로운 시민 일상을 불러오는 중입니다.</div>';
 }
 
+let cityRelationships=[];
 function renderRelationshipNetwork(){
  const people=visibleCitizens();
  const host=$("relationshipMap"), linksHost=$("relationshipLinks");
@@ -451,12 +453,14 @@ function renderRelationshipNetwork(){
  const width=760,height=340,cx=width/2,cy=height/2,rx=Math.min(285,110+n*12),ry=112;
  const positions=new Map(people.map((c,i)=>[c.name,{x:cx+rx*Math.cos(-Math.PI/2+2*Math.PI*i/n),y:cy+ry*Math.sin(-Math.PI/2+2*Math.PI*i/n)}]));
  const edges=[];
- people.forEach(c=>{const friend=people.find(p=>p.name===c.friend);if(friend&&c.name!==friend.name){const key=[c.name,friend.name].sort().join("|");if(!edges.some(e=>e.key===key))edges.push({key,a:c.name,b:friend.name});}});
- const lines=edges.map(e=>{const a=positions.get(e.a),b=positions.get(e.b);return '<line class="relationship-edge" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"/>';}).join("");
+ const source=cityRelationships.length?cityRelationships:people.filter(c=>c.friend).map(c=>({from:c.name,to:c.friend,type:"friend",role:""}));
+ source.forEach(r=>{if(!positions.has(r.from)||!positions.has(r.to)||r.from===r.to)return;const key=[r.from,r.to,r.type,r.role||""].join("|");if(!edges.some(e=>e.key===key))edges.push({key,a:r.from,b:r.to,type:r.type,role:r.role||""});});
+ const relText=e=>e.type==="family"?({parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"가족"}[e.role]||"가족"):e.type==="acquaintance"?"지인":"친구";
+ const lines=edges.map(e=>{const a=positions.get(e.a),b=positions.get(e.b),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;return '<line class="relationship-edge" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"/><text x="'+mx+'" y="'+(my-5)+'" text-anchor="middle" font-size="10" fill="#526b76">'+escapeHtml(relText(e))+'</text>';}).join("");
  const nodes=people.map(c=>{const p=positions.get(c.name);return '<g><circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23"/><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';}).join("");
  host.innerHTML='<svg class="relationship-map" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="시민 친구 관계 연결도">'+lines+nodes+'</svg>';
  $("relationshipCount").textContent=people.length+"명 · "+edges.length+"개 연결";
- linksHost.innerHTML=people.map(c=>{const friend=people.find(p=>p.name===c.friend);return '<div class="relationship-link"><b>'+escapeHtml(c.name)+'</b><small>'+(friend?'친구 · '+escapeHtml(friend.name):'등록된 친구 없음')+'</small></div>';}).join("");
+ linksHost.innerHTML=people.map(c=>{const relations=edges.filter(e=>e.a===c.name||e.b===c.name).map(e=>(relText(e)+" · "+escapeHtml(e.a===c.name?e.b:e.a)));return '<div class="relationship-link"><b>'+escapeHtml(c.name)+'</b><small>'+(relations.length?relations.join(" / "):"등록된 관계 없음")+'</small></div>';}).join("");
 }
 
 function renderEvents(id){
