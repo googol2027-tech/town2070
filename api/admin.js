@@ -109,6 +109,26 @@ function cleanConfig(value) {
     throw new Error('시민 이름은 비어 있을 수 없고 서로 달라야 합니다.');
   }
   const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const relationshipTypes = new Set(['friend', 'acquaintance', 'family']);
+  const familyRoles = new Set(['parent', 'spouse', 'child', 'sibling', 'grandparent', 'grandchild', 'other']);
+  const relationships = Array.isArray(value.relationships) ? value.relationships.slice(0, 500) : [];
+  if (!Array.isArray(value.relationships)) {
+    for (const citizen of citizens) {
+      const from = clean(citizen.name, 40), to = clean(citizen.friend, 40);
+      if (to && names.includes(to) && to !== from && !relationships.some(r => r.from === from && r.to === to && r.type === 'friend')) {
+        relationships.push({ from, to, type: 'friend', role: '' });
+      }
+    }
+  }
+  const cleanRelationships = relationships.map(r => {
+    const from = clean(r?.from, 40), to = clean(r?.to, 40);
+    const type = relationshipTypes.has(r?.type) ? r.type : '';
+    const role = type === 'family' && familyRoles.has(r?.role) ? r.role : '';
+    if (!from || !to || from === to || !names.includes(from) || !names.includes(to) || !type || (type === 'family' && !role)) {
+      throw new Error('관계 정보에 잘못된 시민 이름 또는 관계 유형이 있습니다.');
+    }
+    return { from, to, type, role };
+  });
   return {
     banner: {
       title: clean(banner.title, 120),
@@ -120,6 +140,7 @@ function cleanConfig(value) {
       label: clean(m.label, 40),
       visible: m.visible !== false
     })),
+    relationships: cleanRelationships,
     citizens: citizens.map(c => ({
       id: clean(c.id, 80) || `citizen-${clean(c.name, 40).toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-')}`,
       name: clean(c.name, 40),
