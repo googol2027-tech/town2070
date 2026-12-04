@@ -178,6 +178,75 @@ export default async function handler(req, res) {
 
     const supabase = db();
 
+
+    if (action === 'events' && req.method === 'GET') {
+      const { data, error } = await supabase.from('town2070_events')
+        .select('id,title,category,icon,content,published,created_at,updated_at')
+        .order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      const ids = (data || []).map(item => item.id);
+      let reactions = [];
+      if (ids.length) {
+        const result = await supabase.from('town2070_event_reactions')
+          .select('id,event_id,citizen_name,reaction,comment,created_at')
+          .in('event_id', ids).order('created_at', { ascending: true });
+        if (result.error) throw result.error;
+        reactions = result.data || [];
+      }
+      return res.status(200).json({ events: data || [], reactions });
+    }
+
+    if (action === 'event-save' && req.method === 'POST') {
+      const item = req.body?.event || {};
+      const title = String(item.title || '').trim().slice(0, 120);
+      const content = String(item.content || '').trim().slice(0, 3000);
+      if (!title || !content) return res.status(400).json({ error: '제목과 내용을 입력해 주세요.' });
+      const payload = {
+        title, content,
+        category: String(item.category || '공지').trim().slice(0, 30),
+        icon: String(item.icon || '📢').trim().slice(0, 8),
+        published: item.published !== false,
+        updated_at: new Date().toISOString()
+      };
+      const query = item.id
+        ? supabase.from('town2070_events').update(payload).eq('id', item.id).select().single()
+        : supabase.from('town2070_events').insert(payload).select().single();
+      const { data, error } = await query;
+      if (error) throw error;
+      return res.status(200).json({ event: data });
+    }
+
+    if (action === 'event-delete' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      if (!id) return res.status(400).json({ error: '삭제할 소식을 확인해 주세요.' });
+      const { error } = await supabase.from('town2070_events').delete().eq('id', id);
+      if (error) throw error;
+      return res.status(200).json({ success: true });
+    }
+
+    if (action === 'event-reaction' && req.method === 'POST') {
+      const item = req.body || {};
+      const eventId = String(item.eventId || '');
+      const citizenName = String(item.citizenName || '').trim().slice(0, 40);
+      const reaction = String(item.reaction || '').trim().slice(0, 12);
+      const comment = String(item.comment || '').trim().slice(0, 500);
+      if (!eventId || !citizenName || !reaction) return res.status(400).json({ error: '시민, 반응, 사건을 모두 선택해 주세요.' });
+      const { data: settings, error: settingsError } = await supabase.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+      if (settingsError) throw settingsError;
+      if (!(settings?.config?.citizens || []).some(c => c.name === citizenName)) return res.status(400).json({ error: '등록된 시민이 아닙니다.' });
+      const { data, error } = await supabase.from('town2070_event_reactions')
+        .upsert({ event_id: eventId, citizen_name: citizenName, reaction, comment, updated_at: new Date().toISOString() }, { onConflict: 'event_id,citizen_name' })
+        .select().single();
+      if (error) throw error;
+      return res.status(200).json({ reaction: data });
+    }
+
+    if (action === 'event-reaction-delete' && req.method === 'POST') {
+      const { error } = await supabase.from('town2070_event_reactions').delete().eq('id', String(req.body?.id || ''));
+      if (error) throw error;
+      return res.status(200).json({ success: true });
+    }
+
     if (action === 'stats' && req.method === 'GET') {
       const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const [settings, postCount, recentPosts, likeCount, recentLikes] = await Promise.all([
