@@ -427,6 +427,8 @@ function renderEvents(id){
  ).join(""):'<div class="tiny">현재 등록된 새로운 도시 공지가 없습니다.</div>';
 }
 
+function visibleCitizens(){return citizens.filter(c=>c.visible!==false);}
+
 function citizenCard(c){
  return `<div class="citizen" onclick="selectCitizen('${c.name}')">
   <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}" loading="lazy"></div>
@@ -437,8 +439,8 @@ function citizenCard(c){
  </div>`;
 }
 
-$("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");
-$("allCitizens").innerHTML=citizens.map(citizenCard).join("");
+$("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");
+$("allCitizens").innerHTML=visibleCitizens().map(citizenCard).join("");
 
 function selectCitizen(name){
  const c=citizens.find(x=>x.name===name);
@@ -622,7 +624,7 @@ function startChat(name){
  $("chatInput").focus();
 }
 
-$("chatPeople").innerHTML=citizens.map(c=>
+$("chatPeople").innerHTML=visibleCitizens().map(c=>
  `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
 ).join("");
 $("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
@@ -857,7 +859,7 @@ updateClock();
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
-applyPublicConfig().then(()=>{ $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=citizens.map(citizenCard).join("");$("chatPeople").innerHTML=citizens.map(c=>
+applyPublicConfig().then(()=>{ $("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=visibleCitizens().map(citizenCard).join("");$("chatPeople").innerHTML=visibleCitizens().map(c=>
 `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
 ).join("");
 $("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
