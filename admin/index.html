@@ -36,7 +36,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <button type="button" class="secondary" id="openStats">도시 운영 통계</button>
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
-<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button>
+<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button>
 </div>
 <section id="statsPanel" class="hidden">
 <div class="card"><div class="row"><div><h2>도시 운영 통계</h2><div class="muted">저장된 시민 게시물과 좋아요 기록을 집계합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -58,7 +58,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <section id="displaySettingsPanel" class="hidden">
 <div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
 </section>
-<section id="citizenManagementPanel" class="hidden">
+<section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
 <div class="card"><div class="row"><h2>시민 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div class="muted">시민 정보 등록·수정·삭제 (최대 50명)</div><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div id="citizenFields"></div></div>
 </section>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
@@ -104,6 +104,7 @@ function render(){
  if(!config || typeof config!=="object") config=structuredClone(defaults);
  if(!config.banner || typeof config.banner!=="object") config.banner=structuredClone(defaults.banner);
  if(!Array.isArray(config.menu)) config.menu=structuredClone(defaults.menu);
+ if(!Array.isArray(config.relationships))config.relationships=[];
  if(!Array.isArray(config.citizens) || !config.citizens.length) config.citizens=structuredClone(defaults.citizens);
  config.menu=config.menu.filter(Boolean);
  config.citizens=config.citizens.filter(c=>c && typeof c==="object");
@@ -139,9 +140,9 @@ function collect(){
 async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>10*1024*1024){status("이미지는 10MB 이하로 선택해 주세요.",true);input.value="";return;}if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type})});const uploaded=await fetch(d.signedUrl,{method:"PUT",headers:{"Content-Type":file.type,"Cache-Control":"max-age=3600"},body:file});if(!uploaded.ok)throw new Error("이미지 저장소 업로드에 실패했습니다. Supabase 저장소 설정을 확인해 주세요.");onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
 async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();render()}
 function showAdminSection(section){
- const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel");
+ const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel");
  home.hidden=!!section; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; stats.hidden=section!=="stats"; events.hidden=section!=="events";
- home.classList.toggle("hidden",!!section); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events");
+ home.classList.toggle("hidden",!!section); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships");
  if(section==="events"){
   events.hidden=false; events.classList.remove("hidden"); loadManagedEvents().catch(e=>status(e.message,true)); events.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="stats"){
@@ -156,6 +157,8 @@ function showAdminSection(section){
   render();
   citizens.hidden=false; citizens.classList.remove("hidden");
   citizens.scrollIntoView({behavior:"smooth",block:"start"});
+ } else if(section==="relationships"){
+  renderRelationshipManager();relationships.hidden=false;relationships.classList.remove("hidden");relationships.scrollIntoView({behavior:"smooth",block:"start"});
  } else {
   home.hidden=false; home.classList.remove("hidden");
  }
@@ -191,6 +194,52 @@ $("openStats").addEventListener("click",()=>showAdminSection("stats"));
 $("openEvents").addEventListener("click",()=>showAdminSection("events"));
 $("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통계를 새로 불러왔습니다.")).catch(e=>status(e.message,true)));
 $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
+$("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
+
+function relationshipLabel(r){
+ if(r.type==="friend")return "친구";
+ if(r.type==="acquaintance")return "지인";
+ const labels={parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"기타 가족"};
+ return "가족 · "+(labels[r.role]||"기타 가족");
+}
+function renderRelationshipManager(){
+ if(!Array.isArray(config.relationships))config.relationships=[];
+ const options=config.citizens.map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
+ $("relationshipFrom").innerHTML=options;$("relationshipTo").innerHTML=options;
+ $("relationshipType").onchange=()=>$("familyRoleWrap").classList.toggle("hidden",$("relationshipType").value!=="family");
+ $("managedRelationships").innerHTML=config.relationships.map((r,i)=>'<div class="citizen"><div class="row"><div><strong>'+escapeHtml(r.from)+' ↔ '+escapeHtml(r.to)+'</strong><div class="muted">'+escapeHtml(relationshipLabel(r))+'</div></div><div class="citizen-actions"><button type="button" class="secondary" data-edit-relationship="'+i+'">수정</button><button type="button" class="secondary" data-delete-relationship="'+i+'">삭제</button></div></div></div>').join("")||'<p class="muted">등록된 관계가 없습니다.</p>';
+ $("managedRelationships").querySelectorAll("[data-edit-relationship]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.editRelationship),r=config.relationships[i];if(!r)return;
+  $("relationshipEditIndex").value=String(i);$("relationshipFrom").value=r.from;$("relationshipTo").value=r.to;
+  $("relationshipType").value=r.type;$("relationshipRole").value=r.role||"parent";
+  $("familyRoleWrap").classList.toggle("hidden",r.type!=="family");$("saveRelationship").textContent="관계 수정 저장";
+ });
+ $("managedRelationships").querySelectorAll("[data-delete-relationship]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.deleteRelationship);if(!confirm("이 관계를 삭제할까요?"))return;
+  config.relationships.splice(i,1);renderRelationshipManager();status("관계를 삭제했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
+ });
+}
+function resetRelationshipForm(){
+ $("relationshipEditIndex").value="";$("relationshipType").value="friend";$("relationshipRole").value="parent";
+ $("familyRoleWrap").classList.add("hidden");$("saveRelationship").textContent="관계 등록";
+ if($("relationshipFrom").options.length)$("relationshipFrom").selectedIndex=0;
+ if($("relationshipTo").options.length)$("relationshipTo").selectedIndex=Math.min(1,$("relationshipTo").options.length-1);
+}
+$("resetRelationship").addEventListener("click",resetRelationshipForm);
+$("saveRelationship").addEventListener("click",()=>{
+ const from=$("relationshipFrom").value,to=$("relationshipTo").value,type=$("relationshipType").value,role=$("relationshipRole").value;
+ if(!from||!to){status("시민을 먼저 등록해 주세요.",true);return;}
+ if(from===to){status("자기 자신과의 관계는 등록할 수 없습니다.",true);return;}
+ const relation={from,to,type,role:type==="family"?role:""};
+ const index=$("relationshipEditIndex").value;
+ if(index!=="")config.relationships[Number(index)]=relation;
+ else{
+  if(config.relationships.some(r=>r.from===from&&r.to===to&&r.type===type&&r.role===relation.role)){status("이미 등록된 관계입니다.",true);return;}
+  config.relationships.push(relation);
+ }
+ renderRelationshipManager();resetRelationshipForm();status("관계를 등록했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
+});
+
 document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
 $("loginBtn").onclick=async()=>{try{await request("/api/admin?action=login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();status("로그인되었습니다.")}catch(e){status(e.message,true)}};
 $("addCitizenBtn").onclick=()=>{if(config.citizens.length>=50){status("시민은 최대 50명까지 등록할 수 있습니다.",true);return;}config.citizens.push({id:"citizen-"+crypto.randomUUID(),name:"새 시민 "+(config.citizens.length+1),job:"",age:null,image:"",mood:"",personality:"",bio:"",likes:"",status:"",friend:""});render();};
