@@ -146,6 +146,22 @@ main{min-width:0}
 .panel{padding:14px}
 .bubble{max-width:92%}
 }
+
+/* 도시 시뮬레이션 */
+.city-sim-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.town-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px;background:#eef4f5;border-radius:14px}
+.town-zone{min-height:112px;padding:13px;background:#fff;border:1px solid #dce7ea;border-radius:12px;display:flex;flex-direction:column;gap:7px}
+.town-zone b{font-size:12px}.town-zone small{font-size:10px;color:var(--muted);line-height:1.5}.town-zone em{font-size:10px;color:var(--blue);font-style:normal;margin-top:auto;font-weight:700}
+.sim-people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sim-person{border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
+.sim-person b{font-size:12px}.sim-person>span{font-size:10px;color:var(--muted);margin-left:6px}.sim-person p{font-size:11px;line-height:1.5;margin:8px 0}.sim-person small{font-size:10px;color:var(--blue)}
+.sim-policy{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.sim-policy span{flex:1}.sim-policy b,.sim-policy small{display:block}.sim-policy b{font-size:12px}.sim-policy small{font-size:10px;color:var(--muted);margin-top:4px}.sim-policy input{width:18px;height:18px;accent-color:var(--blue)}.sim-policy i{font-size:10px;color:var(--green);font-style:normal;min-width:55px}
+.sim-log{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px;line-height:1.5}.sim-log time{color:var(--muted);white-space:nowrap;min-width:55px}
+.city-vote{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.city-vote select{padding:9px;border:1px solid var(--line);border-radius:9px;background:white;min-width:180px}
+@media(max-width:900px){.city-sim-grid{grid-template-columns:repeat(2,1fr)}.sim-people{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.town-map{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.town-zone{min-height:105px;padding:10px}.sim-people{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -161,6 +177,7 @@ main{min-width:0}
  <button class="nav" data-page="citizens"><span>♙</span> 시민 데이터</button>
  <button class="nav" data-page="chat"><span>◌</span> 시민과 대화</button>
  <button class="nav" data-page="events"><span>▤</span> 도시 기록</button>
+ <button class="nav" data-page="simulation"><span>🏙</span> 도시 시뮬레이션</button>
  <button class="nav" data-page="relationships"><span>⌘</span> 시민 관계망</button>
  <div class="side-note">타운 중앙 AI<br>도시 운영 시스템 정상 작동 중.<br><br>이 화면은 2070년 가상 도시의 시뮬레이션입니다.</div>
 </aside>
@@ -213,6 +230,23 @@ main{min-width:0}
   <div class="relationship-legend">※ 한쪽 시민의 친구 항목에만 등록되어 있어도 연결 관계로 표시합니다.</div>
  </div>
  <div class="relationship-panel"><h3 style="font-size:14px;margin:0 0 10px">시민별 관계</h3><div class="relationship-links" id="relationshipLinks"></div></div>
+</section>
+<section class="page" id="simulation">
+ <h2 class="page-title">도시 운영 시뮬레이션</h2>
+ <p class="page-desc">시민들의 가상 일상과 도시 지표를 확인하고 정책을 조정합니다. 시뮬레이션 데이터는 현재 이 브라우저에 저장됩니다.</p>
+ <div id="citySimulation">
+  <div class="city-sim-grid" id="citySimStats"></div>
+  <div class="relationship-panel"><div class="section-head" style="margin:0 0 10px"><div><h3>타운 구역 지도</h3><p>구역별 시민 활동 현황</p></div></div><div id="citySimMap"></div></div>
+  <div class="relationship-panel"><div class="section-head" style="margin:0 0 10px"><div><h3>시민들의 현재 일상</h3><p>시간 흐름에 따라 활동이 갱신됩니다.</p></div></div><div class="sim-people" id="citySimActivities"></div></div>
+  <div class="content-grid" style="margin-top:14px">
+   <div class="relationship-panel" style="margin:0"><h3 style="font-size:14px;margin:0 0 8px">도시 정책 관리</h3><p class="tiny">정책을 켜거나 끄면 시뮬레이션 지표에 반영됩니다.</p><div id="citySimPolicies"></div></div>
+   <div class="relationship-panel" style="margin:0"><h3 style="font-size:14px;margin:0 0 8px">정책 선호 투표</h3><p class="tiny">방문자의 정책 선호를 기록하는 브라우저 내 모의 투표입니다.</p><div class="city-vote"><select id="citySimVoteChoice"><option value="친환경 도시 전환">친환경 도시 전환</option><option value="대중교통 우선 정책">대중교통 우선 정책</option><option value="생활 복지 확대">생활 복지 확대</option><option value="미래기술 투자">미래기술 투자</option></select><button class="primary" id="citySimVote">투표하기</button></div><p class="tiny" id="citySimVoteSummary" style="margin-top:12px"></p></div>
+  </div>
+  <div class="content-grid" style="margin-top:14px">
+   <div class="relationship-panel" style="margin:0"><h3 style="font-size:14px;margin:0 0 8px">도시 활동 기록</h3><div id="citySimLog"></div></div>
+   <div class="relationship-panel" style="margin:0"><h3 style="font-size:14px;margin:0 0 8px">시민 간 새로운 교류</h3><p class="tiny">가상 이벤트로 생성된 교류 기록입니다. 실제 대화 분석 결과는 아닙니다.</p><div id="citySimRelations"></div></div>
+  </div>
+ </div>
 </section>
 <section class="page" id="events">
  <h2 class="page-title">도시 기록 보관소</h2>
@@ -951,6 +985,7 @@ loadCityNews();
 setInterval(loadLiveFeed,120000);
 setInterval(loadCityNews,120000);
 </script>
+ <script src="./city-sim.js"></script>
  <script src="./gomoku.js"></script>
 </body>
   </html>
