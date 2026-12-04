@@ -217,6 +217,20 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed.' });
   } catch (error) {
     console.error('Admin API error:', error);
-    return res.status(500).json({ error: '관리자 요청을 처리하지 못했습니다.' });
+    const code = String(error?.code || '');
+    const message = String(error?.message || '');
+    if (code === '42P01' || code === 'PGRST205' || /town2070_admin_settings.*(does not exist|not found)|could not find the table/i.test(message)) {
+      return res.status(500).json({ error: '관리자 설정 테이블이 없습니다. Supabase SQL Editor에서 supabase/admin-settings.sql 파일의 SQL을 실행해 주세요.' });
+    }
+    if (code === '42501' || /permission denied|row-level security/i.test(message)) {
+      return res.status(500).json({ error: 'Supabase 데이터베이스 권한 오류입니다. Vercel의 SUPABASE_SECRET_KEY 환경변수를 확인해 주세요.' });
+    }
+    if (/SUPABASE_URL|SUPABASE_SECRET_KEY/.test(message)) {
+      return res.status(500).json({ error: 'Supabase 환경변수가 누락되었습니다. Vercel 환경변수를 확인해 주세요.' });
+    }
+    if (/ADMIN_SESSION_SECRET/.test(message)) {
+      return res.status(500).json({ error: '관리자 세션 환경변수 ADMIN_SESSION_SECRET은 32자 이상이어야 합니다.' });
+    }
+    return res.status(500).json({ error: '관리자 저장 중 서버 오류가 발생했습니다. Vercel의 Functions 로그에서 Admin API error 항목을 확인해 주세요.' });
   }
 }
