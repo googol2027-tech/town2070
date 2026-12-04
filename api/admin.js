@@ -132,17 +132,13 @@ export default async function handler(req, res) {
     if (action === 'upload' && req.method === 'POST') {
       const mime = String(req.body?.contentType || '');
       const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-      const encoded = String(req.body?.data || '');
       if (!allowed.has(mime)) return res.status(400).json({ error: 'JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.' });
-      if (!encoded || encoded.length > 4_200_000) return res.status(413).json({ error: '이미지는 3MB 이하로 업로드해 주세요.' });
-      const buffer = Buffer.from(encoded, 'base64');
-      if (!buffer.length || buffer.length > 3 * 1024 * 1024) return res.status(413).json({ error: '이미지는 5MB 이하로 업로드해 주세요.' });
       const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime];
       const path = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
-      const { error } = await supabase.storage.from('town2070-assets').upload(path, buffer, { contentType: mime, upsert: false });
+      const { data, error } = await supabase.storage.from('town2070-assets').createSignedUploadUrl(path);
       if (error) throw error;
-      const { data } = supabase.storage.from('town2070-assets').getPublicUrl(path);
-      return res.status(200).json({ url: data.publicUrl });
+      const { data: publicData } = supabase.storage.from('town2070-assets').getPublicUrl(path);
+      return res.status(200).json({ signedUrl: data.signedUrl, path, url: publicData.publicUrl });
     }
 
     if (req.method === 'GET') {
