@@ -83,7 +83,7 @@ function makeCitizenContext(citizens) {
 
   return citizens
     .filter(c => c && typeof c.name === 'string')
-    .slice(0, 20)
+    .slice(0, 50)
     .map(c => ({
       name: cleanString(c.name, 40),
       gender: cleanString(c.gender, 20),
@@ -135,7 +135,7 @@ function validateReplies(value, allowedNames) {
       seen.add(name);
       return true;
     })
-    .slice(0, 3)
+    .slice(0, 12)
     .map(item => ({
       name: cleanString(item.name, 40),
       text: cleanString(item.text, 900)
@@ -143,7 +143,12 @@ function validateReplies(value, allowedNames) {
 }
 
 /* 첫 대화에 참여할 시민 선정 */
-function chooseOpeningCitizens(citizens, preferredName) {
+function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
+  const requested = [...new Set(requestedNames)]
+    .map(name => cleanString(name, 40))
+    .filter(name => citizens.some(c => c.name === name))
+    .slice(0, 12);
+  if (requested.length) return requested.map(name => citizens.find(c => c.name === name));
   const main = citizens.find(c => c.name === preferredName)
     || citizens[Math.floor(Math.random() * citizens.length)];
 
@@ -307,7 +312,8 @@ ${message}`;
       const preferredName = cleanString(body.mainCitizen, 40);
       const openingCitizens = chooseOpeningCitizens(
         citizens,
-        preferredName
+        preferredName,
+        Array.isArray(body.active) ? body.active : []
       );
 
       const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널입니다.
@@ -333,14 +339,14 @@ ${JSON.stringify(openingCitizens, null, 2)}
 [첫 대화 작성 규칙]
 - 선택된 시민만 대화에 참여하세요.
 - 한 명이면 혼잣말이나 방문자에게 말을 거는 자연스러운 첫마디를 작성하세요.
-- 두세 명이면 서로 이야기하던 중인 것처럼 자연스러운 대화를 만드세요.
+- 여러 명이면 서로 이야기하던 중인 것처럼 자연스러운 대화를 만드세요.
 - 방문자가 들어온 것을 반드시 직접 인사할 필요는 없습니다.
 - 매번 똑같은 인사말이나 상투적인 문장을 사용하지 마세요.
 - 시민의 나이, 직업, 성격, 관심사, 기분을 반영하세요.
 - 현재 시간대에 맞는 활동과 상황을 반영하세요.
 - 시민끼리의 관계도 자연스럽게 반영하세요.
 - 각 시민은 1~3문장 정도로 말하세요.
-- 선택된 시민 모두 한 번씩 말하게 하세요.
+- 선택된 시민 모두 반드시 한 번씩 말하게 하세요. 참여자가 4명 이상이어도 누락하지 마세요.
 - 시간 자체를 대사에서 굳이 언급하지 마세요.
 
 반드시 아래 JSON 형식만 출력하세요.
@@ -353,7 +359,7 @@ ${JSON.stringify(openingCitizens, null, 2)}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, 1200);
+      const parsed = await generateJson(ai, prompt, 3600);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -379,7 +385,7 @@ ${JSON.stringify(openingCitizens, null, 2)}
           body.active
             .map(name => cleanString(name, 40))
             .filter(name => allowedNames.has(name))
-        )].slice(0, 3)
+        )].slice(0, 12)
       : [];
 
     const history = makeHistory(body.history);
@@ -418,11 +424,11 @@ ${JSON.stringify(history, null, 2)}
 ${message}
 
 [대화 작성 규칙]
-- 방문자에게 답하는 시민은 1~3명으로 제한하세요.
+- 현재 대화 참여 시민 목록에 있는 시민 중 최대 12명까지 답변할 수 있습니다. 방문자가 여러 명을 선택했다면 그 시민들을 우선적으로 참여시키세요.
 - 각 시민은 자기 성격, 직업, 관심사, 관계와 현재 대화 흐름에 맞게 말하세요.
 - 이전 시민의 말에 동의하거나, 질문하거나, 가볍게 반박하거나, 자기 경험을 덧붙이는 등 서로의 발언에 실제로 반응하세요.
 - 매번 같은 인사나 같은 문장 구조를 반복하지 마세요. 불필요한 인사말과 상투적인 마무리는 피하세요.
-- 모든 시민이 매번 말할 필요는 없습니다. 대화에 어울리는 시민만 참여시키세요.
+- 대화 참여 시민이 4명 이하라면 맥락상 자연스러운 범위에서 모두 참여시키세요. 5명 이상이어도 대화에 적합한 시민을 최대한 폭넓게 참여시키세요.
 - 시민끼리 서로 대화하더라도 방문자가 보낸 메시지와 최근 이력을 벗어나 갑자기 다른 주제로 전환하지 마세요.
 - 대화에 자연스럽게 맞을 때만 방문자에게 짧은 질문을 하세요. 매 답변마다 질문하지 마세요.
 - 응답은 한국어로, 시민별 1~3문장 정도로 간결하게 작성하세요.
