@@ -124,7 +124,7 @@ function cleanConfig(value) {
       id: clean(c.id, 80) || `citizen-${clean(c.name, 40).toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-')}`,
       name: clean(c.name, 40),
       job: clean(c.job, 80),
-      age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
+      age: c.age === null || c.age === undefined || c.age === '' ? null : (Number.isFinite(Number(c.age)) ? Number(c.age) : null),
       image: clean(c.image, 500),
       mood: clean(c.mood, 100),
       personality: clean(c.personality, 500),
