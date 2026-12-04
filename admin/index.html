@@ -163,7 +163,8 @@ function showAdminSection(section){
 
 let managedEvents=[];
 const eventCategoryIcons={공지:"ⓘ",사건:"⚑",행사:"✳",뉴스:"▤",교통:"⇄",경제:"₩",환경:"♧",안전:"△",문화:"◉",정책:"§",기술:"⌘",기타:"◇"};
-function syncEventIcon(){const category=$("eventCategory").value; $("eventIcon").value=eventCategoryIcons[category]||eventCategoryIcons.기타; $("eventIconHint").textContent=category+" 분류에 자동 지정되는 아이콘";}
+const eventCategoryColors={공지:"#64748b",사건:"#c2413b",행사:"#b7791f",뉴스:"#2563a6",교통:"#0f766e",경제:"#15803d",환경:"#4d7c0f",안전:"#d97706",문화:"#7c3aed",정책:"#475569",기술:"#0e7490",기타:"#64748b"};
+function syncEventIcon(){const category=$("eventCategory").value; $("eventIcon").value=eventCategoryIcons[category]||eventCategoryIcons.기타; $("eventIcon").style.color=eventCategoryColors[category]||eventCategoryColors.기타; $("eventIconHint").textContent=category+" 분류 아이콘 · 단색";}
 function resetEventForm(){
  $("eventId").value=""; $("eventTitle").value=""; $("eventCategory").value="공지"; syncEventIcon();
  $("eventContent").value=""; $("eventPublished").checked=true;
