@@ -73,6 +73,12 @@ function ensureIds(){config.citizens=(config.citizens||[]).map((c,i)=>({...c,id:
 function status(t,err=false){$("status").textContent=t;$("status").className=err?"danger":""}
 async function request(url,options={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청 실패");return d}
 function render(){
+ if(!config || typeof config!=="object") config=structuredClone(defaults);
+ if(!config.banner || typeof config.banner!=="object") config.banner=structuredClone(defaults.banner);
+ if(!Array.isArray(config.menu)) config.menu=structuredClone(defaults.menu);
+ if(!Array.isArray(config.citizens) || !config.citizens.length) config.citizens=structuredClone(defaults.citizens);
+ config.menu=config.menu.filter(Boolean);
+ config.citizens=config.citizens.filter(c=>c && typeof c==="object");
  ensureIds();
  $("bannerTitle").value=config.banner.title||"";$("bannerDescription").value=config.banner.description||"";$("bannerImage").value=config.banner.image||"";$("bannerPreview").src=config.banner.image||"";$("bannerPreview").role="button";$("bannerPreview").tabIndex=0;$("bannerPreview").title="클릭하면 원본 이미지를 엽니다";$("bannerPreview").onclick=()=>openPreview($("bannerImage").value);$("bannerPreview").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPreview($("bannerImage").value);}};
  $("menuFields").innerHTML="";
