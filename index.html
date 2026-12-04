@@ -1,0 +1,854 @@
+
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOWN 2070 — AI Operated City</title>
+<style>
+:root{--bg:#f3f6f8;--panel:#fff;--ink:#17232d;--muted:#73818c;--line:#e4eaee;--blue:#256b82;--blue2:#e9f3f6;--green:#23856b;--shadow:0 8px 28px rgba(22,44,57,.06);--heart:#d65b70}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif}
+button,input{font:inherit}
+.shell{max-width:1440px;margin:auto;padding:22px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:13px;background:#183d4b;color:#fff;display:grid;place-items:center;font-weight:800;letter-spacing:-1px}
+.brand h1{font-size:19px;margin:0;letter-spacing:1.5px}
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}
+.topright{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:12px}
+.live{display:inline-flex;align-items:center;gap:7px;background:#e8f5ef;color:#237457;padding:8px 11px;border-radius:30px;font-weight:700}
+.dot{width:7px;height:7px;background:#2aa879;border-radius:50%}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px}
+.side,.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.side{padding:16px;height:max-content;position:sticky;top:16px}
+.side-label{font-size:10px;color:#9aa6ae;letter-spacing:1.5px;font-weight:800;margin:8px 10px 12px}
+.nav{width:100%;border:0;background:transparent;text-align:left;padding:12px 11px;border-radius:11px;color:#60717c;cursor:pointer;font-size:13px;margin:2px 0}
+.nav.active,.nav:hover{background:var(--blue2);color:var(--blue);font-weight:700}
+.nav span{display:inline-block;width:25px}
+.side-note{margin-top:25px;padding:13px;background:#f5f8f9;border-radius:12px;font-size:11px;color:var(--muted);line-height:1.6}
+main{min-width:0}
+.hero{border-radius:18px;overflow:hidden;position:relative;min-height:235px;background:linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('./town2070-banner.png') center 52%/cover;color:white;padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#c1d9df;font-weight:800}
+.hero h2{font-size:clamp(27px,4vw,42px);margin:9px 0 7px;letter-spacing:-1.5px}
+.hero p{font-size:13px;color:#d8e4e8;margin:0;max-width:550px;line-height:1.7}
+.hero-bottom{display:flex;gap:22px;flex-wrap:wrap;margin-top:22px}
+.hero-stat small{display:block;color:#b7cbd1;font-size:10px}
+.hero-stat strong{font-size:17px;display:block;margin-top:3px}
+.section-head{display:flex;align-items:end;justify-content:space-between;margin:22px 2px 12px}
+.section-head h3{margin:0;font-size:16px}
+.section-head p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.tiny{font-size:11px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.stat{padding:15px 16px}
+.stat small{color:var(--muted);font-size:11px}
+.stat strong{display:block;font-size:23px;margin-top:7px;letter-spacing:-.8px}
+.stat em{font-style:normal;font-size:10px;color:var(--green);margin-left:5px}
+.content-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.85fr);gap:14px}
+.panel{padding:17px}
+.feed-item{padding:13px 0;border-bottom:1px solid var(--line)}
+.feed-item:last-child{border:0;padding-bottom:0}
+.feed-top{display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:11px;background:#e8f0f3;display:grid;place-items:center;font-size:17px;flex:none;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.feed-name{font-size:12px;font-weight:800}
+.feed-time{font-size:10px;color:#9aa6ae;margin-left:auto}
+.feed-text{font-size:12px;line-height:1.65;margin:9px 0 0 43px;color:#52616b}
+.tag{font-size:9px;color:#527481;background:#edf4f6;border-radius:5px;padding:4px 6px;margin-left:5px}
+.citizen-list{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.citizen{border:1px solid var(--line);border-radius:13px;padding:12px 9px;text-align:center;cursor:pointer;transition:.15s;background:white}
+.citizen:hover{border-color:#8db5c1;transform:translateY(-2px)}
+.portrait{width:48px;height:48px;border-radius:16px;margin:0 auto 8px;overflow:hidden;background:linear-gradient(135deg,#e4eef1,#f4f7f8)}
+.portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.citizen b{display:block;font-size:12px}
+.citizen small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.status{font-size:9px;color:var(--green);margin-top:8px}
+.like-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;padding:4px 5px;color:#929ba2;cursor:pointer;border-radius:7px;vertical-align:middle;transition:color .18s,background .18s}
+.like-control:hover{background:#f8f1f3;color:var(--heart)}
+.like-control svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:fill .18s,stroke .18s,transform .18s}
+.like-control.liked{color:var(--heart)}
+.like-control.liked svg{fill:var(--heart);stroke:var(--heart)}
+.like-control:active svg{transform:scale(.88)}
+.like-control:disabled{cursor:wait;opacity:.55}
+.like-count{font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;min-width:8px}
+.citizen-like-row{display:flex;justify-content:center;align-items:center;margin-top:5px;min-height:25px}
+.profile-name-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.profile-name-row h3{margin:0;font-size:19px}
+.like-message{font-size:10px;color:var(--muted);margin-top:5px;min-height:14px}
+.event{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.event:last-child{border:0}
+.event-icon{width:30px;height:30px;border-radius:9px;background:#f0f4f6;display:grid;place-items:center}
+.event b{font-size:11px}
+.event p{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.5}
+.page{display:none}
+.page.active{display:block}
+.page-title{font-size:23px;margin:6px 0}
+.page-desc{font-size:12px;color:var(--muted);margin:0 0 18px}
+.chat-layout{display:grid;grid-template-columns:1fr 245px;gap:13px}
+.chat-box{min-height:390px;display:flex;flex-direction:column}
+.chat-messages{flex:1;max-height:420px;overflow:auto;padding:5px 0}
+.bubble{max-width:82%;padding:10px 12px;border-radius:13px;background:#f0f4f6;font-size:12px;line-height:1.6;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.me{background:#e6f2f5;margin-left:auto}
+.bubble strong{display:block;font-size:10px;margin-bottom:4px;color:#46616c}
+.chat-form{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:12px}
+.chat-form input:disabled{background:#f4f6f7}
+.primary{border:0;background:#1d596d;color:white;border-radius:10px;padding:10px 15px;font-size:12px;font-weight:700;cursor:pointer}
+.primary:hover{background:#164658}
+.primary:disabled{opacity:.55;cursor:wait}
+.secondary{border:1px solid var(--line);background:white;border-radius:9px;padding:8px 11px;font-size:11px;cursor:pointer;color:#52616b}
+.participant-status{font-size:11px;color:var(--muted);padding:9px 0 5px;border-bottom:1px solid var(--line);line-height:1.6}
+.participant-status b{color:var(--blue)}
+.profile{display:flex;gap:15px;align-items:center}
+.profile .portrait{width:68px;height:68px;margin:0;flex:none}
+.profile p{margin:5px 0;color:var(--muted);font-size:11px}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.detail{background:#f6f8f9;border-radius:11px;padding:12px}
+.detail small{color:var(--muted);font-size:10px}
+.detail b{display:block;font-size:12px;margin-top:5px}
+.notice{font-size:10px;color:#75848d;line-height:1.6;margin-top:12px}
+.footer{text-align:center;color:#9aa6ae;font-size:10px;padding:24px}
+.avatar img,.portrait img,#participantStatus img,#chatPeople img{cursor:zoom-in}
+#profileImageDialog{width:min(92vw,760px);max-width:92vw;max-height:92vh;padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:#111827;color:white;overflow:auto}
+#profileImageDialog::backdrop{background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}
+#profileImageDialog img{display:block;width:100%;max-width:100%;max-height:82vh;object-fit:contain;border-radius:12px}
+#profileImageDialog .image-viewer-close{display:block;margin:0 0 10px auto;padding:9px 16px;border:0;border-radius:9px;background:#374151;color:white;font-size:14px;cursor:pointer}
+@media(max-width:900px){
+.layout{grid-template-columns:1fr}
+.side{position:static;display:flex;overflow:auto;padding:8px;gap:3px}
+.side-label,.side-note{display:none}
+.nav{white-space:nowrap;width:auto;padding:10px}
+.nav span{width:auto;margin-right:5px}
+.content-grid{grid-template-columns:1fr}
+.citizen-list{grid-template-columns:repeat(5,minmax(90px,1fr));overflow:auto}
+.chat-layout{grid-template-columns:1fr}
+.stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:560px){
+.shell{padding:12px}
+.topright .date{display:none}
+.hero{padding:21px;min-height:250px}
+.stats{gap:8px}
+.stat{padding:12px}
+.stat strong{font-size:20px}
+.citizen-list{grid-template-columns:repeat(2,1fr)}
+.section-head{margin-top:18px}
+.panel{padding:14px}
+.bubble{max-width:92%}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+ <div class="brand"><div class="mark">T</div><div><h1>TOWN <span style="font-weight:400;color:#82919a">2070</span></h1><small>AN AI-OPERATED CITY</small></div></div>
+ <div class="topright"><span class="date" id="realDate"></span><span class="live"><i class="dot"></i> CITY SYSTEM ONLINE</span></div>
+</header>
+<div class="layout">
+<aside class="side">
+ <div class="side-label">CITY INTERFACE</div>
+ <button class="nav active" data-page="overview"><span>▦</span> 도시 개요</button>
+ <button class="nav" data-page="citizens"><span>♙</span> 시민 데이터</button>
+ <button class="nav" data-page="chat"><span>◌</span> 시민과 대화</button>
+ <button class="nav" data-page="events"><span>▤</span> 도시 기록</button>
+ <div class="side-note">TOWN CENTRAL AI<br>도시 운영 시스템 정상 작동 중.<br><br>이 화면은 2070년 가상 도시의 시뮬레이션입니다.</div>
+</aside>
+<main>
+<section class="page active" id="overview">
+ <div class="hero">
+  <div><div class="eyebrow">WELCOME TO THE YEAR 2070</div><h2>도시의 내일은,<br>이미 시작되었습니다.</h2><p>AI가 도시를 운영하고, 시민은 자신만의 삶을 살아갑니다.<br>지금 TOWN에서 일어나는 일들을 확인해 보세요.</p></div>
+  <div class="hero-bottom"><div class="hero-stat"><small>도시 표준시</small><strong id="cityClock">10:42:08</strong></div><div class="hero-stat"><small>운영 시스템</small><strong>TC-AI 7.0</strong></div><div class="hero-stat"><small>도시 상태</small><strong>안정적</strong></div></div>
+ </div>
+ <div class="stats">
+  <div class="panel stat"><small>등록 시민</small><strong>10 <em>명</em></strong></div>
+  <div class="panel stat"><small>현재 활동 시민</small><strong id="activeCount">6 <em>명</em></strong></div>
+  <div class="panel stat"><small>오늘의 대화</small><strong id="talkCount">24 <em>건</em></strong></div>
+  <div class="panel stat"><small>도시 만족도</small><strong>94.2<em>%</em></strong></div>
+ </div>
+ <div class="section-head"><div><h3>시민들의 일상</h3><p>도시에서 방금 일어난 대화</p></div><button class="secondary" onclick="showPage('chat')">대화 참여하기 →</button></div>
+ <div class="content-grid">
+  <div class="panel" id="feed"></div>
+  <div class="panel"><div class="section-head" style="margin:0 0 8px"><div><h3>도시 알림</h3><p>중앙 AI가 전하는 주요 소식</p></div></div><div id="eventPreview"></div></div>
+ </div>
+ <div class="section-head"><div><h3>오늘의 시민</h3><p>서로 다른 삶을 살아가는 TOWN의 주민들</p></div><button class="secondary" onclick="showPage('citizens')">전체 시민 →</button></div>
+ <div class="citizen-list" id="miniCitizens"></div>
+</section>
+<section class="page" id="citizens">
+ <h2 class="page-title">시민 데이터베이스</h2>
+ <p class="page-desc">TOWN에 거주하는 가상 시민 10명. 시민을 선택하면 프로필을 확인할 수 있습니다.</p>
+ <div class="citizen-list" id="allCitizens"></div>
+ <div class="panel" id="citizenDetail" style="margin-top:14px"><div class="tiny">시민을 선택해 주세요.</div></div>
+</section>
+<section class="page" id="chat">
+ <h2 class="page-title">시민과 대화하기</h2>
+ <p class="page-desc">대화방에 들어올 때마다 시민 한 명 또는 두세 명이 각자의 일상과 성격에 맞는 이야기로 대화를 시작합니다.</p>
+ <div class="chat-layout">
+  <div class="panel chat-box">
+   <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">TOWN 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
+   <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
+   <div class="chat-messages" id="chatMessages"></div>
+   <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
+   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
+  </div>
+  <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
+ </div>
+</section>
+<section class="page" id="events">
+ <h2 class="page-title">도시 기록 보관소</h2>
+ <p class="page-desc">TOWN에서 발생한 사건과 중앙 AI의 공지입니다.</p>
+ <div class="panel" id="allEvents"></div>
+</section>
+<div class="footer">TOWN 2070 · A FICTIONAL AI-OPERATED SOCIETY · PROTOTYPE 0.1</div>
+</main>
+</div>
+</div>
+
+<dialog id="profileImageDialog">
+ <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
+ <img id="profileImageLarge" src="" alt="프로필 사진 크게 보기">
+</dialog>
+
+<script>
+const citizens=[
+ {name:"민수",job:"카페 운영자",age:29,image:"./minsoo.png",mood:"활기참",personality:"사교적이고 유머가 많음. 동네 소식에 밝고 사람들과 어울리는 것을 좋아함.",bio:"중앙광장 근처에서 작은 카페 '오후의 온도'를 운영한다. 단골들의 이야기를 듣는 것이 하루의 낙이다.",likes:"커피, 재즈, 사람 구경",status:"카페",friend:"서연"},
+ {name:"서연",job:"일러스트레이터",age:24,image:"./seoyeon.png",mood:"차분함",personality:"내향적이지만 친해지면 다정하고 수다스러움. 관찰력이 뛰어남.",bio:"도시의 풍경과 사람들을 그림으로 기록한다. 최근 새로운 전시를 준비하고 있다.",likes:"그림, 산책, 독립영화",status:"공원",friend:"하린"},
+ {name:"도윤",job:"도시 데이터 분석가",age:32,image:"./doyoon.png",mood:"집중 중",personality:"논리적이고 신중함. 효율을 중시하지만 예상 밖의 농담을 하기도 함.",bio:"TOWN의 교통 흐름과 에너지 사용 데이터를 분석한다. 중앙 AI의 결정에도 질문을 던진다.",likes:"데이터, 체스, 다큐멘터리",status:"연구센터",friend:"지우"},
+ {name:"하린",job:"대학생",age:21,image:"./harin.png",mood:"들뜸",personality:"호기심이 많고 낙천적임. 새로운 사람과 장소를 좋아함.",bio:"환경공학을 공부하며 도시의 녹지 프로젝트에 참여하고 있다.",likes:"식물, 사진, 베이킹",status:"대학 캠퍼스",friend:"서연"},
+ {name:"지우",job:"의료 상담사",age:35,image:"./jiu.png",mood:"평온함",personality:"차분하고 공감 능력이 높음. 말수가 많지 않지만 핵심을 잘 짚음.",bio:"시민들의 건강 상담과 생활 습관 개선을 돕는다. 기술과 돌봄의 균형을 고민한다.",likes:"차, 수영, 고전음악",status:"메디컬센터",friend:"도윤"},
+ {name:"태오",job:"정비 엔지니어",age:27,image:"./taeo.png",mood:"바쁨",personality:"솔직하고 행동력이 강함. 기계를 좋아하고 약속을 잘 지킴.",bio:"자율주행 셔틀과 생활 로봇을 점검한다. 고장 난 물건을 고치는 데 보람을 느낀다.",likes:"기계, 캠핑, 매운 음식",status:"모빌리티 허브",friend:"민수"},
+ {name:"나윤",job:"도시 정원사",age:30,image:"./nayoon.png",mood:"여유로움",personality:"느긋하고 사려 깊음. 자연의 변화를 세심하게 관찰함.",bio:"건물 옥상과 공공 정원을 관리한다. 도시에서도 계절을 느낄 수 있다고 믿는다.",likes:"허브, 흙 냄새, 사진",status:"수직정원",friend:"하린"},
+ {name:"준호",job:"독립 저널리스트",age:38,image:"./junho.png",mood:"호기심",personality:"질문이 많고 비판적 사고를 중시함. 때로는 직설적임.",bio:"AI가 운영하는 도시의 의사결정 과정을 취재한다. 시민의 알 권리를 중요하게 생각한다.",likes:"책, 토론, 오래된 지도",status:"미디어룸",friend:"도윤"},
+ {name:"소민",job:"음악 프로듀서",age:26,image:"./somin.png",mood:"영감 충만",personality:"감성적이고 자유분방함. 소리와 분위기에 민감함.",bio:"도시의 소리를 채집해 음악으로 만든다. 시민들이 편히 쉴 수 있는 사운드스케이프를 작업 중이다.",likes:"신시사이저, 야경, 고양이",status:"스튜디오",friend:"서연"},
+ {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
+];
+
+/* 방문자별 고유 ID */
+function getVisitorId(){
+ const key="town2070_visitor_id";
+ let id=localStorage.getItem(key);
+
+ if(!id){
+  if(window.crypto&&typeof crypto.randomUUID==="function"){
+   id=crypto.randomUUID().replace(/-/g,"");
+  }else{
+   id="visitor_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+  }
+  localStorage.setItem(key,id);
+ }
+ return id;
+}
+
+const visitorId=getVisitorId();
+const likeData={};
+const likingInProgress=new Set();
+
+citizens.forEach(c=>{
+ likeData[c.name]={count:0,liked:false};
+});
+
+function heartSvg(){
+ return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>`;
+}
+
+function likeControl(name){
+ const data=likeData[name]||{count:0,liked:false};
+ const busy=likingInProgress.has(name);
+
+ return `<button type="button"
+  class="like-control ${data.liked?"liked":""}"
+  data-like-name="${escapeHtml(name)}"
+  aria-label="${escapeHtml(name)} 좋아요 ${data.count}개"
+  aria-pressed="${data.liked?"true":"false"}"
+  title="${data.liked?"오늘은 이미 좋아요를 눌렀습니다":"하루 한 번 좋아요"}"
+  ${data.liked||busy?"disabled":""}>
+  ${heartSvg()}
+  <span class="like-count" data-like-count="${escapeHtml(name)}">${data.count}</span>
+ </button>`;
+}
+
+function refreshLikeUI(){
+ document.querySelectorAll("[data-like-name]").forEach(button=>{
+  const name=button.dataset.likeName;
+  const data=likeData[name];
+  if(!data)return;
+
+  button.classList.toggle("liked",data.liked);
+  button.disabled=data.liked||likingInProgress.has(name);
+  button.setAttribute("aria-pressed",data.liked?"true":"false");
+  button.setAttribute("aria-label",`${name} 좋아요 ${data.count}개`);
+  button.title=data.liked?"오늘은 이미 좋아요를 눌렀습니다":"하루 한 번 좋아요";
+
+  const count=button.querySelector(".like-count");
+  if(count)count.textContent=data.count;
+ });
+}
+
+async function loadLikes(){
+ try{
+  const response=await fetch(
+   "/api/like?visitorId="+encodeURIComponent(visitorId),
+   {method:"GET",cache:"no-store"}
+  );
+
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"좋아요 정보를 불러오지 못했습니다.");
+
+  if(Array.isArray(data.citizens)){
+   data.citizens.forEach(item=>{
+    if(!likeData[item.name])return;
+    likeData[item.name].count=Number(item.count)||0;
+    likeData[item.name].liked=Boolean(item.liked);
+   });
+   refreshLikeUI();
+  }
+ }catch(error){
+  console.warn("좋아요 정보 확인 실패:",error);
+ }
+}
+
+async function toggleLike(name){
+ const data=likeData[name];
+ if(!data||data.liked||likingInProgress.has(name))return;
+
+ likingInProgress.add(name);
+ refreshLikeUI();
+
+ try{
+  const response=await fetch("/api/like",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    citizenName:name,
+    visitorId:visitorId
+   })
+  });
+
+  const result=await response.json();
+
+  if(response.status===409||result.alreadyLiked){
+   data.liked=true;
+   await loadLikes();
+   return;
+  }
+
+  if(!response.ok)throw new Error(result.error||"좋아요 저장에 실패했습니다.");
+
+  data.count=Number(result.count)||data.count+1;
+  data.liked=true;
+
+ }catch(error){
+  console.error("좋아요 등록 실패:",error);
+  alert("좋아요를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+ }finally{
+  likingInProgress.delete(name);
+  refreshLikeUI();
+ }
+}
+
+document.addEventListener("click",event=>{
+ const button=event.target.closest("[data-like-name]");
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ toggleLike(button.dataset.likeName);
+});
+
+function chooseRandomCitizen(){
+ return citizens[Math.floor(Math.random()*citizens.length)];
+}
+
+let selected=chooseRandomCitizen().name,talks=24;
+let activeCitizens=[selected];
+let conversationHistory=[];
+let chatBusy=false;
+let feedBusy=false;
+let chatInitialized=false;
+
+let feed=[
+ ["민수","10:14","서연아, 카페에 새로 들어온 원두 마셔봤어? 향이 꽤 독특하더라.","일상"],
+ ["서연","10:08","공원 산책하다가 빛이 예쁘게 들어오는 자리를 발견했어. 나중에 그림으로 남겨야지.","일상"],
+ ["도윤","09:52","오늘 오전 교통 흐름은 평소보다 원활하네요. 셔틀 배차가 잘 맞았나 봅니다.","도시"],
+ ["하린","09:40","옥상 정원에 토마토가 열렸어요! 생각보다 빨리 자라서 신기해요.","소식"]
+];
+let events=[
+ ["📡","중앙 AI 정기 보고","도시 에너지 효율이 전일 대비 2.4% 개선되었습니다.","09:00"],
+ ["🌳","시민 정원 프로젝트","동부 구역 옥상 정원 참여 신청을 받고 있습니다.","08:30"],
+ ["🚈","모빌리티 안내","순환 셔틀 3호선 운행 간격이 2분 단축되었습니다.","08:10"],
+ ["🎭","문화 일정","이번 주말 중앙광장에서 시민 음악회가 열립니다.","어제"]
+];
+
+const $=id=>document.getElementById(id);
+
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
+
+ if(id==="chat"&&!chatInitialized){
+  initializeRandomChat();
+ }
+}
+
+document.querySelectorAll(".nav[data-page]").forEach(n=>n.addEventListener("click",()=>showPage(n.dataset.page)));
+
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+function getCurrentTime(){
+ return new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false});
+}
+
+function formatTime(value){
+ if(!value)return getCurrentTime();
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return getCurrentTime();
+ return date.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false});
+}
+
+function renderFeed(){
+ $("feed").innerHTML=feed.length?feed.map(f=>{
+  const c=citizens.find(x=>x.name===f[0]);
+  return `<div class="feed-item"><div class="feed-top"><div class="avatar">${c?`<img src="${c.image}" alt="${escapeHtml(c.name)}">`:"🏙️"}</div><div><div class="feed-name">${escapeHtml(f[0])} <span class="tag">${escapeHtml(f[3])}</span></div></div><span class="feed-time">${escapeHtml(f[1])}</span></div><div class="feed-text">${escapeHtml(f[2])}</div></div>`;
+ }).join(""):'<div class="tiny">새로운 시민 일상을 불러오는 중입니다.</div>';
+}
+
+function renderEvents(id){
+ $(id).innerHTML=events.length?events.map(e=>
+  `<div class="event"><div class="event-icon">${escapeHtml(e[0])}</div><div><b>${escapeHtml(e[1])}</b><p>${escapeHtml(e[2])} <span style="color:#a0abb1">· ${escapeHtml(e[3])}</span></p></div></div>`
+ ).join(""):'<div class="tiny">현재 등록된 새로운 도시 공지가 없습니다.</div>';
+}
+
+function citizenCard(c){
+ return `<div class="citizen" onclick="selectCitizen('${c.name}')">
+  <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}" loading="lazy"></div>
+  <b>${escapeHtml(c.name)}</b>
+  <div class="citizen-like-row">${likeControl(c.name)}</div>
+  <small>${escapeHtml(c.job)}</small>
+  <div class="status">● ${escapeHtml(c.status)}</div>
+ </div>`;
+}
+
+$("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");
+$("allCitizens").innerHTML=citizens.map(citizenCard).join("");
+
+function selectCitizen(name){
+ const c=citizens.find(x=>x.name===name);
+ if(!c)return;
+
+ selected=name;
+
+ $("citizenDetail").innerHTML=
+  `<div class="profile">
+    <div class="portrait"><img src="${c.image}" alt="${escapeHtml(c.name)}"></div>
+    <div>
+     <div class="profile-name-row">
+      <h3>${escapeHtml(c.name)}</h3>
+      ${likeControl(c.name)}
+     </div>
+     <p>${c.age}세 · ${escapeHtml(c.job)}</p>
+     <span class="tag">${escapeHtml(c.mood)}</span>
+     <div class="like-message">${likeData[c.name].liked?"오늘의 좋아요를 보냈습니다.":"하루 한 번 시민에게 응원을 보낼 수 있습니다."}</div>
+    </div>
+   </div>
+  <p style="font-size:12px;line-height:1.7;color:#52616b;margin-top:16px">${escapeHtml(c.bio)}</p>
+  <div class="detail-grid">
+   <div class="detail"><small>성격</small><b>${escapeHtml(c.personality)}</b></div>
+   <div class="detail"><small>현재 위치</small><b>${escapeHtml(c.status)}</b></div>
+   <div class="detail"><small>관심사</small><b>${escapeHtml(c.likes)}</b></div>
+   <div class="detail"><small>가까운 시민</small><b>${escapeHtml(c.friend)}</b></div>
+  </div>
+  <button class="primary" style="margin-top:14px" onclick="startChat('${c.name}')">이 시민과 대화하기</button>`;
+}
+
+function updateParticipantStatus(){
+ const names=activeCitizens.map(name=>{
+  const c=citizens.find(x=>x.name===name);
+  return c?`<span style="display:inline-flex;align-items:center;gap:5px"><img src="${c.image}" alt="" style="width:22px;height:22px;border-radius:7px;object-fit:cover">${escapeHtml(c.name)}</span>`:escapeHtml(name);
+ });
+
+ $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
+}
+
+function addChatBubble(name,message,isMe=false){
+ const box=$("chatMessages");
+ const bubble=document.createElement("div");
+ bubble.className=isMe?"bubble me":"bubble";
+
+ const label=document.createElement("strong");
+ label.textContent=name;
+
+ const content=document.createElement("div");
+ content.textContent=message;
+
+ bubble.appendChild(label);
+ bubble.appendChild(content);
+ box.appendChild(bubble);
+ box.scrollTop=box.scrollHeight;
+
+ return bubble;
+}
+
+function getCitizenProfile(c){
+ return {
+  name:c.name,
+  job:c.job,
+  age:c.age,
+  personality:c.personality,
+  bio:c.bio,
+  likes:c.likes,
+  status:c.status,
+  friend:c.friend
+ };
+}
+
+/* Gemini가 첫 대화 장면을 생성 */
+async function beginChatOpening(preferredName=""){
+ if(chatBusy)return;
+
+ chatInitialized=true;
+ chatBusy=true;
+
+ selected=preferredName||"";
+ activeCitizens=[];
+ conversationHistory=[];
+
+ $("chatMessages").innerHTML="";
+ $("participantStatus").textContent="시민들이 각자의 일상에서 대화를 시작하고 있습니다…";
+ $("chatInput").disabled=true;
+ $("sendButton").disabled=true;
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    action:"opening",
+    mainCitizen:preferredName,
+    citizens:citizens.map(getCitizenProfile)
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"첫 대화를 생성하지 못했습니다.");
+  }
+
+  if(!Array.isArray(data.replies)||data.replies.length===0){
+   throw new Error("시민들의 첫 대화를 받지 못했습니다.");
+  }
+
+  const allowedNames=new Set(citizens.map(c=>c.name));
+
+  const replies=data.replies
+   .filter(r=>
+    r &&
+    allowedNames.has(r.name) &&
+    typeof r.text==="string" &&
+    r.text.trim()
+   )
+   .slice(0,3);
+
+  if(!replies.length){
+   throw new Error("유효한 첫 대화가 없습니다.");
+  }
+
+  const replyNames=new Set(replies.map(r=>r.name));
+
+  activeCitizens=Array.isArray(data.participants)
+   ? [...new Set(data.participants.filter(name=>
+      allowedNames.has(name)&&replyNames.has(name)
+     ))].slice(0,3)
+   : replies.map(r=>r.name);
+
+  if(preferredName&&!activeCitizens.includes(preferredName)){
+   activeCitizens.unshift(preferredName);
+   activeCitizens=activeCitizens.slice(0,3);
+  }
+
+  if(!activeCitizens.length){
+   activeCitizens=replies.map(r=>r.name);
+  }
+
+  selected=preferredName||activeCitizens[0];
+
+  replies.forEach(r=>{
+   const c=citizens.find(x=>x.name===r.name);
+   addChatBubble(`${c.name} · ${c.job}`,r.text);
+   conversationHistory.push({name:r.name,text:r.text});
+  });
+
+  conversationHistory=conversationHistory.slice(-12);
+  updateParticipantStatus();
+
+ }catch(error){
+  console.error("첫 대화 생성 실패:",error);
+  activeCitizens=preferredName?[preferredName]:[];
+  updateParticipantStatus();
+  addChatBubble(
+   "TOWN CENTRAL AI",
+   "시민들의 첫 대화를 불러오지 못했습니다. 잠시 후 다시 대화방에 들어와 주세요."
+  );
+ }finally{
+  chatBusy=false;
+  $("chatInput").disabled=false;
+  $("sendButton").disabled=false;
+ }
+}
+
+/* 대화방에 처음 들어올 때 무작위 첫 대화 생성 */
+function initializeRandomChat(){
+ beginChatOpening("");
+}
+
+/* 특정 시민을 선택했을 때 해당 시민을 포함한 첫 대화 생성 */
+function startChat(name){
+ const c=citizens.find(x=>x.name===name);
+ if(!c)return;
+
+ chatInitialized=true;
+ showPage("chat");
+ beginChatOpening(name);
+ $("chatInput").focus();
+}
+
+$("chatPeople").innerHTML=citizens.map(c=>
+ `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
+).join("");
+
+$("chatForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(chatBusy)return;
+
+ const input=$("chatInput");
+ const message=input.value.trim();
+
+ if(!message)return;
+
+ chatBusy=true;
+ input.disabled=true;
+ $("sendButton").disabled=true;
+
+ addChatBubble("방문자",message,true);
+ input.value="";
+
+ const waiting=addChatBubble("TOWN 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:message,
+    mainCitizen:selected,
+    active:activeCitizens,
+    history:conversationHistory.slice(-12),
+    citizens:citizens.map(getCitizenProfile)
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok)throw new Error(data.error||"서버 오류");
+
+  waiting.remove();
+
+  if(!Array.isArray(data.replies)||data.replies.length===0){
+   throw new Error("시민의 답변을 받지 못했습니다.");
+  }
+
+  const allowedNames=new Set(citizens.map(c=>c.name));
+
+  const replies=data.replies.filter(r=>
+   r &&
+   allowedNames.has(r.name) &&
+   typeof r.text==="string" &&
+   r.text.trim()
+  ).slice(0,3);
+
+  if(replies.length===0){
+   throw new Error("유효한 시민 답변이 없습니다.");
+  }
+
+  conversationHistory.push({name:"방문자",text:message});
+
+  replies.forEach(r=>{
+   const c=citizens.find(x=>x.name===r.name);
+   addChatBubble(`${c.name} · ${c.job}`,r.text);
+   conversationHistory.push({name:r.name,text:r.text});
+  });
+
+  if(Array.isArray(data.participants)){
+   const valid=data.participants.filter(n=>allowedNames.has(n));
+   activeCitizens=[...new Set(valid)].slice(0,3);
+  }
+
+  if(activeCitizens.length===0){
+   activeCitizens=[replies[0].name];
+  }
+
+  conversationHistory=conversationHistory.slice(-12);
+  updateParticipantStatus();
+
+  talks++;
+  $("talkCount").innerHTML=talks+' <em>건</em>';
+
+ }catch(err){
+  waiting.textContent="AI 연결에 문제가 생겼습니다: "+err.message;
+ }finally{
+  chatBusy=false;
+  input.disabled=false;
+  $("sendButton").disabled=false;
+  input.focus();
+  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+ }
+});
+
+function updateClock(){
+ const d=new Date();
+
+ $("realDate").textContent=d.toLocaleDateString("ko-KR",{
+  year:"numeric",
+  month:"long",
+  day:"numeric"
+ });
+
+ $("cityClock").textContent=d.toLocaleTimeString("ko-KR",{
+  hour12:false
+ });
+}
+
+async function loadLiveFeed(){
+ if(feedBusy)return;
+ feedBusy=true;
+
+ try{
+  const response=await fetch("/api/feed",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    citizens:citizens,
+    recentFeed:feed.map(f=>({name:f[0],time:f[1],text:f[2],tag:f[3]})),
+    recentEvents:events.map(e=>({icon:e[0],title:e[1],text:e[2],time:e[3]}))
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok)throw new Error(data.error||"피드 확인 오류");
+
+  if(Array.isArray(data.feed)){
+   const validItems=data.feed.filter(item=>
+    item &&
+    typeof item.name==="string" &&
+    typeof item.text==="string" &&
+    item.name.trim() &&
+    item.text.trim() &&
+    citizens.some(c=>c.name===item.name)
+   );
+
+   const seen=new Set();
+
+   const uniqueItems=validItems.filter(item=>{
+    const key=item.name+"|"+item.text.trim();
+
+    if(seen.has(key))return false;
+
+    seen.add(key);
+    return true;
+   });
+
+   const sortedItems=[...uniqueItems].sort((a,b)=>{
+    return new Date(b.createdAt||data.generatedAt)
+     - new Date(a.createdAt||data.generatedAt);
+   });
+
+   feed=sortedItems.map(item=>[
+    item.name,
+    formatTime(item.createdAt||data.generatedAt),
+    item.text.trim(),
+    typeof item.tag==="string"&&item.tag.trim()
+     ?item.tag.trim()
+     :"시민 일상"
+   ]);
+
+   renderFeed();
+  }
+
+  if(data.event&&data.event.title&&data.event.text){
+   events=[[
+    typeof data.event.icon==="string"?data.event.icon:"🏙️",
+    String(data.event.title),
+    String(data.event.text),
+    formatTime(data.generatedAt)
+   ]];
+  }else{
+   events=[];
+  }
+
+  renderEvents("eventPreview");
+  renderEvents("allEvents");
+
+ }catch(error){
+  console.warn("실시간 피드 확인 실패:",error);
+ }finally{
+  feedBusy=false;
+ }
+}
+
+/* 프로필 이미지 확대 기능 */
+(()=>{
+ const dialog=$("profileImageDialog");
+ const largeImage=$("profileImageLarge");
+ const closeButton=$("profileImageClose");
+
+ const profileFiles=[
+  "minsoo.png","seoyeon.png","doyoon.png","harin.png","jiu.png",
+  "taeo.png","nayoon.png","junho.png","somin.png","hyeonwoo.png"
+ ];
+
+ document.addEventListener("click",event=>{
+  const img=event.target.closest("img");
+  if(!img)return;
+
+  const src=img.getAttribute("src");
+  if(!src)return;
+
+  const fileName=src.split("/").pop().split("?")[0];
+
+  if(!profileFiles.includes(fileName))return;
+
+  largeImage.src=img.src;
+  largeImage.alt=img.alt||"프로필 사진 크게 보기";
+
+  if(!dialog.open)dialog.showModal();
+ });
+
+ closeButton.addEventListener("click",()=>dialog.close());
+
+ dialog.addEventListener("click",event=>{
+  if(event.target===dialog)dialog.close();
+ });
+
+ dialog.addEventListener("close",()=>{
+  largeImage.src="";
+ });
+})();
+
+renderFeed();
+renderEvents("eventPreview");
+renderEvents("allEvents");
+selectCitizen("민수");
+updateClock();
+
+updateParticipantStatus();
+setInterval(updateClock,1000);
+
+loadLikes();
+loadLiveFeed();
+setInterval(loadLiveFeed,120000);
+</script>
+ <script src="./gomoku.js"></script>
+</body>
+  </html>
