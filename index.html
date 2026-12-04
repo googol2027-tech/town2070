@@ -511,7 +511,7 @@ function getCitizenProfile(c){
 }
 
 /* Gemini가 첫 대화 장면을 생성 */
-async function beginChatOpening(preferredName=""){
+async function beginChatOpening(preferredName="",requestedNames=[]){
  if(chatBusy)return;
 
  chatInitialized=true;
@@ -533,6 +533,7 @@ async function beginChatOpening(preferredName=""){
    body:JSON.stringify({
     action:"opening",
     mainCitizen:preferredName,
+    active:requestedNames,
     citizens:citizens.map(getCitizenProfile)
    })
   });
@@ -622,8 +623,10 @@ function startChat(name){
 }
 
 $("chatPeople").innerHTML=citizens.map(c=>
- `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
+ `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
 ).join("");
+$("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
+$("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);};
 
 $("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
