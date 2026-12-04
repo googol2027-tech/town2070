@@ -33,7 +33,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>배너 이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기">
 </div>
 <div class="card"><h2>메뉴</h2><div id="menuFields"></div></div>
-<div class="card"><div class="row"><h2>시민 프로필</h2><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div class="muted">시민은 최대 50명까지 등록할 수 있습니다.</div><button type="button" id="addCitizenBtn">시민 추가</button><div id="citizenFields"></div></div>
+<div class="card"><div class="row"><h2>시민 프로필</h2><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div class="muted">시민은 최대 50명까지 등록할 수 있습니다.</div><div id="citizenFields"></div></div>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
 </section>
 <div id="status" role="status"></div>
@@ -92,9 +92,9 @@ function collect(){
 async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>5*1024*1024){status("이미지는 5MB 이하로 선택해 주세요.",true);input.value="";return;}try{const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file)});const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type,data:base64})});onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
 async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();render()}
 $("loginBtn").onclick=async()=>{try{await request("/api/admin?action=login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();status("로그인되었습니다.")}catch(e){status(e.message,true)}};
-$("addCitizenBtn").onclick=()=>{config.citizens.push({name:"새 시민",job:"",age:null,image:"",mood:"",personality:"",bio:"",likes:"",status:"",friend:""});render();};
+$("addCitizenBtn").onclick=()=>{if(config.citizens.length>=50){status("시민은 최대 50명까지 등록할 수 있습니다.",true);return;}config.citizens.push({name:"새 시민 "+(config.citizens.length+1),job:"",age:null,image:"",mood:"",personality:"",bio:"",likes:"",status:"",friend:""});render();};
 $("citizenFields").addEventListener("click",e=>{const b=e.target.closest("[data-remove-citizen]");if(!b)return;if(config.citizens.length<2){status("시민은 최소 한 명 필요합니다.",true);return;}config.citizens.splice(Number(b.dataset.removeCitizen),1);render();});
-$("saveBtn").onclick=async()=>{try{const d=await request("/api/admin",{method:"PUT",body:JSON.stringify({config:collect()})});config=d.config;status("설정이 Supabase에 저장되었습니다. 메인 화면 적용 연결은 별도 반영 단계가 필요합니다.")}catch(e){status(e.message,true)}};
+$("saveBtn").onclick=async()=>{try{const d=await request("/api/admin",{method:"PUT",body:JSON.stringify({config:collect()})});config=d.config;status("설정이 저장되었습니다. 메인 화면에 자동 반영됩니다.")}catch(e){status(e.message,true)}};
 $("reloadBtn").onclick=()=>load().then(()=>status("설정을 다시 불러왔습니다.")).catch(e=>status(e.message,true));
 $("logoutBtn").onclick=async()=>{try{await request("/api/admin?action=logout",{method:"POST",body:"{}"});location.reload()}catch(e){status(e.message,true)}};
 (async()=>{try{const d=await request("/api/admin?action=me");if(d.authenticated){$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load()}}catch(e){}})();
