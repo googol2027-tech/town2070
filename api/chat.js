@@ -405,6 +405,8 @@ ${currentTime.text}
 [이번 첫 대화에 참여할 시민]
 ${JSON.stringify(openingCitizens, null, 2)}
 
+${relationshipPrompt}
+
 [첫 대화 작성 규칙]
 - 선택된 시민만 대화에 참여하세요.
 - 한 명이면 혼잣말이나 방문자에게 말을 거는 자연스러운 첫마디를 작성하세요.
@@ -482,6 +484,8 @@ ${currentTime.text}
 
 [시민 데이터]
 ${JSON.stringify(citizens, null, 2)}
+
+${relationshipPrompt}
 
 [현재 대화 참여 시민]
 ${JSON.stringify(active)}
