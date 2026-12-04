@@ -444,7 +444,7 @@ ${message}
   ]
 }`;
 
-    const parsed = await generateJson(ai, prompt, 1200);
+    const parsed = await generateJson(ai, prompt, 3600);
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
@@ -460,7 +460,7 @@ ${message}
             .filter(name =>
               allowedNames.has(name) && replyNames.has(name)
             )
-        )].slice(0, 3)
+        )].slice(0, 12)
       : replies.map(reply => reply.name);
 
     return res.status(200).json({
