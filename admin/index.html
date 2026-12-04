@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TOWN 2070 관리자</title>
+<title>타운 2070 관리자</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#1c2931;font-family:system-ui,-apple-system,sans-serif}
 main{max-width:980px;margin:36px auto;padding:20px}.card{background:#fff;border:1px solid #dfe6e9;border-radius:16px;padding:22px;margin:14px 0;box-shadow:0 8px 28px #2030400b}
@@ -17,7 +17,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 </style>
 </head>
 <body><main>
-<header><h1>TOWN 2070 관리자</h1><div class="muted">도시 설정 관리 · 관리자 전용</div></header>
+<header><h1>타운 2070 관리자</h1><div class="muted">도시 설정 관리 · 관리자 전용</div></header>
 <section id="login" class="card">
 <h2>관리자 로그인</h2>
 <label>아이디</label><input id="username" autocomplete="username">
@@ -58,8 +58,8 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <section id="displaySettingsPanel" class="hidden">
 <div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
 </section>
-<section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
-<div class="card"><div class="row"><h2>시민 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div class="muted">시민 정보 등록·수정·삭제 (최대 50명)</div><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div id="citizenFields"></div></div>
+<section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>시민 관계망</h2><p class="muted">등록된 관계를 노드와 연결선으로 표시합니다.</p><div id="adminRelationshipGraph"></div><div id="adminRelationshipCount" class="muted"></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
+<div class="card"><div class="row"><h2>시민 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div class="muted">시민 정보 등록·수정·삭제 (최대 50명)</div><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div id="citizenFields"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="secondary" data-back>처음으로</button></div></div>
 </section>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
 </section>
@@ -117,7 +117,7 @@ function render(){
  $("citizenFields").innerHTML="";
  config.citizens.forEach((c,i)=>{
   const box=document.createElement("div");box.className="citizen";
-  box.innerHTML=`<div class="row"><h3>${i+1}. ${escapeHtml(c.name)}</h3></div><div class="row"><div><label>이름</label><input data-c="${i}" data-k="name"></div><div><label>직업</label><input data-c="${i}" data-k="job"></div><div><label>나이</label><input type="number" data-c="${i}" data-k="age"></div></div><label>사진 URL</label><input data-c="${i}" data-k="image"><label>사진 파일 업로드</label><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-upload="${i}"><img class="preview" data-preview="${i}" alt="시민 사진 미리보기"><label>기분</label><input data-c="${i}" data-k="mood"><label>성격</label><textarea data-c="${i}" data-k="personality"></textarea><label>소개</label><textarea data-c="${i}" data-k="bio"></textarea><label>관심사</label><input data-c="${i}" data-k="likes"><div class="row"><div><label>현재 상태</label><input data-c="${i}" data-k="status"></div><div><label>친구</label><input data-c="${i}" data-k="friend"></div></div><div class="citizen-actions"><button type="button" class="secondary" data-delete="${i}">시민 삭제</button></div>`;
+  box.innerHTML=`<div class="row"><h3>${i+1}. ${escapeHtml(c.name)}</h3></div><div class="row"><div><label>이름</label><input data-c="${i}" data-k="name"></div><div><label>직업</label><input data-c="${i}" data-k="job"></div><div><label>나이</label><input type="number" data-c="${i}" data-k="age"></div></div><label>사진 URL</label><input data-c="${i}" data-k="image"><label>사진 파일 업로드</label><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-upload="${i}"><img class="preview" data-preview="${i}" alt="시민 사진 미리보기"><label>기분</label><input data-c="${i}" data-k="mood"><label>성격</label><textarea data-c="${i}" data-k="personality"></textarea><label>소개</label><textarea data-c="${i}" data-k="bio"></textarea><label>관심사</label><input data-c="${i}" data-k="likes"><div class="row"><div><label>현재 위치</label><input data-c="${i}" data-k="status"></div><div><label>친구</label><input data-c="${i}" data-k="friend"></div></div><div class="citizen-actions"><button type="button" class="secondary" data-delete="${i}">시민 삭제</button></div>`;
   $("citizenFields").append(box);
   box.querySelectorAll("[data-k]").forEach(el=>el.value=c[el.dataset.k]??"");
   box.querySelector("[data-preview]").src=c.image||"";box.querySelector("[data-preview]").role="button";box.querySelector("[data-preview]").tabIndex=0;box.querySelector("[data-preview]").title="클릭하면 원본 이미지를 엽니다";box.querySelector("[data-preview]").onclick=()=>openPreview(box.querySelector("[data-k=image]").value);box.querySelector("[data-preview]").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPreview(box.querySelector("[data-k=image]").value);}};
@@ -202,11 +202,24 @@ function relationshipLabel(r){
  const labels={parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"기타 가족"};
  return "가족 · "+(labels[r.role]||"기타 가족");
 }
+function renderAdminRelationshipGraph(){
+ const host=$("adminRelationshipGraph"), people=config.citizens||[], source=config.relationships||[];
+ if(!people.length){host.innerHTML="<p class=muted>등록된 시민이 없습니다.</p>";return;}
+ const width=760,height=Math.max(300,people.length>8?420:340),cx=width/2,cy=height/2,rx=Math.min(290,width/2-65),ry=Math.min(145,height/2-65);
+ const pos=new Map(people.map((c,i)=>[c.name,{x:cx+rx*Math.cos(-Math.PI/2+2*Math.PI*i/people.length),y:cy+ry*Math.sin(-Math.PI/2+2*Math.PI*i/people.length)}]));
+ const labels={parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"가족"};
+ const edges=source.filter(r=>pos.has(r.from)&&pos.has(r.to)&&r.from!==r.to);
+ const lines=edges.map(r=>{const a=pos.get(r.from),b=pos.get(r.to),label=r.type==="family"?"가족·"+(labels[r.role]||"기타"):r.type==="acquaintance"?"지인":"친구";return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#9bb5bf" stroke-width="2"/><text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-6}" text-anchor="middle" font-size="11" fill="#526b76">${escapeHtml(label)}</text>`;}).join("");
+ const nodes=people.map(c=>{const p=pos.get(c.name);return `<g><circle cx="${p.x}" cy="${p.y}" r="25" fill="#e8f1f4" stroke="#6f9aa8" stroke-width="2"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#294653">${escapeHtml(c.name)}</text></g>`;}).join("");
+ host.innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="시민 관계망" style="width:100%;height:auto;min-height:260px;background:#f8fafb;border-radius:12px">${lines}${nodes}</svg>`;
+ $("adminRelationshipCount").textContent=`시민 ${people.length}명 · 관계 ${edges.length}개`;
+}
 function renderRelationshipManager(){
  if(!Array.isArray(config.relationships))config.relationships=(config.citizens||[]).filter(c=>c.friend&&(config.citizens||[]).some(p=>p.name===c.friend&&p.name!==c.name)).map(c=>({from:c.name,to:c.friend,type:"friend",role:""}));
  const options=config.citizens.map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
  $("relationshipFrom").innerHTML=options;$("relationshipTo").innerHTML=options;
  $("relationshipType").onchange=()=>$("familyRoleWrap").classList.toggle("hidden",$("relationshipType").value!=="family");
+ renderAdminRelationshipGraph();
  $("managedRelationships").innerHTML=config.relationships.map((r,i)=>'<div class="citizen"><div class="row"><div><strong>'+escapeHtml(r.from)+' ↔ '+escapeHtml(r.to)+'</strong><div class="muted">'+escapeHtml(relationshipLabel(r))+'</div></div><div class="citizen-actions"><button type="button" class="secondary" data-edit-relationship="'+i+'">수정</button><button type="button" class="secondary" data-delete-relationship="'+i+'">삭제</button></div></div></div>').join("")||'<p class="muted">등록된 관계가 없습니다.</p>';
  $("managedRelationships").querySelectorAll("[data-edit-relationship]").forEach(b=>b.onclick=()=>{
   const i=Number(b.dataset.editRelationship),r=config.relationships[i];if(!r)return;
