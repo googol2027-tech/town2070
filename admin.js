@@ -1,0 +1,141 @@
+import crypto from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+
+const COOKIE = 'town2070_admin';
+const DAY = 60 * 60 * 24;
+
+function safeEqual(a, b) {
+  const aa = Buffer.from(String(a || ''));
+  const bb = Buffer.from(String(b || ''));
+  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
+}
+function secret() {
+  const value = process.env.ADMIN_SESSION_SECRET;
+  if (!value || value.length < 32) throw new Error('ADMIN_SESSION_SECRET must be at least 32 characters.');
+  return value;
+}
+function sign(value) {
+  return crypto.createHmac('sha256', secret()).update(value).digest('base64url');
+}
+function makeToken() {
+  const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + DAY })).toString('base64url');
+  return `${payload}.${sign(payload)}`;
+}
+function validToken(token) {
+  if (typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 2 || !safeEqual(sign(parts[0]), parts[1])) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    return Number(payload.exp) > Math.floor(Date.now() / 1000);
+  } catch { return false; }
+}
+function cookies(req) {
+  return Object.fromEntries(String(req.headers.cookie || '').split(';').map(v => {
+    const i = v.indexOf('=');
+    return i < 0 ? ['', ''] : [v.slice(0, i).trim(), decodeURIComponent(v.slice(i + 1).trim())];
+  }).filter(([k]) => k));
+}
+function setCookie(res, value, maxAge = DAY) {
+  res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(value)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`);
+}
+function clearCookie(res) {
+  res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`);
+}
+function db() {
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) throw new Error('Supabase environment variables are missing.');
+  return createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+function authorized(req) {
+  return validToken(cookies(req)[COOKIE]);
+}
+function cleanConfig(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.');
+  const banner = value.banner || {};
+  const menu = Array.isArray(value.menu) ? value.menu.slice(0, 12) : [];
+  const citizens = Array.isArray(value.citizens) ? value.citizens.slice(0, 20) : [];
+  if (citizens.length !== 10) throw new Error('시민 프로필은 10명이어야 합니다.');
+  const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  return {
+    banner: {
+      title: clean(banner.title, 120),
+      description: clean(banner.description, 500),
+      image: clean(banner.image, 500)
+    },
+    menu: menu.map((m, i) => ({
+      page: clean(m.page, 40) || `page${i}`,
+      label: clean(m.label, 40),
+      visible: m.visible !== false
+    })),
+    citizens: citizens.map(c => ({
+      name: clean(c.name, 40),
+      job: clean(c.job, 80),
+      age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
+      image: clean(c.image, 500),
+      mood: clean(c.mood, 100),
+      personality: clean(c.personality, 500),
+      bio: clean(c.bio, 700),
+      likes: clean(c.likes, 200),
+      status: clean(c.status, 100),
+      friend: clean(c.friend, 40)
+    }))
+  };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const action = String(req.query?.action || req.body?.action || '');
+
+  try {
+    if (action === 'login' && req.method === 'POST') {
+      const username = String(req.body?.username || '');
+      const password = String(req.body?.password || '');
+      if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
+        return res.status(500).json({ error: '관리자 환경변수를 설정해 주세요.' });
+      }
+      if (!safeEqual(username, process.env.ADMIN_USERNAME) || !safeEqual(password, process.env.ADMIN_PASSWORD)) {
+        return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
+      }
+      setCookie(res, makeToken());
+      return res.status(200).json({ success: true });
+    }
+
+    if (action === 'logout' && req.method === 'POST') {
+      clearCookie(res);
+      return res.status(200).json({ success: true });
+    }
+
+    if (action === 'me' && req.method === 'GET') {
+      return res.status(200).json({ authenticated: authorized(req) });
+    }
+
+    if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
+
+    const supabase = db();
+
+    if (req.method === 'GET') {
+      const { data, error } = await supabase
+        .from('town2070_admin_settings')
+        .select('config')
+        .eq('id', 1)
+        .maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ config: data?.config || null });
+    }
+
+    if (req.method === 'PUT') {
+      const config = cleanConfig(req.body?.config);
+      const { error } = await supabase
+        .from('town2070_admin_settings')
+        .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      if (error) throw error;
+      return res.status(200).json({ success: true, config });
+    }
+
+    return res.status(405).json({ error: 'Method not allowed.' });
+  } catch (error) {
+    console.error('Admin API error:', error);
+    return res.status(500).json({ error: '관리자 요청을 처리하지 못했습니다.' });
+  }
+}
