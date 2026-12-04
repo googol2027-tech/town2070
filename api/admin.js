@@ -50,6 +50,37 @@ function db() {
 function authorized(req) {
   return validToken(cookies(req)[COOKIE]);
 }
+async function migrateCitizenLikeNames(supabase, previous, next) {
+  const previousById = new Map(previous.map((c, i) => [c.id || `legacy-${i}-${c.name}`, c]));
+  const changes = next.map(c => ({ nextName: c.name, old: previousById.get(c.id) }))
+    .filter(item => item.old?.name && item.old.name !== item.nextName);
+  if (!changes.length) return;
+  const staged = [];
+  for (const change of changes) {
+    const tempName = `__town2070_rename_${crypto.randomUUID()}`;
+    const { error } = await supabase.from('citizen_likes')
+      .update({ citizen_name: tempName }).eq('citizen_name', change.old.name);
+    if (error) throw error;
+    staged.push({ tempName, nextName: change.nextName });
+  }
+  for (const change of staged) {
+    const [oldRows, newRows] = await Promise.all([
+      supabase.from('citizen_likes').select('id, visitor_id, liked_on').eq('citizen_name', change.tempName),
+      supabase.from('citizen_likes').select('id, visitor_id, liked_on').eq('citizen_name', change.nextName)
+    ]);
+    if (oldRows.error) throw oldRows.error;
+    if (newRows.error) throw newRows.error;
+    const existing = new Set((newRows.data || []).map(row => `${row.visitor_id}|${row.liked_on}`));
+    const duplicateIds = (oldRows.data || []).filter(row => existing.has(`${row.visitor_id}|${row.liked_on}`)).map(row => row.id);
+    if (duplicateIds.length) {
+      const { error } = await supabase.from('citizen_likes').delete().in('id', duplicateIds);
+      if (error) throw error;
+    }
+    const { error } = await supabase.from('citizen_likes')
+      .update({ citizen_name: change.nextName }).eq('citizen_name', change.tempName);
+    if (error) throw error;
+  }
+}
 function cleanConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.');
   const banner = value.banner || {};
@@ -157,15 +188,7 @@ export default async function handler(req, res) {
         .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
       if (previousError) throw previousError;
       const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : [];
-      const previousById = new Map(previous.map((c, i) => [c.id || `legacy-${i}-${c.name}`, c]));
-      for (const citizen of config.citizens) {
-        const old = previousById.get(citizen.id);
-        if (old?.name && old.name !== citizen.name) {
-          const { error: renameError } = await supabase.from('citizen_likes')
-            .update({ citizen_name: citizen.name }).eq('citizen_name', old.name);
-          if (renameError) throw renameError;
-        }
-      }
+      await migrateCitizenLikeNames(supabase, previous, config.citizens);
       const { error } = await supabase
         .from('town2070_admin_settings')
         .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
