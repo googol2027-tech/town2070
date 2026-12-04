@@ -33,9 +33,15 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>배너 이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기">
 </div>
 <div class="row" id="adminSections">
+<button type="button" class="secondary" id="openStats">도시 운영 통계</button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
 <button type="button" class="secondary" id="openCitizenManagement">시민 추가</button>
 </div>
+<section id="statsPanel" class="hidden">
+<div class="card"><div class="row"><div><h2>도시 운영 통계</h2><div class="muted">저장된 시민 게시물과 좋아요 기록을 집계합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
+<div id="statsSummary" class="row"></div><h3>최근 7일 활동 추이</h3><div id="statsTrend"></div><h3>시민별 활동</h3><div id="statsCitizens"></div><p class="muted">대화량은 현재 채팅 기록이 서버에 저장되지 않아 집계할 수 없습니다. 향후 대화 기록 저장 기능을 추가하면 통계에 포함할 수 있습니다.</p>
+<button type="button" class="secondary" id="refreshStats">통계 새로고침</button></div>
+</section>
 <section id="displaySettingsPanel" class="hidden">
 <div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
 </section>
@@ -48,6 +54,15 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const statsNum=n=>Number(n||0).toLocaleString("ko-KR");
+async function loadStats(){
+ const d=await request("/api/admin?action=stats");
+ const s=d.summary||{};
+ $("statsSummary").innerHTML=[["등록 시민",statsNum(s.population)+"명"],["전체 시민 게시물",statsNum(s.posts)+"건"],["전체 좋아요",statsNum(s.likes)+"개"],["최근 7일 게시물",statsNum(s.weekPosts)+"건"]].map(([k,v])=>'<div class="card" style="flex:1;min-width:145px;margin:8px 0"><div class="muted">'+k+'</div><strong style="font-size:24px">'+v+'</strong></div>').join("");
+ const max=Math.max(1,...(d.trend||[]).map(x=>Math.max(x.posts,x.likes)));
+ $("statsTrend").innerHTML='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:180px">'+(d.trend||[]).map(x=>'<div style="text-align:center;display:flex;flex-direction:column;justify-content:end;height:100%"><div style="display:flex;gap:3px;align-items:end;justify-content:center;height:145px"><div title="게시물 '+x.posts+'" style="width:38%;height:'+Math.max(2,x.posts/max*100)+'%;background:#256b82;border-radius:5px 5px 0 0"></div><div title="좋아요 '+x.likes+'" style="width:38%;height:'+Math.max(2,x.likes/max*100)+'%;background:#d65b70;border-radius:5px 5px 0 0"></div></div><small class="muted">'+x.label+'</small></div>').join("")+'</div><div class="muted">■ 게시물　■ 좋아요</div>';
+ $("statsCitizens").innerHTML=(d.citizens||[]).map(c=>'<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #e4eaee"><strong style="min-width:90px">'+escapeHtml(c.name)+'</strong><span class="muted">게시물 '+statsNum(c.posts)+'건 · 좋아요 '+statsNum(c.likes)+'개</span></div>').join("")||'<p class="muted">집계할 시민 기록이 없습니다.</p>';
+}
 const defaults={
  banner:{title:"도시의 내일은, 이미 시작되었습니다.",description:"AI가 도시를 운영하고, 시민은 자신만의 삶을 살아갑니다. 지금 TOWN에서 일어나는 일들을 확인해 보세요.",image:"./town2070-banner.png"},
  menu:[
@@ -111,10 +126,12 @@ function collect(){
 async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>10*1024*1024){status("이미지는 10MB 이하로 선택해 주세요.",true);input.value="";return;}if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type})});const uploaded=await fetch(d.signedUrl,{method:"PUT",headers:{"Content-Type":file.type,"Cache-Control":"max-age=3600"},body:file});if(!uploaded.ok)throw new Error("이미지 저장소 업로드에 실패했습니다. Supabase 저장소 설정을 확인해 주세요.");onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
 async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();render()}
 function showAdminSection(section){
- const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel");
- home.hidden=!!section; display.hidden=section!=="display"; citizens.hidden=section!=="citizens";
- home.classList.toggle("hidden",!!section); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens");
- if(section==="display"){
+ const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel");
+ home.hidden=!!section; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; stats.hidden=section!=="stats";
+ home.classList.toggle("hidden",!!section); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats");
+ if(section==="stats"){
+  stats.hidden=false;stats.classList.remove("hidden");loadStats().catch(e=>status(e.message,true));stats.scrollIntoView({behavior:"smooth",block:"start"});
+ } else if(section==="display"){
   if(!Array.isArray(config.menu)||!config.menu.length) config.menu=structuredClone(defaults.menu);
   if(!Array.isArray(config.citizens)) config.citizens=structuredClone(defaults.citizens);
   render();
@@ -129,6 +146,8 @@ function showAdminSection(section){
  }
 }
 $("openDisplaySettings").addEventListener("click",()=>showAdminSection("display"));
+$("openStats").addEventListener("click",()=>showAdminSection("stats"));
+$("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통계를 새로 불러왔습니다.")).catch(e=>status(e.message,true)));
 $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
 document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
 $("loginBtn").onclick=async()=>{try{await request("/api/admin?action=login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();status("로그인되었습니다.")}catch(e){status(e.message,true)}};
