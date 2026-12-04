@@ -187,7 +187,7 @@ export default async function handler(req, res) {
       const { data: previousRow, error: previousError } = await supabase
         .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
       if (previousError) throw previousError;
-      const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : [];
+      const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : ["민수","서연","도윤","하린","지우","태오","나윤","준호","소민","현우"].map((name, i) => ({ id: `legacy-${i}-${name}`, name }));
       await migrateCitizenLikeNames(supabase, previous, config.citizens);
       const { error } = await supabase
         .from('town2070_admin_settings')
