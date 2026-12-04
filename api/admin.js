@@ -54,8 +54,12 @@ function cleanConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.');
   const banner = value.banner || {};
   const menu = Array.isArray(value.menu) ? value.menu.slice(0, 12) : [];
-  const citizens = Array.isArray(value.citizens) ? value.citizens.slice(0, 20) : [];
-  if (citizens.length !== 10) throw new Error('시민 프로필은 10명이어야 합니다.');
+  const citizens = Array.isArray(value.citizens) ? value.citizens.slice(0, 50) : [];
+  if (citizens.length < 1) throw new Error('시민을 한 명 이상 등록해 주세요.');
+  const names = citizens.map(c => String(c?.name || '').trim()).filter(Boolean);
+  if (names.length !== citizens.length || new Set(names).size !== names.length) {
+    throw new Error('시민 이름은 비어 있을 수 없고 서로 달라야 합니다.');
+  }
   const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
   return {
     banner: {
@@ -69,6 +73,7 @@ function cleanConfig(value) {
       visible: m.visible !== false
     })),
     citizens: citizens.map(c => ({
+      id: clean(c.id, 80) || `citizen-${clean(c.name, 40).toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-')}`,
       name: clean(c.name, 40),
       job: clean(c.job, 80),
       age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
@@ -110,9 +115,35 @@ export default async function handler(req, res) {
       return res.status(200).json({ authenticated: authorized(req) });
     }
 
+    if (action === 'public' && req.method === 'GET') {
+      const { data, error } = await db()
+        .from('town2070_admin_settings')
+        .select('config')
+        .eq('id', 1)
+        .maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ config: data?.config || null });
+    }
+
     if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
 
     const supabase = db();
+
+    if (action === 'upload' && req.method === 'POST') {
+      const mime = String(req.body?.contentType || '');
+      const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+      const encoded = String(req.body?.data || '');
+      if (!allowed.has(mime)) return res.status(400).json({ error: 'JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.' });
+      if (!encoded || encoded.length > 7_000_000) return res.status(413).json({ error: '이미지는 5MB 이하로 업로드해 주세요.' });
+      const buffer = Buffer.from(encoded, 'base64');
+      if (!buffer.length || buffer.length > 5 * 1024 * 1024) return res.status(413).json({ error: '이미지는 5MB 이하로 업로드해 주세요.' });
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime];
+      const path = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
+      const { error } = await supabase.storage.from('town2070-assets').upload(path, buffer, { contentType: mime, upsert: false });
+      if (error) throw error;
+      const { data } = supabase.storage.from('town2070-assets').getPublicUrl(path);
+      return res.status(200).json({ url: data.publicUrl });
+    }
 
     if (req.method === 'GET') {
       const { data, error } = await supabase
@@ -126,6 +157,19 @@ export default async function handler(req, res) {
 
     if (req.method === 'PUT') {
       const config = cleanConfig(req.body?.config);
+      const { data: previousRow, error: previousError } = await supabase
+        .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+      if (previousError) throw previousError;
+      const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : [];
+      const previousById = new Map(previous.map((c, i) => [c.id || `legacy-${i}-${c.name}`, c]));
+      for (const citizen of config.citizens) {
+        const old = previousById.get(citizen.id);
+        if (old?.name && old.name !== citizen.name) {
+          const { error: renameError } = await supabase.from('citizen_likes')
+            .update({ citizen_name: citizen.name }).eq('citizen_name', old.name);
+          if (renameError) throw renameError;
+        }
+      }
       const { error } = await supabase
         .from('town2070_admin_settings')
         .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
