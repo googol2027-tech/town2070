@@ -12,7 +12,7 @@ label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
 input,textarea{width:100%;padding:11px;border:1px solid #ccd7dc;border-radius:9px;font:inherit;background:#fff}
 textarea{min-height:110px;resize:vertical}button{border:0;border-radius:9px;padding:11px 16px;background:#173e52;color:#fff;font-weight:700;cursor:pointer}
 button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
-.hidden{display:none!important}.citizen{border:1px solid #e1e8eb;padding:14px;border-radius:12px;margin:12px 0}
+.hidden{display:none!important}.citizen{border:1px solid #e1e8eb;padding:14px;border-radius:12px;margin:12px 0}.preview{max-width:130px;max-height:100px;object-fit:cover;border-radius:9px;display:block;margin-top:8px}.citizen-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 #status{margin-top:10px;color:#176b4a;white-space:pre-wrap}.danger{color:#a33}
 </style>
 </head>
@@ -30,10 +30,10 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <h2>메인 배너</h2>
 <label>제목</label><input id="bannerTitle">
 <label>설명</label><textarea id="bannerDescription"></textarea>
-<label>배너 이미지 경로 또는 HTTPS 주소</label><input id="bannerImage" placeholder="./town2070-banner.png">
+<label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>배너 이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기">
 </div>
 <div class="card"><h2>메뉴</h2><div id="menuFields"></div></div>
-<div class="card"><h2>시민 프로필 10명</h2><div id="citizenFields"></div></div>
+<div class="card"><div class="row"><h2>시민 프로필</h2><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div class="muted">시민은 최대 50명까지 등록할 수 있습니다.</div><div id="citizenFields"></div></div>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
 </section>
 <div id="status" role="status"></div>
@@ -61,14 +61,26 @@ const defaults={
   {name:"현우",job:"로봇 설계자",age:33,image:"./hyeonwoo.png",mood:"차분함",personality:"꼼꼼하고 책임감이 강함.",bio:"생활 로봇의 움직임과 안전 시스템을 설계한다.",likes:"로봇, 러닝, 보드게임",status:"기술연구소",friend:"태오"}
  ]};
 let config=structuredClone(defaults);
+function ensureIds(){config.citizens=(config.citizens||[]).map((c,i)=>({...c,id:c.id||`legacy-${i}-${c.name}`}));}
 function status(t,err=false){$("status").textContent=t;$("status").className=err?"danger":""}
 async function request(url,options={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"요청 실패");return d}
 function render(){
- $("bannerTitle").value=config.banner.title||"";$("bannerDescription").value=config.banner.description||"";$("bannerImage").value=config.banner.image||"";
+ ensureIds();
+ $("bannerTitle").value=config.banner.title||"";$("bannerDescription").value=config.banner.description||"";$("bannerImage").value=config.banner.image||"";$("bannerPreview").src=config.banner.image||"";
  $("menuFields").innerHTML="";
  config.menu.forEach((m,i)=>{const box=document.createElement("div");box.className="citizen";box.innerHTML=`<label>메뉴 이름</label><input data-menu-label="${i}"><label><input type="checkbox" data-menu-visible="${i}" style="width:auto"> 메인 메뉴에 표시</label>`;box.querySelector("input[data-menu-label]").value=m.label;box.querySelector("input[type=checkbox]").checked=m.visible!==false;$("menuFields").append(box)});
  $("citizenFields").innerHTML="";
- config.citizens.forEach((c,i)=>{const box=document.createElement("div");box.className="citizen";box.innerHTML=`<h3>${i+1}. ${escapeHtml(c.name)}</h3><div class="row"><div><label>이름</label><input data-c="${i}" data-k="name"></div><div><label>직업</label><input data-c="${i}" data-k="job"></div><div><label>나이</label><input type="number" data-c="${i}" data-k="age"></div></div><label>사진 경로</label><input data-c="${i}" data-k="image"><label>기분</label><input data-c="${i}" data-k="mood"><label>성격</label><textarea data-c="${i}" data-k="personality"></textarea><label>소개</label><textarea data-c="${i}" data-k="bio"></textarea><label>관심사</label><input data-c="${i}" data-k="likes"><div class="row"><div><label>현재 상태</label><input data-c="${i}" data-k="status"></div><div><label>친구</label><input data-c="${i}" data-k="friend"></div></div>`;$("citizenFields").append(box);box.querySelectorAll("[data-k]").forEach(el=>el.value=c[el.dataset.k]??"")});
+ config.citizens.forEach((c,i)=>{
+  const box=document.createElement("div");box.className="citizen";
+  box.innerHTML=`<h3>${i+1}. ${escapeHtml(c.name)}</h3><div class="row"><div><label>이름</label><input data-c="${i}" data-k="name"></div><div><label>직업</label><input data-c="${i}" data-k="job"></div><div><label>나이</label><input type="number" data-c="${i}" data-k="age"></div></div><label>사진 URL</label><input data-c="${i}" data-k="image"><label>사진 파일 업로드</label><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-upload="${i}"><img class="preview" data-preview="${i}" alt="시민 사진 미리보기"><label>기분</label><input data-c="${i}" data-k="mood"><label>성격</label><textarea data-c="${i}" data-k="personality"></textarea><label>소개</label><textarea data-c="${i}" data-k="bio"></textarea><label>관심사</label><input data-c="${i}" data-k="likes"><div class="row"><div><label>현재 상태</label><input data-c="${i}" data-k="status"></div><div><label>친구</label><input data-c="${i}" data-k="friend"></div></div><div class="citizen-actions"><button type="button" class="secondary" data-delete="${i}">시민 삭제</button></div>`;
+  $("citizenFields").append(box);
+  box.querySelectorAll("[data-k]").forEach(el=>el.value=c[el.dataset.k]??"");
+  box.querySelector("[data-preview]").src=c.image||"";
+  box.querySelector("[data-upload]").addEventListener("change",()=>uploadFile(box.querySelector("[data-upload]"),url=>{config.citizens[i].image=url;box.querySelector("[data-c][data-k=image]").value=url;box.querySelector("[data-preview]").src=url;}));
+  box.querySelector("[data-delete]").onclick=()=>{if(config.citizens.length<=1){status("시민은 최소 한 명 이상 필요합니다.",true);return;}config.citizens.splice(i,1);render();};
+ });
+ $("bannerUpload").onchange=()=>uploadFile($("bannerUpload"),url=>{$("bannerImage").value=url;$("bannerPreview").src=url;});
+ $("bannerImage").oninput=()=>{$("bannerPreview").src=$("bannerImage").value;};
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function collect(){
@@ -77,7 +89,8 @@ function collect(){
  $("citizenFields").querySelectorAll("[data-k]").forEach(el=>{const c=config.citizens[Number(el.dataset.c)];c[el.dataset.k]=el.dataset.k==="age"?(el.value===""?null:Number(el.value)):el.value});
  return config;
 }
-async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);render()}
+async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>5*1024*1024){status("이미지는 5MB 이하로 선택해 주세요.",true);input.value="";return;}try{const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file)});const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type,data:base64})});onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
+async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();render()}
 $("loginBtn").onclick=async()=>{try{await request("/api/admin?action=login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();status("로그인되었습니다.")}catch(e){status(e.message,true)}};
 $("saveBtn").onclick=async()=>{try{const d=await request("/api/admin",{method:"PUT",body:JSON.stringify({config:collect()})});config=d.config;status("설정이 Supabase에 저장되었습니다. 메인 화면 적용 연결은 별도 반영 단계가 필요합니다.")}catch(e){status(e.message,true)}};
 $("reloadBtn").onclick=()=>load().then(()=>status("설정을 다시 불러왔습니다.")).catch(e=>status(e.message,true));
