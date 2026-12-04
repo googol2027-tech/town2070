@@ -32,8 +32,8 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <label>설명</label><textarea id="bannerDescription"></textarea>
 <label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>배너 이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기">
 </div>
-<div class="card"><h2>홈페이지 메뉴 표시 설정</h2><div class="muted">시민 추가·삭제와는 별개입니다. 홈페이지 상단 메뉴의 이름과 표시 여부만 변경합니다.</div><div id="menuFields"></div></div>
-<div class="card"><div class="row"><h2>시민 프로필</h2><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div class="muted">시민은 최대 50명까지 등록할 수 있습니다.</div><div id="citizenFields"></div></div>
+<div class="card"><h2>홈페이지 표시 설정</h2><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
+<div class="card"><div class="row"><h2>시민 추가·정보 관리</h2><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div class="muted">시민은 최대 50명까지 등록할 수 있습니다.</div><div id="citizenFields"></div></div>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
 </section>
 <div id="status" role="status"></div>
@@ -69,6 +69,8 @@ function render(){
  $("bannerTitle").value=config.banner.title||"";$("bannerDescription").value=config.banner.description||"";$("bannerImage").value=config.banner.image||"";$("bannerPreview").src=config.banner.image||"";$("bannerPreview").role="button";$("bannerPreview").tabIndex=0;$("bannerPreview").title="클릭하면 원본 이미지를 엽니다";$("bannerPreview").onclick=()=>openPreview($("bannerImage").value);$("bannerPreview").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPreview($("bannerImage").value);}};
  $("menuFields").innerHTML="";
  config.menu.forEach((m,i)=>{const box=document.createElement("div");box.className="citizen";box.innerHTML=`<label>메뉴 이름</label><input data-menu-label="${i}"><label><input type="checkbox" data-menu-visible="${i}" style="width:auto"> 메인 메뉴에 표시</label>`;box.querySelector("input[data-menu-label]").value=m.label;box.querySelector("input[type=checkbox]").checked=m.visible!==false;$("menuFields").append(box)});
+ $("citizenVisibilityFields").innerHTML="";
+ config.citizens.forEach((c,i)=>{const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #edf1f3;font-weight:500";row.innerHTML=`<input type="checkbox" data-citizen-visible="${i}" style="width:auto" ${c.visible===false?"":"checked"}><span>${escapeHtml(c.name||"이름 없는 시민")}</span><span class="muted" style="margin-left:auto">홈페이지 표시</span>`;$("citizenVisibilityFields").append(row);});
  $("citizenFields").innerHTML="";
  config.citizens.forEach((c,i)=>{
   const box=document.createElement("div");box.className="citizen";
@@ -89,6 +91,7 @@ function collect(){
  config.banner={title:$("bannerTitle").value,description:$("bannerDescription").value,image:$("bannerImage").value};
  config.menu.forEach((m,i)=>{m.label=document.querySelector(`[data-menu-label="${i}"]`).value;m.visible=document.querySelector(`[data-menu-visible="${i}"]`).checked});
  $("citizenFields").querySelectorAll("[data-k]").forEach(el=>{const c=config.citizens[Number(el.dataset.c)];c[el.dataset.k]=el.dataset.k==="age"?(el.value===""?null:Number(el.value)):el.value});
+ $("citizenVisibilityFields").querySelectorAll("[data-citizen-visible]").forEach(el=>{config.citizens[Number(el.dataset.citizenVisible)].visible=el.checked;});
  return config;
 }
 async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>10*1024*1024){status("이미지는 10MB 이하로 선택해 주세요.",true);input.value="";return;}if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type})});const uploaded=await fetch(d.signedUrl,{method:"PUT",headers:{"Content-Type":file.type,"Cache-Control":"max-age=3600"},body:file});if(!uploaded.ok)throw new Error("이미지 저장소 업로드에 실패했습니다. Supabase 저장소 설정을 확인해 주세요.");onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
