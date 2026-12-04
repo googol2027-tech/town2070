@@ -6,6 +6,16 @@ const ALLOWED_CITIZENS = [
   '태오', '나윤', '준호', '소민', '현우'
 ];
 
+async function getAllowedCitizens(supabase) {
+  const { data, error } = await supabase.from('town2070_admin_settings')
+    .select('config').eq('id', 1).maybeSingle();
+  if (error) throw error;
+  const names = data?.config?.citizens;
+  return Array.isArray(names) && names.length
+    ? names.map(c => String(c?.name || '').trim()).filter(Boolean)
+    : ALLOWED_CITIZENS;
+}
+
 function getSupabase() {
   return createClient(
     process.env.SUPABASE_URL,
@@ -32,6 +42,8 @@ export default async function handler(req, res) {
   try {
     const supabase = getSupabase();
 
+    const allowedCitizens = await getAllowedCitizens(supabase);
+
     // 현재 방문자의 좋아요 상태와 전체 누적 수 조회
     if (req.method === 'GET') {
       const visitorId = String(req.query?.visitorId || '');
@@ -43,7 +55,7 @@ export default async function handler(req, res) {
       const today = getKoreanDate();
 
       const results = await Promise.all(
-        ALLOWED_CITIZENS.map(async name => {
+        allowedCitizens.map(async name => {
           const [total, todayLike] = await Promise.all([
             supabase
               .from('citizen_likes')
@@ -80,7 +92,7 @@ export default async function handler(req, res) {
       const citizenName = String(req.body?.citizenName || '').trim();
       const visitorId = String(req.body?.visitorId || '').trim();
 
-      if (!ALLOWED_CITIZENS.includes(citizenName)) {
+      if (!allowedCitizens.includes(citizenName)) {
         return res.status(400).json({ error: 'Invalid citizen.' });
       }
 

@@ -188,7 +188,7 @@ main{min-width:0}
    <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
    <div class="chat-messages" id="chatMessages"></div>
    <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
-   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
+   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
  </div>
@@ -221,6 +221,15 @@ const citizens=[
  {name:"소민",job:"음악 프로듀서",age:26,image:"./somin.png",mood:"영감 충만",personality:"감성적이고 자유분방함. 소리와 분위기에 민감함.",bio:"도시의 소리를 채집해 음악으로 만든다. 시민들이 편히 쉴 수 있는 사운드스케이프를 작업 중이다.",likes:"신시사이저, 야경, 고양이",status:"스튜디오",friend:"서연"},
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
+
+async function applyPublicConfig(){
+ try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
+ if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
+ if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
+ if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
+ const stat=document.querySelector('.stats .stat strong');if(stat)stat.innerHTML=citizens.length+' <em>명</em>';
+ }catch(e){console.warn('공개 도시 설정을 불러오지 못했습니다.',e);}
+}
 
 /* 방문자별 고유 ID */
 function getVisitorId(){
@@ -466,7 +475,7 @@ function updateParticipantStatus(){
   return c?`<span style="display:inline-flex;align-items:center;gap:5px"><img src="${c.image}" alt="" style="width:22px;height:22px;border-radius:7px;object-fit:cover">${escapeHtml(c.name)}</span>`:escapeHtml(name);
  });
 
- $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
+ $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}명)</span>`;
 }
 
 function addChatBubble(name,message,isMe=false){
@@ -502,7 +511,7 @@ function getCitizenProfile(c){
 }
 
 /* Gemini가 첫 대화 장면을 생성 */
-async function beginChatOpening(preferredName=""){
+async function beginChatOpening(preferredName="",requestedNames=[]){
  if(chatBusy)return;
 
  chatInitialized=true;
@@ -524,6 +533,7 @@ async function beginChatOpening(preferredName=""){
    body:JSON.stringify({
     action:"opening",
     mainCitizen:preferredName,
+    active:requestedNames,
     citizens:citizens.map(getCitizenProfile)
    })
   });
@@ -547,7 +557,7 @@ async function beginChatOpening(preferredName=""){
     typeof r.text==="string" &&
     r.text.trim()
    )
-   .slice(0,3);
+   .slice(0,12);
 
   if(!replies.length){
    throw new Error("유효한 첫 대화가 없습니다.");
@@ -558,12 +568,12 @@ async function beginChatOpening(preferredName=""){
   activeCitizens=Array.isArray(data.participants)
    ? [...new Set(data.participants.filter(name=>
       allowedNames.has(name)&&replyNames.has(name)
-     ))].slice(0,3)
+     ))].slice(0,12)
    : replies.map(r=>r.name);
 
   if(preferredName&&!activeCitizens.includes(preferredName)){
    activeCitizens.unshift(preferredName);
-   activeCitizens=activeCitizens.slice(0,3);
+   activeCitizens=activeCitizens.slice(0,12);
   }
 
   if(!activeCitizens.length){
@@ -613,8 +623,10 @@ function startChat(name){
 }
 
 $("chatPeople").innerHTML=citizens.map(c=>
- `<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat('${c.name}')"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${c.name}</span><span style="color:#91a0a8">${c.job}</span></button>`
+ `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
 ).join("");
+$("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
+$("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);};
 
 $("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -665,7 +677,7 @@ $("chatForm").addEventListener("submit",async e=>{
    allowedNames.has(r.name) &&
    typeof r.text==="string" &&
    r.text.trim()
-  ).slice(0,3);
+  ).slice(0,12);
 
   if(replies.length===0){
    throw new Error("유효한 시민 답변이 없습니다.");
@@ -681,7 +693,7 @@ $("chatForm").addEventListener("submit",async e=>{
 
   if(Array.isArray(data.participants)){
    const valid=data.participants.filter(n=>allowedNames.has(n));
-   activeCitizens=[...new Set(valid)].slice(0,3);
+   activeCitizens=[...new Set(valid)].slice(0,12);
   }
 
   if(activeCitizens.length===0){
@@ -845,6 +857,12 @@ updateClock();
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
+applyPublicConfig().then(()=>{ $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=citizens.map(citizenCard).join("");$("chatPeople").innerHTML=citizens.map(c=>
+`<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
+).join("");
+$("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
+$("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);};
+selectCitizen(citizens[0].name);loadLikes();});
 loadLikes();
 loadLiveFeed();
 setInterval(loadLiveFeed,120000);

@@ -50,12 +50,64 @@ function db() {
 function authorized(req) {
   return validToken(cookies(req)[COOKIE]);
 }
+async function fetchAllCitizenLikes(supabase, name) {
+  const rows = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('citizen_likes')
+      .select('id, visitor_id, liked_on')
+      .eq('citizen_name', name)
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
+async function migrateCitizenLikeNames(supabase, previous, next) {
+  const previousById = new Map(previous.map((c, i) => [c.id || `legacy-${i}-${c.name}`, c]));
+  const changes = next.map(c => ({ nextName: c.name, old: previousById.get(c.id) }))
+    .filter(item => item.old?.name && item.old.name !== item.nextName);
+  if (!changes.length) return;
+  const staged = [];
+  for (const change of changes) {
+    const tempName = `__town2070_rename_${crypto.randomUUID()}`;
+    const { error } = await supabase.from('citizen_likes')
+      .update({ citizen_name: tempName }).eq('citizen_name', change.old.name);
+    if (error) throw error;
+    staged.push({ tempName, nextName: change.nextName });
+  }
+  for (const change of staged) {
+    const [oldRows, newRows] = await Promise.all([
+      fetchAllCitizenLikes(supabase, change.tempName),
+      fetchAllCitizenLikes(supabase, change.nextName)
+    ]);
+    const existing = new Set((newRows || []).map(row => `${row.visitor_id}|${row.liked_on}`));
+    const duplicateIds = (oldRows || [])
+      .filter(row => existing.has(`${row.visitor_id}|${row.liked_on}`))
+      .map(row => row.id);
+    for (let i = 0; i < duplicateIds.length; i += 500) {
+      const { error } = await supabase.from('citizen_likes').delete()
+        .in('id', duplicateIds.slice(i, i + 500));
+      if (error) throw error;
+    }
+    const { error } = await supabase.from('citizen_likes')
+      .update({ citizen_name: change.nextName }).eq('citizen_name', change.tempName);
+    if (error) throw error;
+  }
+}
+
 function cleanConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.');
   const banner = value.banner || {};
   const menu = Array.isArray(value.menu) ? value.menu.slice(0, 12) : [];
-  const citizens = Array.isArray(value.citizens) ? value.citizens.slice(0, 20) : [];
-  if (citizens.length !== 10) throw new Error('시민 프로필은 10명이어야 합니다.');
+  const citizens = Array.isArray(value.citizens) ? value.citizens.slice(0, 50) : [];
+  if (citizens.length < 1) throw new Error('시민을 한 명 이상 등록해 주세요.');
+  const names = citizens.map(c => String(c?.name || '').trim()).filter(Boolean);
+  if (names.length !== citizens.length || new Set(names).size !== names.length) {
+    throw new Error('시민 이름은 비어 있을 수 없고 서로 달라야 합니다.');
+  }
   const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
   return {
     banner: {
@@ -69,6 +121,7 @@ function cleanConfig(value) {
       visible: m.visible !== false
     })),
     citizens: citizens.map(c => ({
+      id: clean(c.id, 80) || `citizen-${clean(c.name, 40).toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-')}`,
       name: clean(c.name, 40),
       job: clean(c.job, 80),
       age: Number.isFinite(Number(c.age)) ? Number(c.age) : null,
@@ -110,9 +163,31 @@ export default async function handler(req, res) {
       return res.status(200).json({ authenticated: authorized(req) });
     }
 
+    if (action === 'public' && req.method === 'GET') {
+      const { data, error } = await db()
+        .from('town2070_admin_settings')
+        .select('config')
+        .eq('id', 1)
+        .maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ config: data?.config || null });
+    }
+
     if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
 
     const supabase = db();
+
+    if (action === 'upload' && req.method === 'POST') {
+      const mime = String(req.body?.contentType || '');
+      const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+      if (!allowed.has(mime)) return res.status(400).json({ error: 'JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.' });
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime];
+      const path = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
+      const { data, error } = await supabase.storage.from('town2070-assets').createSignedUploadUrl(path);
+      if (error) throw error;
+      const { data: publicData } = supabase.storage.from('town2070-assets').getPublicUrl(path);
+      return res.status(200).json({ signedUrl: data.signedUrl, path, url: publicData.publicUrl });
+    }
 
     if (req.method === 'GET') {
       const { data, error } = await supabase
@@ -126,6 +201,11 @@ export default async function handler(req, res) {
 
     if (req.method === 'PUT') {
       const config = cleanConfig(req.body?.config);
+      const { data: previousRow, error: previousError } = await supabase
+        .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+      if (previousError) throw previousError;
+      const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : ["민수","서연","도윤","하린","지우","태오","나윤","준호","소민","현우"].map((name, i) => ({ id: `legacy-${i}-${name}`, name }));
+      await migrateCitizenLikeNames(supabase, previous, config.citizens);
       const { error } = await supabase
         .from('town2070_admin_settings')
         .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
