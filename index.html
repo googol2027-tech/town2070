@@ -226,7 +226,7 @@ async function applyPublicConfig(){
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
  if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
  if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
- if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=document.querySelector('.nav[data-page="'+m.page+'"]');if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
+ if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
  const stat=document.querySelector('.stats .stat strong');if(stat)stat.innerHTML=citizens.length+' <em>명</em>';
  }catch(e){console.warn('공개 도시 설정을 불러오지 못했습니다.',e);}
 }
