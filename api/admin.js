@@ -50,6 +50,21 @@ function db() {
 function authorized(req) {
   return validToken(cookies(req)[COOKIE]);
 }
+async function fetchAllCitizenLikes(supabase, name) {
+  const rows = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from('citizen_likes')
+      .select('id, visitor_id, liked_on')
+      .eq('citizen_name', name)
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
 async function migrateCitizenLikeNames(supabase, previous, next) {
   const previousById = new Map(previous.map((c, i) => [c.id || `legacy-${i}-${c.name}`, c]));
   const changes = next.map(c => ({ nextName: c.name, old: previousById.get(c.id) }))
@@ -65,15 +80,16 @@ async function migrateCitizenLikeNames(supabase, previous, next) {
   }
   for (const change of staged) {
     const [oldRows, newRows] = await Promise.all([
-      supabase.from('citizen_likes').select('id, visitor_id, liked_on').eq('citizen_name', change.tempName),
-      supabase.from('citizen_likes').select('id, visitor_id, liked_on').eq('citizen_name', change.nextName)
+      fetchAllCitizenLikes(supabase, change.tempName),
+      fetchAllCitizenLikes(supabase, change.nextName)
     ]);
-    if (oldRows.error) throw oldRows.error;
-    if (newRows.error) throw newRows.error;
-    const existing = new Set((newRows.data || []).map(row => `${row.visitor_id}|${row.liked_on}`));
-    const duplicateIds = (oldRows.data || []).filter(row => existing.has(`${row.visitor_id}|${row.liked_on}`)).map(row => row.id);
-    if (duplicateIds.length) {
-      const { error } = await supabase.from('citizen_likes').delete().in('id', duplicateIds);
+    const existing = new Set((newRows || []).map(row => `${row.visitor_id}|${row.liked_on}`));
+    const duplicateIds = (oldRows || [])
+      .filter(row => existing.has(`${row.visitor_id}|${row.liked_on}`))
+      .map(row => row.id);
+    for (let i = 0; i < duplicateIds.length; i += 500) {
+      const { error } = await supabase.from('citizen_likes').delete()
+        .in('id', duplicateIds.slice(i, i + 500));
       if (error) throw error;
     }
     const { error } = await supabase.from('citizen_likes')
@@ -81,6 +97,7 @@ async function migrateCitizenLikeNames(supabase, previous, next) {
     if (error) throw error;
   }
 }
+
 function cleanConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid settings.');
   const banner = value.banner || {};
