@@ -1,5 +1,6 @@
 
 import { GoogleGenAI } from '@google/genai';
+import { createClient } from '@supabase/supabase-js';
 
 function getText(value) {
   if (typeof value === 'string') return value;
@@ -98,6 +99,71 @@ function makeCitizenContext(citizens) {
       status: cleanString(c.status, 100),
       friend: cleanString(c.friend, 40)
     }));
+}
+
+
+async function loadRelationshipContext(citizenNames) {
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return '';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data, error } = await supabase
+    .from('town2070_admin_settings')
+    .select('config')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error) throw error;
+
+  const config = data?.config || {};
+  const configuredNames = new Set(
+    (Array.isArray(config.citizens) ? config.citizens : [])
+      .map(c => cleanString(c?.name, 40))
+      .filter(Boolean)
+  );
+  const allowed = new Set(citizenNames.filter(name => configuredNames.has(name)));
+  const relationships = Array.isArray(config.relationships) ? config.relationships : [];
+  const inverseRole = {
+    parent: 'child',
+    child: 'parent',
+    grandparent: 'grandchild',
+    grandchild: 'grandparent',
+    spouse: 'spouse',
+    sibling: 'sibling',
+    other: 'other'
+  };
+  const labels = {
+    friend: '친구',
+    acquaintance: '지인',
+    parent: '부모',
+    child: '자녀',
+    spouse: '배우자',
+    sibling: '형제자매',
+    grandparent: '조부모',
+    grandchild: '손자녀',
+    other: '가족'
+  };
+  const facts = [];
+  for (const item of relationships.slice(0, 500)) {
+    const from = cleanString(item?.from, 40);
+    const to = cleanString(item?.to, 40);
+    if (!allowed.has(from) || !allowed.has(to) || from === to) continue;
+    if (item.type === 'friend' || item.type === 'acquaintance') {
+      const label = labels[item.type];
+      facts.push(`- ${from}과(와) ${to}는 서로 ${label} 관계입니다.`);
+    } else if (item.type === 'family' && labels[item.role]) {
+      facts.push(`- ${from} 기준으로 ${to}는 ${labels[item.role]}입니다.`);
+      const reciprocal = inverseRole[item.role];
+      if (reciprocal) facts.push(`- ${to} 기준으로 ${from}는 ${labels[reciprocal]}입니다.`);
+    }
+  }
+  return facts.length
+    ? facts.join('\n')
+    : '등록된 시민 관계가 없습니다. 관계를 임의로 만들어 내지 마세요.';
+}
+
+function relationshipInstructions(context) {
+  return `[관리자 등록 시민 관계 — 사실로 취급할 것]\n${context}\n\n[관계 반영 규칙]\n- 위에 명시된 관계만 사실로 사용하고, 등록되지 않은 가족·친구 관계를 추측하거나 만들어 내지 마세요.\n- 가족 호칭과 존댓말/반말은 두 시민의 나이, 성별 등 명시된 프로필 정보와 관계를 함께 고려해 자연스럽게 사용하세요. 성별이 불명확하면 부인/남편 등 성별을 단정하는 호칭은 피하고 배우자라고 표현하세요.\n- 서로의 관계를 알고 있는 것처럼 대화하되, 관계 사실을 매번 설명하거나 대사에 억지로 넣지 마세요.\n- 관계 설정은 대화가 새로 시작되거나 새 요청이 들어와도 유지되는 도시의 지속 설정입니다.\n`;
 }
 
 function makeHistory(history) {
@@ -306,6 +372,9 @@ ${message}`;
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
+    const relationshipContext = await loadRelationshipContext([...allowedNames]);
+    const relationshipPrompt = relationshipInstructions(relationshipContext);
+
 
     /* 첫 대화 생성 */
     if (action === 'opening') {
