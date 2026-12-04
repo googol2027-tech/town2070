@@ -9,7 +9,7 @@
 main{max-width:980px;margin:36px auto;padding:20px}.card{background:#fff;border:1px solid #dfe6e9;border-radius:16px;padding:22px;margin:14px 0;box-shadow:0 8px 28px #2030400b}
 h1{margin:0 0 6px}h2{font-size:18px;margin:0 0 14px}.muted{color:#647681;font-size:13px}
 label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
-input,textarea{width:100%;padding:11px;border:1px solid #ccd7dc;border-radius:9px;font:inherit;background:#fff}
+input,textarea,select{width:100%;padding:11px;border:1px solid #ccd7dc;border-radius:9px;font:inherit;background:#fff}input[readonly]{background:#f4f7f8;color:#173e52;font-size:20px;font-weight:700;text-align:center;max-width:72px}
 textarea{min-height:110px;resize:vertical}button{border:0;border-radius:9px;padding:11px 16px;background:#173e52;color:#fff;font-weight:700;cursor:pointer}
 button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
 .hidden{display:none!important}.citizen{border:1px solid #e1e8eb;padding:14px;border-radius:12px;margin:12px 0}.preview{max-width:130px;max-height:100px;object-fit:cover;border-radius:9px;display:block;margin-top:8px}.preview[role="button"]{cursor:zoom-in;outline-offset:3px}.preview[role="button"]:focus-visible{outline:2px solid #176b8a}.citizen-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
@@ -48,7 +48,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
  <div class="row"><h2>도시 사건·뉴스 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div>
  <input type="hidden" id="eventId">
  <label>제목</label><input id="eventTitle" maxlength="120" placeholder="예: 중앙광장 시민 음악회">
- <div class="row"><div><label>분류</label><input id="eventCategory" maxlength="30" value="공지" placeholder="공지, 사건, 행사, 뉴스"></div><div><label>아이콘</label><input id="eventIcon" maxlength="8" value="📢"></div></div>
+ <div class="row"><div><label>분류</label><select id="eventCategory"><option value="공지">공지</option><option value="사건">사건</option><option value="행사">행사</option><option value="뉴스">뉴스</option><option value="교통">교통</option><option value="경제">경제</option><option value="환경">환경</option><option value="안전">안전</option><option value="문화">문화</option><option value="정책">정책</option><option value="기술">기술</option><option value="기타">기타</option></select></div><div><label>자동 선택 아이콘</label><input id="eventIcon" value="ⓘ" readonly aria-label="분류에 따라 자동 선택되는 아이콘"><div class="muted" id="eventIconHint">분류를 선택하면 아이콘이 자동으로 바뀝니다.</div></div></div>
  <label>내용</label><textarea id="eventContent" maxlength="3000" placeholder="시민들에게 알릴 내용을 입력해 주세요."></textarea>
  <label><input type="checkbox" id="eventPublished" checked style="width:auto"> 홈페이지에 공개</label>
  <div class="row"><button type="button" id="saveEvent">소식 등록</button><button type="button" class="secondary" id="resetEvent">새 소식 작성</button></div>
@@ -162,9 +162,11 @@ function showAdminSection(section){
 }
 
 let managedEvents=[];
+const eventCategoryIcons={공지:"ⓘ",사건:"⚑",행사:"✳",뉴스:"▤",교통:"⇄",경제:"₩",환경:"♧",안전:"△",문화:"◉",정책:"§",기술:"⌘",기타:"◇"};
+function syncEventIcon(){const category=$("eventCategory").value; $("eventIcon").value=eventCategoryIcons[category]||eventCategoryIcons.기타; $("eventIconHint").textContent=category+" 분류에 자동 지정되는 아이콘";}
 function resetEventForm(){
- $("eventId").value=""; $("eventTitle").value=""; $("eventCategory").value="공지";
- $("eventIcon").value="📢"; $("eventContent").value=""; $("eventPublished").checked=true;
+ $("eventId").value=""; $("eventTitle").value=""; $("eventCategory").value="공지"; syncEventIcon();
+ $("eventContent").value=""; $("eventPublished").checked=true;
  $("saveEvent").textContent="소식 등록";
 }
 async function loadManagedEvents(){
@@ -174,11 +176,13 @@ async function loadManagedEvents(){
   const rows=reactions.filter(r=>r.event_id===ev.id);
   return '<div class="citizen"><div class="row"><div><strong>'+escapeHtml(ev.icon||"📢")+' '+escapeHtml(ev.title)+'</strong><div class="muted">'+escapeHtml(ev.category)+' · '+(ev.published?'홈페이지 공개':'비공개')+' · '+new Date(ev.created_at).toLocaleString("ko-KR")+'</div></div><div class="citizen-actions"><button type="button" class="secondary" data-edit-event="'+ev.id+'">수정</button><button type="button" class="secondary" data-delete-event="'+ev.id+'">삭제</button></div></div><p>'+escapeHtml(ev.content)+'</p><strong>시민 반응 '+rows.length+'건</strong>'+ (rows.map(r=>'<div style="padding:7px 0;border-top:1px solid #edf1f3"><b>'+escapeHtml(r.citizen_name)+'</b> · '+escapeHtml(r.reaction)+'<div class="muted">'+escapeHtml(r.comment||"의견 없음")+'</div><button type="button" class="secondary" data-delete-reaction="'+r.id+'">반응 삭제</button></div>').join("")||'<p class="muted">아직 시민 반응이 없습니다.</p>')+'</div>';
  }).join("")||'<p class="muted">등록된 소식이 없습니다.</p>';
- $("managedEvents").querySelectorAll("[data-edit-event]").forEach(b=>b.onclick=()=>{const ev=managedEvents.find(x=>x.id===b.dataset.editEvent);if(!ev)return;$("eventId").value=ev.id;$("eventTitle").value=ev.title;$("eventCategory").value=ev.category;$("eventIcon").value=ev.icon;$("eventContent").value=ev.content;$("eventPublished").checked=ev.published;$("saveEvent").textContent="수정 내용 저장";$("eventsPanel").scrollIntoView({behavior:"smooth"});});
+ $("managedEvents").querySelectorAll("[data-edit-event]").forEach(b=>b.onclick=()=>{const ev=managedEvents.find(x=>x.id===b.dataset.editEvent);if(!ev)return;$("eventId").value=ev.id;$("eventTitle").value=ev.title;$("eventCategory").value=eventCategoryIcons[ev.category]?ev.category:"기타";syncEventIcon();$("eventContent").value=ev.content;$("eventPublished").checked=ev.published;$("saveEvent").textContent="수정 내용 저장";$("eventsPanel").scrollIntoView({behavior:"smooth"});});
  $("managedEvents").querySelectorAll("[data-delete-event]").forEach(b=>b.onclick=async()=>{if(!confirm("이 소식과 시민 반응 기록을 모두 삭제할까요?"))return;try{await request("/api/admin?action=event-delete",{method:"POST",body:JSON.stringify({id:b.dataset.deleteEvent})});await loadManagedEvents();status("소식이 삭제되었습니다.");}catch(e){status(e.message,true);}});
  $("managedEvents").querySelectorAll("[data-delete-reaction]").forEach(b=>b.onclick=async()=>{if(!confirm("이 시민 반응을 삭제할까요?"))return;try{await request("/api/admin?action=event-reaction-delete",{method:"POST",body:JSON.stringify({id:b.dataset.deleteReaction})});await loadManagedEvents();status("시민 반응이 삭제되었습니다.");}catch(e){status(e.message,true);}});
 }
 $("resetEvent").addEventListener("click",resetEventForm);
+$("eventCategory").addEventListener("change",syncEventIcon);
+syncEventIcon();
 $("saveEvent").addEventListener("click",async()=>{try{const event={id:$("eventId").value||undefined,title:$("eventTitle").value,category:$("eventCategory").value,icon:$("eventIcon").value,content:$("eventContent").value,published:$("eventPublished").checked};await request("/api/admin?action=event-save",{method:"POST",body:JSON.stringify({event})});resetEventForm();await loadManagedEvents();status("도시 소식이 저장되었습니다.");}catch(e){status(e.message,true);}});
 
 $("openDisplaySettings").addEventListener("click",()=>showAdminSection("display"));
