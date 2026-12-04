@@ -222,6 +222,15 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
+async function applyPublicConfig(){
+ try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
+ if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
+ if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
+ if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=document.querySelector('.nav[data-page="'+m.page+'"]');if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
+ const stat=document.querySelector('.stats .stat strong');if(stat)stat.innerHTML=citizens.length+' <em>명</em>';
+ }catch(e){console.warn('공개 도시 설정을 불러오지 못했습니다.',e);}
+}
+
 /* 방문자별 고유 ID */
 function getVisitorId(){
  const key="town2070_visitor_id";
@@ -845,6 +854,7 @@ updateClock();
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
+applyPublicConfig().then(()=>{ $("miniCitizens").innerHTML=citizens.slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=citizens.map(citizenCard).join("");$("chatPeople").innerHTML=citizens.map(c=>'<button class="nav" style="width:100%;display:flex;align-items:center;gap:9px" onclick="startChat(\''+escapeHtml(c.name)+'\')"><img src="'+c.image+'" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">'+escapeHtml(c.name)+'</span><span style="color:#91a0a8">'+escapeHtml(c.job)+'</span></button>').join("");selectCitizen(citizens[0].name);loadLikes();});
 loadLikes();
 loadLiveFeed();
 setInterval(loadLiveFeed,120000);
