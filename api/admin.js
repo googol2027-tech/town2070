@@ -178,6 +178,40 @@ export default async function handler(req, res) {
 
     const supabase = db();
 
+    if (action === 'stats' && req.method === 'GET') {
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const [settings, postCount, recentPosts, likeCount, recentLikes] = await Promise.all([
+        supabase.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle(),
+        supabase.from('citizen_posts').select('*', { count: 'exact', head: true }),
+        supabase.from('citizen_posts').select('citizen_name, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(5000),
+        supabase.from('citizen_likes').select('*', { count: 'exact', head: true }),
+        supabase.from('citizen_likes').select('citizen_name, liked_on').gte('liked_on', since.slice(0, 10)).limit(10000)
+      ]);
+      for (const result of [settings, postCount, recentPosts, likeCount, recentLikes]) if (result.error) throw result.error;
+      const citizens = Array.isArray(settings.data?.config?.citizens) ? settings.data.config.citizens : [];
+      const names = citizens.map(c => c.name);
+      const trend = Array.from({length:7}, (_,i) => {
+        const date = new Date(); date.setDate(date.getDate() - (6-i));
+        const key = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+        return {date:key,label:key.slice(5),posts:0,likes:0};
+      });
+      const byDate = new Map(trend.map(x => [x.date,x]));
+      const byCitizen = new Map(names.map(name => [name,{name,posts:0,likes:0}]));
+      for (const row of recentPosts.data || []) {
+        const key = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.created_at));
+        if (byDate.has(key)) byDate.get(key).posts++;
+        if (byCitizen.has(row.citizen_name)) byCitizen.get(row.citizen_name).posts++;
+      }
+      for (const row of recentLikes.data || []) {
+        if (byDate.has(row.liked_on)) byDate.get(row.liked_on).likes++;
+        if (byCitizen.has(row.citizen_name)) byCitizen.get(row.citizen_name).likes++;
+      }
+      return res.status(200).json({
+        summary:{population:citizens.length,posts:postCount.count||0,likes:likeCount.count||0,weekPosts:(recentPosts.data||[]).length},
+        trend,citizens:[...byCitizen.values()].sort((a,b)=>(b.posts+b.likes)-(a.posts+a.likes))
+      });
+    }
+
     if (action === 'upload' && req.method === 'POST') {
       const mime = String(req.body?.contentType || '');
       const allowed = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
