@@ -22,7 +22,7 @@ function load(){try{state=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e)
  state.policies=defaults.map(p=>({...p,on:state.policies?.find(x=>x.id===p.id)?.on??p.on}));
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
-function people(){return Array.isArray(window.citizens)?window.citizens:[]}
+function people(){return Array.isArray(citizens)?citizens:[]}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function activity(c){const h=new Date().getHours();if(h<6)return pick(["귀가해 휴식 중","야간 근무 중","잠들어 있습니다"]);if(/대학|학생/.test(c.job||""))return h<18?pick(["수업에 참여 중","도서관에서 공부 중","캠퍼스에서 친구와 대화 중"]):pick(["과제를 정리 중","산책 중","휴식 중"]);if(/카페|운영/.test(c.job||""))return h>=7&&h<20?pick(["가게를 운영 중","손님과 이야기 중","재료를 준비 중"]):"가게를 정리 중";if(/의료|상담/.test(c.job||""))return h>=8&&h<19?pick(["상담 업무 중","시민을 돕는 중","기록을 정리 중"]):"휴식 중";if(/정원/.test(c.job||""))return h>=6&&h<19?pick(["공공 정원을 돌보는 중","식물을 살피는 중","녹지 프로젝트 회의 중"]):"휴식 중";if(/엔지니어|로봇|정비/.test(c.job||""))return h>=8&&h<20?pick(["시설을 점검 중","정비 작업 중","기술 회의 중"]):"개인 연구 중";return h>=9&&h<18?pick(["업무 중","회의 중","자료를 살펴보는 중"]):pick(["휴식 중","외출 중","개인 시간을 보내는 중"])}
 function ensure(){people().forEach(c=>{if(!state.activities[c.name])state.activities[c.name]={text:activity(c),zone:pick(zones).name}})}
