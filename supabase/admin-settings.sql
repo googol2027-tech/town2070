@@ -1,7 +1,7 @@
-create table if not exists public.town2070_admin_settings (
-  id integer primary key,
-  config jsonb not null,
-  updated_at timestamptz not null default now()
+CREATE TABLE public.town2070_admin_settings (
+    id INTEGER PRIMARY KEY,
+    config JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-alter table public.town2070_admin_settings enable row level security;
+ALTER TABLE public.town2070_admin_settings ENABLE ROW LEVEL SECURITY;
