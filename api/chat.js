@@ -367,6 +367,9 @@ ${JSON.stringify(openingCitizens, null, 2)}
       if (replies.length === 0) {
         throw new Error('첫 대화에 유효한 시민 대사가 없습니다.');
       }
+      if (replies.length !== openingCitizens.length) {
+        throw new Error('선택한 시민 모두의 첫 대화를 생성하지 못했습니다. 다시 시도해 주세요.');
+      }
 
       const participants = replies.map(reply => reply.name);
 
