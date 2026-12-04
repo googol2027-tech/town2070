@@ -83,6 +83,15 @@ main{min-width:0}
 .event p{font-size:10px;color:var(--muted);margin:4px 0 0;line-height:1.5}
 .page{display:none}
 .page.active{display:block}
+.relationship-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.relationship-map{width:100%;height:auto;min-height:280px;display:block;background:radial-gradient(circle at center,#f7fafb 0,#fff 72%);border-radius:12px}
+.relationship-edge{stroke:#c8d8de;stroke-width:2.2;opacity:.9}
+.relationship-node{fill:#e8f1f4;stroke:#6f9aa8;stroke-width:2}
+.relationship-label{font-size:12px;fill:#294653;font-weight:700;text-anchor:middle}
+.relationship-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:12px}
+.relationship-link{border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fbfcfd;font-size:12px}
+.relationship-link b{color:#315b6a}.relationship-link small{display:block;color:var(--muted);margin-top:4px}
+.relationship-legend{font-size:11px;color:var(--muted);margin-top:8px}
 .page-title{font-size:23px;margin:6px 0}
 .page-desc{font-size:12px;color:var(--muted);margin:0 0 18px}
 .chat-layout{display:grid;grid-template-columns:1fr 245px;gap:13px}
@@ -152,6 +161,7 @@ main{min-width:0}
  <button class="nav" data-page="citizens"><span>♙</span> 시민 데이터</button>
  <button class="nav" data-page="chat"><span>◌</span> 시민과 대화</button>
  <button class="nav" data-page="events"><span>▤</span> 도시 기록</button>
+ <button class="nav" data-page="relationships"><span>⌘</span> 시민 관계망</button>
  <div class="side-note">TOWN 중앙 AI<br>도시 운영 시스템 정상 작동 중.<br><br>이 화면은 2070년 가상 도시의 시뮬레이션입니다.</div>
 </aside>
 <main>
@@ -193,6 +203,16 @@ main{min-width:0}
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
  </div>
+</section>
+<section class="page" id="relationships">
+ <h2 class="page-title">시민 관계망</h2>
+ <p class="page-desc">시민 프로필에 등록된 친구 관계를 연결해 도시 안의 관계를 살펴봅니다. 시민 정보가 바뀌면 관계망도 자동으로 갱신됩니다.</p>
+ <div class="relationship-panel">
+  <div class="section-head" style="margin:0 0 10px"><div><h3>관계 연결도</h3><p>선은 시민 프로필의 친구 항목을 나타냅니다.</p></div><span class="tiny" id="relationshipCount"></span></div>
+  <div id="relationshipMap"></div>
+  <div class="relationship-legend">※ 한쪽 시민의 친구 항목에만 등록되어 있어도 연결 관계로 표시합니다.</div>
+ </div>
+ <div class="relationship-panel"><h3 style="font-size:14px;margin:0 0 10px">시민별 관계</h3><div class="relationship-links" id="relationshipLinks"></div></div>
 </section>
 <section class="page" id="events">
  <h2 class="page-title">도시 기록 보관소</h2>
@@ -420,6 +440,23 @@ function renderFeed(){
   const c=citizens.find(x=>x.name===f[0]);
   return `<div class="feed-item"><div class="feed-top"><div class="avatar">${c?`<img src="${c.image}" alt="${escapeHtml(c.name)}">`:"🏙️"}</div><div><div class="feed-name">${escapeHtml(f[0])} <span class="tag">${escapeHtml(f[3])}</span></div></div><span class="feed-time">${escapeHtml(f[1])}</span></div><div class="feed-text">${escapeHtml(f[2])}</div></div>`;
  }).join(""):'<div class="tiny">새로운 시민 일상을 불러오는 중입니다.</div>';
+}
+
+function renderRelationshipNetwork(){
+ const people=visibleCitizens();
+ const host=$("relationshipMap"), linksHost=$("relationshipLinks");
+ if(!host||!linksHost)return;
+ const n=people.length;
+ if(!n){host.innerHTML='<p class="tiny">표시할 시민이 없습니다.</p>';linksHost.innerHTML="";return;}
+ const width=760,height=340,cx=width/2,cy=height/2,rx=Math.min(285,110+n*12),ry=112;
+ const positions=new Map(people.map((c,i)=>[c.name,{x:cx+rx*Math.cos(-Math.PI/2+2*Math.PI*i/n),y:cy+ry*Math.sin(-Math.PI/2+2*Math.PI*i/n)}]));
+ const edges=[];
+ people.forEach(c=>{const friend=people.find(p=>p.name===c.friend);if(friend&&c.name!==friend.name){const key=[c.name,friend.name].sort().join("|");if(!edges.some(e=>e.key===key))edges.push({key,a:c.name,b:friend.name});}});
+ const lines=edges.map(e=>{const a=positions.get(e.a),b=positions.get(e.b);return '<line class="relationship-edge" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"/>';}).join("");
+ const nodes=people.map(c=>{const p=positions.get(c.name);return '<g><circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23"/><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';}).join("");
+ host.innerHTML='<svg class="relationship-map" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="시민 친구 관계 연결도">'+lines+nodes+'</svg>';
+ $("relationshipCount").textContent=people.length+"명 · "+edges.length+"개 연결";
+ linksHost.innerHTML=people.map(c=>{const friend=people.find(p=>p.name===c.friend);return '<div class="relationship-link"><b>'+escapeHtml(c.name)+'</b><small>'+(friend?'친구 · '+escapeHtml(friend.name):'등록된 친구 없음')+'</small></div>';}).join("");
 }
 
 function renderEvents(id){
@@ -898,7 +935,7 @@ updateClock();
 updateParticipantStatus();
 setInterval(updateClock,1000);
 
-applyPublicConfig().then(()=>{ $("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=visibleCitizens().map(citizenCard).join("");$("chatPeople").innerHTML=visibleCitizens().map(c=>
+applyPublicConfig().then(()=>{ renderRelationshipNetwork(); $("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");$("allCitizens").innerHTML=visibleCitizens().map(citizenCard).join("");$("chatPeople").innerHTML=visibleCitizens().map(c=>
 `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
 ).join("");
 $("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
