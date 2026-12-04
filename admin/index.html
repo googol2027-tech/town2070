@@ -203,7 +203,7 @@ function relationshipLabel(r){
  return "가족 · "+(labels[r.role]||"기타 가족");
 }
 function renderRelationshipManager(){
- if(!Array.isArray(config.relationships))config.relationships=[];
+ if(!Array.isArray(config.relationships))config.relationships=(config.citizens||[]).filter(c=>c.friend&&(config.citizens||[]).some(p=>p.name===c.friend&&p.name!==c.name)).map(c=>({from:c.name,to:c.friend,type:"friend",role:""}));
  const options=config.citizens.map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
  $("relationshipFrom").innerHTML=options;$("relationshipTo").innerHTML=options;
  $("relationshipType").onchange=()=>$("familyRoleWrap").classList.toggle("hidden",$("relationshipType").value!=="family");
