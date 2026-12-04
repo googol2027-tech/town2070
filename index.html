@@ -188,7 +188,7 @@ main{min-width:0}
    <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
    <div class="chat-messages" id="chatMessages"></div>
    <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
-   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 한 번에 최대 3명까지 대화할 수 있습니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
+   <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
  </div>
@@ -466,7 +466,7 @@ function updateParticipantStatus(){
   return c?`<span style="display:inline-flex;align-items:center;gap:5px"><img src="${c.image}" alt="" style="width:22px;height:22px;border-radius:7px;object-fit:cover">${escapeHtml(c.name)}</span>`:escapeHtml(name);
  });
 
- $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}/3명)</span>`;
+ $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}명)</span>`;
 }
 
 function addChatBubble(name,message,isMe=false){
@@ -547,7 +547,7 @@ async function beginChatOpening(preferredName=""){
     typeof r.text==="string" &&
     r.text.trim()
    )
-   .slice(0,3);
+   .slice(0,12);
 
   if(!replies.length){
    throw new Error("유효한 첫 대화가 없습니다.");
@@ -558,12 +558,12 @@ async function beginChatOpening(preferredName=""){
   activeCitizens=Array.isArray(data.participants)
    ? [...new Set(data.participants.filter(name=>
       allowedNames.has(name)&&replyNames.has(name)
-     ))].slice(0,3)
+     ))].slice(0,12)
    : replies.map(r=>r.name);
 
   if(preferredName&&!activeCitizens.includes(preferredName)){
    activeCitizens.unshift(preferredName);
-   activeCitizens=activeCitizens.slice(0,3);
+   activeCitizens=activeCitizens.slice(0,12);
   }
 
   if(!activeCitizens.length){
@@ -665,7 +665,7 @@ $("chatForm").addEventListener("submit",async e=>{
    allowedNames.has(r.name) &&
    typeof r.text==="string" &&
    r.text.trim()
-  ).slice(0,3);
+  ).slice(0,12);
 
   if(replies.length===0){
    throw new Error("유효한 시민 답변이 없습니다.");
@@ -681,7 +681,7 @@ $("chatForm").addEventListener("submit",async e=>{
 
   if(Array.isArray(data.participants)){
    const valid=data.participants.filter(n=>allowedNames.has(n));
-   activeCitizens=[...new Set(valid)].slice(0,3);
+   activeCitizens=[...new Set(valid)].slice(0,12);
   }
 
   if(activeCitizens.length===0){
