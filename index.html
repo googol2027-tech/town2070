@@ -76,6 +76,7 @@ main{min-width:0}
 .profile-name-row h3{margin:0;font-size:19px}
 .like-message{font-size:10px;color:var(--muted);margin-top:5px;min-height:14px}
 .event{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.city-news-card{padding:13px 0;border-bottom:1px solid var(--line)}.city-news-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.city-news-actions button{border:1px solid var(--line);background:#f7f9fa;color:#52616b;border-radius:8px;padding:7px 9px;font-size:10px;cursor:pointer}.city-news-actions button:disabled{opacity:.5}.city-news-meta{font-size:10px;color:var(--muted);margin-top:5px}.city-news-reaction{font-size:10px;color:var(--blue);margin-top:6px}
 .event:last-child{border:0}
 .event-icon{width:30px;height:30px;border-radius:9px;background:#f0f4f6;display:grid;place-items:center}
 .event b{font-size:11px}
@@ -425,6 +426,37 @@ function renderEvents(id){
  $(id).innerHTML=events.length?events.map(e=>
   `<div class="event"><div class="event-icon">${escapeHtml(e[0])}</div><div><b>${escapeHtml(e[1])}</b><p>${escapeHtml(e[2])} <span style="color:#a0abb1">· ${escapeHtml(e[3])}</span></p></div></div>`
  ).join(""):'<div class="tiny">현재 등록된 새로운 도시 공지가 없습니다.</div>';
+}
+
+
+let cityNews=[];
+let cityNewsReactions=[];
+async function loadCityNews(){
+ try{
+  const response=await fetch("/api/admin?action=public-events",{cache:"no-store"});
+  if(!response.ok)throw new Error("도시 소식을 불러오지 못했습니다.");
+  const data=await response.json();cityNews=data.events||[];cityNewsReactions=data.reactions||[];
+  renderCityNews();
+ }catch(error){console.warn("도시 소식 불러오기 실패",error);}
+}
+function renderCityNews(){
+ const render=(target,items)=>{$(target).innerHTML=items.length?items.map(ev=>{
+  const reactions=cityNewsReactions.filter(r=>r.event_id===ev.id);
+  const counts=reactions.reduce((a,r)=>(a[r.reaction]=(a[r.reaction]||0)+1,a),{});
+  const own=reactions.find(r=>r.citizen_name===selected);
+  return '<div class="city-news-card"><div><b>'+escapeHtml(ev.icon||"📢")+' '+escapeHtml(ev.title)+'</b><span class="tag">'+escapeHtml(ev.category||"소식")+'</span></div><div class="city-news-meta">'+new Date(ev.created_at).toLocaleString("ko-KR")+'</div><p style="font-size:11px;line-height:1.65;color:var(--muted);white-space:pre-wrap">'+escapeHtml(ev.content)+'</p><div class="city-news-actions">'+['기대돼요','걱정돼요','좋아요','관심 있어요'].map(v=>'<button type="button" data-news-reaction="'+ev.id+'" data-reaction="'+v+'">'+v+' '+(counts[v]||0)+'</button>').join("")+'</div><div class="city-news-meta">반응 시민 '+reactions.length+'명'+(own?' · '+escapeHtml(selected)+'의 반응: '+escapeHtml(own.reaction):'')+'</div></div>';
+ }).join(""):'<div class="tiny">현재 등록된 도시 소식이 없습니다.</div>';};
+ render("eventPreview",cityNews.slice(0,4));render("allEvents",cityNews);
+ document.querySelectorAll("[data-news-reaction]").forEach(button=>button.addEventListener("click",async()=>{
+  const citizenName=selected||citizens[0]?.name;if(!citizenName){alert("반응을 남길 시민이 없습니다.");return;}
+  const comment=prompt(citizenName+" 시민의 의견을 남겨 주세요. (선택 사항)","")||"";
+  button.disabled=true;
+  try{
+   const response=await fetch("/api/admin?action=event-reaction",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:button.dataset.newsReaction,citizenName,reaction:button.dataset.reaction,comment})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"반응 저장 실패");
+   await loadCityNews();
+  }catch(error){alert(error.message);}finally{button.disabled=false;}
+ }));
 }
 
 function visibleCitizens(){return citizens.filter(c=>c.visible!==false);}
@@ -801,8 +833,7 @@ async function loadLiveFeed(){
    events=[];
   }
 
-  renderEvents("eventPreview");
-  renderEvents("allEvents");
+  renderCityNews();
 
  }catch(error){
   console.warn("실시간 피드 확인 실패:",error);
@@ -851,8 +882,7 @@ async function loadLiveFeed(){
 })();
 
 renderFeed();
-renderEvents("eventPreview");
-renderEvents("allEvents");
+renderCityNews();
 selectCitizen("민수");
 updateClock();
 
@@ -867,7 +897,9 @@ $("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[
 selectCitizen(citizens[0].name);loadLikes();});
 loadLikes();
 loadLiveFeed();
+loadCityNews();
 setInterval(loadLiveFeed,120000);
+setInterval(loadCityNews,120000);
 </script>
  <script src="./gomoku.js"></script>
 </body>
