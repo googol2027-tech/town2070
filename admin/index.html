@@ -14,6 +14,12 @@ textarea{min-height:110px;resize:vertical}button{border:0;border-radius:9px;padd
 button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
 .hidden{display:none!important}.citizen{border:1px solid #e1e8eb;padding:14px;border-radius:12px;margin:12px 0}.preview{max-width:130px;max-height:100px;object-fit:cover;border-radius:9px;display:block;margin-top:8px}.preview[role="button"]{cursor:zoom-in;outline-offset:3px}.preview[role="button"]:focus-visible{outline:2px solid #176b8a}.citizen-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 #status{margin-top:10px;color:#176b4a;white-space:pre-wrap}.danger{color:#a33}
+.banner-card{padding:15px 18px;margin:10px 0}.banner-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,.75fr);gap:18px;align-items:start}
+.banner-card label{margin:8px 0 5px}.banner-card textarea{min-height:68px;height:68px;max-height:120px}.banner-image-fields input{padding:9px}
+.banner-card .preview{width:100%;max-width:220px;height:82px;max-height:82px;object-fit:cover;margin-top:9px}
+#menuFields.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#menuFields .menu-item{margin:0;padding:11px 13px}
+#menuFields .menu-item label{margin:5px 0}#menuFields .menu-item label:last-child{display:flex;align-items:center;gap:8px;font-weight:500}
+@media(max-width:650px){.banner-grid{grid-template-columns:1fr}#menuFields.menu-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
@@ -26,12 +32,11 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 </section>
 <section id="editor" class="hidden">
 <div class="row"><div><h2>도시 설정</h2><div class="muted">수정 후 저장하면 설정 데이터베이스에 반영됩니다.</div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
-<div class="card">
-<h2>메인 배너</h2>
-<label>제목</label><input id="bannerTitle">
-<label>설명</label><textarea id="bannerDescription"></textarea>
-<label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>배너 이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기">
-</div>
+<div class="card banner-card">
+<h2>메인 배너 설정</h2><div class="banner-grid">
+ <div class="banner-copy-fields"><label>제목</label><input id="bannerTitle"><label>설명</label><textarea id="bannerDescription"></textarea></div>
+ <div class="banner-image-fields"><label>배너 이미지 URL</label><input id="bannerImage" placeholder="./town2070-banner.png 또는 https://..."><label>이미지 파일 업로드</label><input id="bannerUpload" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="bannerPreview" class="preview" alt="배너 미리보기"></div>
+</div></div>
 <div class="row" id="adminSections">
 <button type="button" class="secondary" id="openStats">도시 운영 통계</button>
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
@@ -67,7 +72,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div class="card"><h2>등록된 소식과 시민 반응</h2><div id="managedEvents"></div></div>
 </section>
 <section id="displaySettingsPanel" class="hidden">
-<div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
+<div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields" class="menu-grid"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
 </section>
 <section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>시민 관계망</h2><p class="muted">등록된 관계를 노드와 연결선으로 표시합니다.</p><div id="adminRelationshipGraph"></div><div id="adminRelationshipCount" class="muted"></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
 <div class="card"><div class="row"><h2>시민 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div class="muted">시민 정보 등록·수정·삭제 (최대 50명)</div><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div id="citizenFields"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="secondary" data-back>처음으로</button></div></div>
@@ -127,7 +132,7 @@ function render(){
  ensureIds();
  $("bannerTitle").value=config.banner.title||"";$("bannerDescription").value=config.banner.description||"";$("bannerImage").value=config.banner.image||"";$("bannerPreview").src=config.banner.image||"";$("bannerPreview").role="button";$("bannerPreview").tabIndex=0;$("bannerPreview").title="클릭하면 원본 이미지를 엽니다";$("bannerPreview").onclick=()=>openPreview($("bannerImage").value);$("bannerPreview").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPreview($("bannerImage").value);}};
  $("menuFields").innerHTML="";
- config.menu.forEach((m,i)=>{const box=document.createElement("div");box.className="citizen";box.innerHTML=`<label>메뉴 이름</label><input data-menu-label="${i}"><label><input type="checkbox" data-menu-visible="${i}" style="width:auto"> 메인 메뉴에 표시</label>`;box.querySelector("input[data-menu-label]").value=m.label;box.querySelector("input[type=checkbox]").checked=m.visible!==false;$("menuFields").append(box)});
+ config.menu.forEach((m,i)=>{const box=document.createElement("div");box.className="citizen menu-item";box.innerHTML=`<label>메뉴 이름</label><input data-menu-label="${i}"><label><input type="checkbox" data-menu-visible="${i}" style="width:auto"> 메인 메뉴에 표시</label>`;box.querySelector("input[data-menu-label]").value=m.label;box.querySelector("input[type=checkbox]").checked=m.visible!==false;$("menuFields").append(box)});
  $("citizenVisibilityFields").innerHTML="";
  config.citizens.forEach((c,i)=>{const row=document.createElement("label");row.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #edf1f3;font-weight:500";row.innerHTML=`<input type="checkbox" data-citizen-visible="${i}" style="width:auto" ${c.visible===false?"":"checked"}><span>${escapeHtml(c.name||"이름 없는 시민")}</span><span class="muted" style="margin-left:auto">홈페이지 표시</span>`;$("citizenVisibilityFields").append(row);});
  $("citizenFields").innerHTML="";
