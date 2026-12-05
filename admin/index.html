@@ -62,7 +62,14 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div class="card"><h2>디지털 도서관 자료</h2><input type="hidden" id="libraryEditId"><label>자료 제목</label><input id="libraryTitle" maxlength="160">
 <div class="row"><div><label>분류</label><select id="libraryCategory"><option>도시 문서</option><option>시민 기록</option><option>뉴스와 간행물</option><option>문화와 지식</option><option>기술 자료</option><option>기타</option></select></div><div><label>설명</label><input id="libraryDescription" maxlength="500"></div></div>
 <label>본문</label><textarea id="libraryContent" maxlength="10000"></textarea><label><input type="checkbox" id="libraryPublished" checked style="width:auto"> 홈페이지에 공개</label>
-<div class="row"><button type="button" id="saveLibrary">자료 등록</button><button type="button" class="secondary" id="resetLibrary">새 자료 작성</button></div><div id="managedLibrary"></div></div></section>
+<div class="row"><button type="button" id="saveLibrary">자료 등록</button><button type="button" class="secondary" id="resetLibrary">새 자료 작성</button></div><div id="managedLibrary"></div></div>
+<div class="card"><h2>시민 간행물 관리</h2><p class="muted">매일 오전 9시(한국 시간) 자동 발행을 목표로 하는 시민 글입니다. 등록된 시민만 필자로 지정할 수 있습니다.</p>
+<input type="hidden" id="publicationEditId">
+<div class="row"><div><label>발행일</label><input id="publicationDate" type="date"></div><div><label>글 종류</label><select id="publicationGenre"><option>에세이</option><option>시</option><option>SF 단편</option><option>독립 기사</option></select></div></div>
+<div class="row"><div><label>필자</label><select id="publicationAuthor"></select></div><div><label>글 제목</label><input id="publicationTitle" maxlength="160"></div></div>
+<label>본문</label><textarea id="publicationContent" maxlength="6000"></textarea>
+<label><input type="checkbox" id="publicationPublished" checked style="width:auto"> 홈페이지에 공개</label>
+<div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div></section>
 <section id="eventsPanel" class="hidden">
 <div class="card">
  <div class="row"><h2>도시 사건·뉴스 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -105,7 +112,7 @@ const defaults={
   {page:"events",label:"도시 기록",visible:true},
   {page:"archive",label:"시민의 아카이브",visible:true}
  ],
- archive:{timeline:[],library:[]},
+ archive:{timeline:[],library:[],publications:[]},
  citizens:[
   {name:"민수",job:"카페 운영자",age:29,image:"./minsoo.png",mood:"활기참",personality:"사교적이고 유머가 많음. 동네 소식에 밝고 사람들과 어울리는 것을 좋아함.",bio:"중앙광장 근처에서 작은 카페 '오후의 온도'를 운영한다. 단골들의 이야기를 듣는 것이 하루의 낙이다.",likes:"커피, 재즈, 사람 구경",status:"카페",friend:"서연"},
   {name:"서연",job:"일러스트레이터",age:24,image:"./seoyeon.png",mood:"차분함",personality:"내향적이지만 친해지면 다정하고 수다스러움. 관찰력이 뛰어남.",bio:"도시의 풍경과 사람들을 그림으로 기록한다. 최근 새로운 전시를 준비하고 있다.",likes:"그림, 산책, 독립영화",status:"공원",friend:"하린"},
@@ -129,6 +136,7 @@ function render(){
  if(!config.archive||typeof config.archive!=="object")config.archive={timeline:[],library:[]};
  if(!Array.isArray(config.archive.timeline))config.archive.timeline=[];
  if(!Array.isArray(config.archive.library))config.archive.library=[];
+ if(!Array.isArray(config.archive.publications))config.archive.publications=[];
  if(!Array.isArray(config.relationships))config.relationships=[];
  if(!Array.isArray(config.citizens) || !config.citizens.length) config.citizens=structuredClone(defaults.citizens);
  config.menu=config.menu.filter(Boolean);
@@ -226,7 +234,8 @@ $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citize
 $("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
 
 function renderArchiveManager(){
- const timeline=config.archive.timeline||[],library=config.archive.library||[];
+ const timeline=config.archive.timeline||[],library=config.archive.library||[],publications=config.archive.publications||[];
+ $("publicationAuthor").innerHTML=(config.citizens||[]).map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
  $("managedTimeline").innerHTML=timeline.map(x=>'<div class="citizen"><b>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</b><div class="muted">'+(x.published?'공개':'비공개')+' · '+escapeHtml((x.citizens||[]).join(', '))+'</div><p>'+escapeHtml(x.content)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-timeline="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-timeline="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 타임라인 기록이 없습니다.</p>';
  $("managedLibrary").innerHTML=library.map(x=>'<div class="citizen"><b>'+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.category)+' · '+(x.published?'공개':'비공개')+'</div><p>'+escapeHtml(x.description)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-library="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-library="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 자료가 없습니다.</p>';
  $("managedTimeline").querySelectorAll("[data-edit-timeline]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.editTimeline);if(!x)return;$("timelineEditId").value=x.id;$("timelineYear").value=x.year;$("timelineDate").value=x.date||"";$("timelineTitle").value=x.title;$("timelineContent").value=x.content;$("timelineCitizens").value=(x.citizens||[]).join(", ");$("timelinePublished").checked=x.published!==false;$("saveTimeline").textContent="수정 내용 저장";});
