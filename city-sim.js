@@ -3,12 +3,12 @@
 const KEY="town2070_city_sim_v1";
 const $=id=>document.getElementById(id);
 const zones=[
- {name:"중앙광장",icon:"🏙️",desc:"상점과 시민 활동이 모이는 도시 중심부"},
- {name:"주거지구",icon:"🏘️",desc:"시민들의 집과 생활 편의시설"},
- {name:"연구·의료지구",icon:"🔬",desc:"연구센터와 메디컬센터가 있는 구역"},
- {name:"문화·대학지구",icon:"🎨",desc:"대학, 전시장, 공연장이 모인 구역"},
- {name:"녹지·생태지구",icon:"🌳",desc:"공원과 옥상 정원, 생태 시설"},
- {name:"모빌리티지구",icon:"🚈",desc:"셔틀과 로봇 정비 시설이 있는 구역"}
+ {name:"중앙광장",icon:"city",desc:"상점과 시민 활동이 모이는 도시 중심부"},
+ {name:"주거지구",icon:"city",desc:"시민들의 집과 생활 편의시설"},
+ {name:"연구·의료지구",icon:"ai",desc:"연구센터와 메디컬센터가 있는 구역"},
+ {name:"문화·대학지구",icon:"culture",desc:"대학, 전시장, 공연장이 모인 구역"},
+ {name:"녹지·생태지구",icon:"garden",desc:"공원과 옥상 정원, 생태 시설"},
+ {name:"모빌리티지구",icon:"transit",desc:"셔틀과 로봇 정비 시설이 있는 구역"}
 ];
 const defaults=[
  {id:"green",name:"친환경 도시 전환",desc:"녹지·재생에너지 예산을 확대합니다.",on:true,impact:"환경 +"},
@@ -30,8 +30,8 @@ function tick(){const list=people();if(!list.length)return;const c=pick(list);st
  if(Math.random()<.12&&list.length>1){const a=pick(list),b=pick(list.filter(x=>x.name!==a.name)),key=[a.name,b.name].sort().join("|");if(!state.relations.some(r=>r.key===key))state.relations.push({key,a:a.name,b:b.name,at:Date.now()})}save();render()}
 function render(){const list=people();if(!list.length)return;
  $("citySimStats").innerHTML=[["시민 만족도",state.satisfaction+"%"],["도시 경제",state.economy+"점"],["환경 지수",state.environment+"점"],["교통 원활도",state.traffic+"점"]].map(x=>'<div class="panel stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join("");
- $("citySimMap").innerHTML='<div class="town-map">'+zones.map((z,i)=>'<div class="town-zone zone-'+i+'"><b>'+z.icon+' '+z.name+'</b><small>'+z.desc+'</small><em>'+list.filter(c=>state.activities[c.name]?.zone===z.name).length+'명 활동 중</em></div>').join("")+'</div><p class="notice">※ 실제 지리 좌표가 아닌 타운 구역 구성 개념도입니다.</p>';
- $("citySimActivities").innerHTML=list.map(c=>{const a=state.activities[c.name]||{};return '<div class="sim-person"><b>'+escapeHtml(c.name)+'</b><span>'+escapeHtml(c.job||"시민")+'</span><p>'+escapeHtml(a.text||activity(c))+'</p><small>📍 '+escapeHtml(a.zone||"주거지구")+'</small></div>'}).join("");
+ $("citySimMap").innerHTML='<div class="town-map">'+zones.map((z,i)=>'<div class="town-zone zone-'+i+'"><b>'+(window.town2070Icon?window.town2070Icon(z.icon):'')+' '+z.name+'</b><small>'+z.desc+'</small><em>'+list.filter(c=>state.activities[c.name]?.zone===z.name).length+'명 활동 중</em></div>').join("")+'</div><p class="notice">※ 실제 지리 좌표가 아닌 타운 구역 구성 개념도입니다.</p>';
+ $("citySimActivities").innerHTML=list.map(c=>{const a=state.activities[c.name]||{};return '<div class="sim-person"><b>'+escapeHtml(c.name)+'</b><span>'+escapeHtml(c.job||"시민")+'</span><p>'+escapeHtml(a.text||activity(c))+'</p><small>'+(window.town2070Icon?window.town2070Icon("location"):"")+' '+escapeHtml(a.zone||"주거지구")+'</small></div>'}).join("");
  $("citySimPolicies").innerHTML=state.policies.map(p=>'<label class="sim-policy"><span><b>'+p.name+'</b><small>'+p.desc+'</small></span><input type="checkbox" data-policy="'+p.id+'" '+(p.on?"checked":"")+'><i>'+p.impact+'</i></label>').join("");
  $("citySimLog").innerHTML=state.log.slice(0,12).map(x=>'<div class="sim-log"><time>'+new Date(x.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})+'</time><span>'+escapeHtml(x.text)+'</span></div>').join("")||'<p class="tiny">아직 기록이 없습니다.</p>';
  $("citySimRelations").innerHTML=state.relations.slice(-8).reverse().map(r=>'<div class="sim-log"><time>관계 변화</time><span>'+escapeHtml(r.a)+' ↔ '+escapeHtml(r.b)+' : 새로운 교류가 발생했습니다.</span></div>').join("")||'<p class="tiny">새로운 교류 기록이 아직 없습니다.</p>';
