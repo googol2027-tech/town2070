@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     const allowedNames = new Set(citizens.map(c => String(c.name || '').trim()));
     const genres = new Set(['에세이', '시', 'SF 단편', '독립 기사']);
     const entries = generated.slice(0,4).filter(item => item && genres.has(item.genre) && allowedNames.has(String(item.author || '').trim()) && String(item.title || '').trim() && String(item.content || '').trim()).map((item,index) => ({
-      id: 'publication-' + date + '-' + (index + 1), date, genre: String(item.genre).slice(0,30), author: String(item.author).trim().slice(0,40), title: String(item.title).trim().slice(0,160), content: String(item.content).trim().slice(0,6000), published: true, aiGenerated: true
+      id: 'publication-' + date + '-' + (index + 1), date, issueNo: (publications.length + index + 1) + '호', coverUrl: '', genre: String(item.genre).slice(0,30), author: String(item.author).trim().slice(0,40), title: String(item.title).trim().slice(0,160), content: String(item.content).trim().slice(0,6000), published: true, aiGenerated: true
     }));
     if (entries.length !== 4) throw new Error('Generated publications did not pass validation.');
     const nextConfig = { ...config, archive: { ...archive, publications: [...publications, ...entries].slice(-1000) } };
