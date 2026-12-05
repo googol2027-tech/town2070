@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#ffffff"/>
-<g fill="none" stroke="#111111" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-<path d="M82 328a174 174 0 0 1 348 0"/>
-<path d="M72 390c92-48 276-48 368 0"/>
-<path d="M139 358V250l46-24v132M206 358V174l50-34 50 34v184M325 358V246l48 24v88"/>
-<path d="M231 358V202h50v156M154 273h16m-16 28h16m-16 28h16m194-56h16m-16 28h16"/>
-<path d="M256 140V88"/>
-</g></svg>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8f7f6"/><stop offset="1" stop-color="#f7f3e9"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#sky)"/>
+<circle cx="390" cy="118" r="48" fill="#f2b45c"/>
+<path d="M58 374h396" fill="none" stroke="#24404a" stroke-width="18" stroke-linecap="round"/>
+<path d="M94 374V238l60-34v170" fill="#48a6a0" stroke="#24404a" stroke-width="14" stroke-linejoin="round"/>
+<path d="M178 374V154l78-48 78 48v220" fill="#f0c16d" stroke="#24404a" stroke-width="14" stroke-linejoin="round"/>
+<path d="M356 374V226l58-30v178" fill="#7e8fd0" stroke="#24404a" stroke-width="14" stroke-linejoin="round"/>
+<path d="M224 374V202h64v172" fill="#fff" stroke="#24404a" stroke-width="12" stroke-linejoin="round"/>
+<path d="M118 264h20m-20 34h20m-20 34h20m253-92h19m-19 34h19m-19 34h19" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+<path d="M256 106V74" stroke="#24404a" stroke-width="12" stroke-linecap="round"/>
+<path d="M80 410c104-25 248-25 352 0" fill="none" stroke="#48a6a0" stroke-width="12" stroke-linecap="round"/>
+</svg>
