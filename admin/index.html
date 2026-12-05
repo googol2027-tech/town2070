@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<meta name="theme-color" content="#17232d">
+<link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
+<link rel="apple-touch-icon" href="/town2070-icon.svg">
+<link rel="manifest" href="/manifest.json">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>타운 2070 관리자</title>
@@ -35,7 +39,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div style="margin-top:16px"><button id="loginBtn">로그인</button></div>
 </section>
 <section id="editor" class="hidden">
-<div class="row"><div><h2>도시 설정</h2><div class="muted">수정 후 저장하면 설정 데이터베이스에 반영됩니다.</div></div><div class="row" style="justify-content:flex-end;flex:0 0 auto"><a class="admin-home-link" href="/">홈페이지로 이동 ↗</a><button class="secondary" id="logoutBtn">로그아웃</button></div></div>
+<div class="row"><div><h2>도시 설정</h2><div class="muted">수정 후 저장하면 설정 데이터베이스에 반영됩니다.</div></div><div class="row" style="justify-content:flex-end;flex:0 0 auto"><a class="admin-home-link" href="/">홈페이지로 이동 ↗</a><a class="admin-home-link" href="/admin">관리자 앱</a><button class="secondary" id="logoutBtn">로그아웃</button></div></div>
 <div class="card banner-card">
 <h2>메인 배너 설정</h2><div class="banner-grid">
  <div class="banner-copy-fields"><label>제목</label><input id="bannerTitle"><label>설명</label><textarea id="bannerDescription"></textarea></div>
