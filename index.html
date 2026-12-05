@@ -981,8 +981,13 @@ $("chatForm").addEventListener("submit",async e=>{
   waiting.textContent="AI 연결에 문제가 생겼습니다: "+err.message;
  }finally{
   chatBusy=false;
-  input.disabled=false;
-  $("sendButton").disabled=false;
+  const lockUntil=getModerationState().blockedUntil;
+  if(lockUntil>Date.now()){
+   showModerationLockOnly(lockUntil);
+  }else{
+   input.disabled=false;
+   $("sendButton").disabled=false;
+  }
   input.focus();
   $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
  }
