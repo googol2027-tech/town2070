@@ -88,7 +88,7 @@
   const nav = document.createElement("button");
   nav.className = "nav";
   nav.dataset.page = "gomoku";
-  nav.innerHTML = "<span>⚫</span> 시민과 오목";
+  nav.innerHTML = '<span>'+(window.town2070Icon?window.town2070Icon("board"):"")+'</span> 시민과 오목';
 
   const side = document.querySelector(".side");
   const note = side && side.querySelector(".side-note");
