@@ -73,7 +73,9 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <div class="row"><div><label>필자</label><select id="publicationAuthor"></select></div><div><label>호수</label><input id="publicationIssueNo" maxlength="30" placeholder="예: 1호"></div></div><label>글 제목</label><input id="publicationTitle" maxlength="160"><label>표지 이미지 URL (선택)</label><input id="publicationCover" maxlength="500" placeholder="비워 두면 호수별 컬러 표지를 자동 생성합니다.">
 <label>본문</label><textarea id="publicationContent" maxlength="6000"></textarea>
 <label><input type="checkbox" id="publicationPublished" checked style="width:auto"> 홈페이지에 공개</label>
-<div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div></section>
+<div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div>
+<div class="card"><div class="row" style="justify-content:flex-end"><button type="button" class="secondary" data-back>↑ 처음으로</button></div></div>
+</section>
 <section id="eventsPanel" class="hidden">
 <div class="card">
  <div class="row"><h2>도시 사건·뉴스 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div>
