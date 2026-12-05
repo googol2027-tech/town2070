@@ -804,7 +804,7 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
   }
 
   const safeReplies=replies.filter(r=>{
-   if(checkTownModeration(r.text).blocked){
+   if(r.moderated||checkTownModeration(r.text).blocked){
     const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");
     hidden.classList.add("moderated-blind");
     $("moderationNotice").textContent="시민의 부적절한 표현이 감지되어 해당 메시지를 블라인드 처리했습니다.";
@@ -945,7 +945,7 @@ $("chatForm").addEventListener("submit",async e=>{
    r.text.trim()
   ).slice(0,12);
   const safeReplies=replies.filter(r=>{
-   if(checkTownModeration(r.text).blocked){const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");hidden.classList.add("moderated-blind");return false;}
+   if(r.moderated||checkTownModeration(r.text).blocked){const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");hidden.classList.add("moderated-blind");$("moderationNotice").textContent="시민의 부적절한 표현이 감지되어 해당 메시지를 블라인드 처리했습니다.";$("moderationNotice").classList.remove("hidden");return false;}
    return true;
   });
 
