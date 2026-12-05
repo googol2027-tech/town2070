@@ -142,7 +142,13 @@ function cleanConfig(value) {
       id: clean(item?.id, 80) || `library-${i}-${crypto.randomUUID()}`,
       title: clean(item?.title, 160), category: clean(item?.category, 60) || '도시 문서',
       description: clean(item?.description, 500), content: clean(item?.content, 10000), published: item?.published !== false
-    })).filter(item => item.title && (item.description || item.content))
+    })).filter(item => item.title && (item.description || item.content)),
+    publications: (Array.isArray(archive.publications) ? archive.publications : []).slice(0, 1000).map((item, i) => ({
+      id: clean(item?.id, 80) || `publication-${i}-${crypto.randomUUID()}`,
+      date: clean(item?.date, 10), genre: clean(item?.genre, 30),
+      author: clean(item?.author, 40), title: clean(item?.title, 160),
+      content: clean(item?.content, 6000), published: item?.published !== false
+    })).filter(item => item.date && names.includes(item.author) && item.title && item.content)
   };
   return {
     archive: cleanArchive,
