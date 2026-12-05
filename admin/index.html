@@ -35,6 +35,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div class="row" id="adminSections">
 <button type="button" class="secondary" id="openStats">도시 운영 통계</button>
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
+<button type="button" class="secondary" id="openArchive">시민의 아카이브 관리</button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
 <button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button>
 </div>
@@ -43,6 +44,16 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div id="statsSummary" class="row"></div><h3>최근 7일 활동 추이</h3><div id="statsTrend"></div><h3>시민별 활동</h3><div id="statsCitizens"></div><p class="muted">대화량은 현재 채팅 기록이 서버에 저장되지 않아 집계할 수 없습니다. 향후 대화 기록 저장 기능을 추가하면 통계에 포함할 수 있습니다.</p>
 <button type="button" class="secondary" id="refreshStats">통계 새로고침</button></div>
 </section>
+<section id="archivePanel" class="hidden">
+<div class="card"><div class="row"><h2>시민의 아카이브 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">등록·수정·삭제 후 아래 변경사항 저장을 눌러 홈페이지에 반영하세요.</p></div>
+<div class="card"><h2>타임라인 기록</h2><input type="hidden" id="timelineEditId">
+<div class="row"><div><label>연도</label><select id="timelineYear"><option value="2060">2060년</option><option value="2061">2061년</option><option value="2062">2062년</option><option value="2063">2063년</option><option value="2064">2064년</option><option value="2065">2065년</option><option value="2066">2066년</option><option value="2067">2067년</option><option value="2068">2068년</option><option value="2069">2069년</option><option value="2070">2070년</option></select></div><div><label>날짜 (선택)</label><input id="timelineDate" placeholder="예: 3월 15일"></div></div>
+<label>사건 제목</label><input id="timelineTitle" maxlength="160"><label>내용</label><textarea id="timelineContent" maxlength="5000"></textarea><label>관련 시민 (쉼표로 구분)</label><input id="timelineCitizens" placeholder="예: 민수, 서연"><label><input type="checkbox" id="timelinePublished" checked style="width:auto"> 홈페이지에 공개</label>
+<div class="row"><button type="button" id="saveTimeline">기록 등록</button><button type="button" class="secondary" id="resetTimeline">새 기록 작성</button></div><div id="managedTimeline"></div></div>
+<div class="card"><h2>디지털 도서관 자료</h2><input type="hidden" id="libraryEditId"><label>자료 제목</label><input id="libraryTitle" maxlength="160">
+<div class="row"><div><label>분류</label><select id="libraryCategory"><option>도시 문서</option><option>시민 기록</option><option>뉴스와 간행물</option><option>문화와 지식</option><option>기술 자료</option><option>기타</option></select></div><div><label>설명</label><input id="libraryDescription" maxlength="500"></div></div>
+<label>본문</label><textarea id="libraryContent" maxlength="10000"></textarea><label><input type="checkbox" id="libraryPublished" checked style="width:auto"> 홈페이지에 공개</label>
+<div class="row"><button type="button" id="saveLibrary">자료 등록</button><button type="button" class="secondary" id="resetLibrary">새 자료 작성</button></div><div id="managedLibrary"></div></div></section>
 <section id="eventsPanel" class="hidden">
 <div class="card">
  <div class="row"><h2>도시 사건·뉴스 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -82,8 +93,10 @@ const defaults={
   {page:"overview",label:"도시 개요",visible:true},
   {page:"citizens",label:"시민 데이터",visible:true},
   {page:"chat",label:"시민과 대화",visible:true},
-  {page:"events",label:"도시 기록",visible:true}
+  {page:"events",label:"도시 기록",visible:true},
+  {page:"archive",label:"시민의 아카이브",visible:true}
  ],
+ archive:{timeline:[],library:[]},
  citizens:[
   {name:"민수",job:"카페 운영자",age:29,image:"./minsoo.png",mood:"활기참",personality:"사교적이고 유머가 많음. 동네 소식에 밝고 사람들과 어울리는 것을 좋아함.",bio:"중앙광장 근처에서 작은 카페 '오후의 온도'를 운영한다. 단골들의 이야기를 듣는 것이 하루의 낙이다.",likes:"커피, 재즈, 사람 구경",status:"카페",friend:"서연"},
   {name:"서연",job:"일러스트레이터",age:24,image:"./seoyeon.png",mood:"차분함",personality:"내향적이지만 친해지면 다정하고 수다스러움. 관찰력이 뛰어남.",bio:"도시의 풍경과 사람들을 그림으로 기록한다. 최근 새로운 전시를 준비하고 있다.",likes:"그림, 산책, 독립영화",status:"공원",friend:"하린"},
@@ -104,6 +117,9 @@ function render(){
  if(!config || typeof config!=="object") config=structuredClone(defaults);
  if(!config.banner || typeof config.banner!=="object") config.banner=structuredClone(defaults.banner);
  if(!Array.isArray(config.menu)) config.menu=structuredClone(defaults.menu);
+ if(!config.archive||typeof config.archive!=="object")config.archive={timeline:[],library:[]};
+ if(!Array.isArray(config.archive.timeline))config.archive.timeline=[];
+ if(!Array.isArray(config.archive.library))config.archive.library=[];
  if(!Array.isArray(config.relationships))config.relationships=[];
  if(!Array.isArray(config.citizens) || !config.citizens.length) config.citizens=structuredClone(defaults.citizens);
  config.menu=config.menu.filter(Boolean);
@@ -132,6 +148,7 @@ function openPreview(url){if(!url)return;const w=window.open(url,"_blank","noope
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function collect(){
  config.banner={title:$("bannerTitle").value,description:$("bannerDescription").value,image:$("bannerImage").value};
+ config.archive=config.archive||{timeline:[],library:[]};
  config.menu.forEach((m,i)=>{m.label=document.querySelector(`[data-menu-label="${i}"]`).value;m.visible=document.querySelector(`[data-menu-visible="${i}"]`).checked});
  $("citizenFields").querySelectorAll("[data-k]").forEach(el=>{const c=config.citizens[Number(el.dataset.c)];c[el.dataset.k]=el.dataset.k==="age"?(el.value===""?null:Number(el.value)):el.value});
  $("citizenVisibilityFields").querySelectorAll("[data-citizen-visible]").forEach(el=>{config.citizens[Number(el.dataset.citizenVisible)].visible=el.checked;});
@@ -140,9 +157,9 @@ function collect(){
 async function uploadFile(input,onDone){const file=input.files&&input.files[0];if(!file)return;if(file.size>10*1024*1024){status("이미지는 10MB 이하로 선택해 주세요.",true);input.value="";return;}if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type})});const uploaded=await fetch(d.signedUrl,{method:"PUT",headers:{"Content-Type":file.type,"Cache-Control":"max-age=3600"},body:file});if(!uploaded.ok)throw new Error("이미지 저장소 업로드에 실패했습니다. Supabase 저장소 설정을 확인해 주세요.");onDone(d.url);status("이미지를 업로드했습니다.");}catch(e){status(e.message,true);}}
 async function load(){const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();render()}
 function showAdminSection(section){
- const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel");
- home.hidden=!!section; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; stats.hidden=section!=="stats"; events.hidden=section!=="events";
- home.classList.toggle("hidden",!!section); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships");
+ const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel"), archive=$("archivePanel");
+ home.hidden=!!section; archive.hidden=section!=="archive"; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; stats.hidden=section!=="stats"; events.hidden=section!=="events";
+ home.classList.toggle("hidden",!!section); archive.classList.toggle("hidden",section!=="archive"); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships");
  if(section==="events"){
   events.hidden=false; events.classList.remove("hidden"); loadManagedEvents().catch(e=>status(e.message,true)); events.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="stats"){
@@ -157,6 +174,8 @@ function showAdminSection(section){
   render();
   citizens.hidden=false; citizens.classList.remove("hidden");
   citizens.scrollIntoView({behavior:"smooth",block:"start"});
+ } else if(section==="archive"){
+  renderArchiveManager();archive.hidden=false;archive.classList.remove("hidden");archive.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="relationships"){
   renderRelationshipManager();relationships.hidden=false;relationships.classList.remove("hidden");relationships.scrollIntoView({behavior:"smooth",block:"start"});
  } else {
@@ -192,10 +211,25 @@ $("saveEvent").addEventListener("click",async()=>{try{const event={id:$("eventId
 $("openDisplaySettings").addEventListener("click",()=>showAdminSection("display"));
 $("openStats").addEventListener("click",()=>showAdminSection("stats"));
 $("openEvents").addEventListener("click",()=>showAdminSection("events"));
+$("openArchive").addEventListener("click",()=>showAdminSection("archive"));
 $("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통계를 새로 불러왔습니다.")).catch(e=>status(e.message,true)));
 $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
 $("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
 
+function renderArchiveManager(){
+ const timeline=config.archive.timeline||[],library=config.archive.library||[];
+ $("managedTimeline").innerHTML=timeline.map(x=>'<div class="citizen"><b>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</b><div class="muted">'+(x.published?'공개':'비공개')+' · '+escapeHtml((x.citizens||[]).join(', '))+'</div><p>'+escapeHtml(x.content)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-timeline="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-timeline="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 타임라인 기록이 없습니다.</p>';
+ $("managedLibrary").innerHTML=library.map(x=>'<div class="citizen"><b>'+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.category)+' · '+(x.published?'공개':'비공개')+'</div><p>'+escapeHtml(x.description)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-library="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-library="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 자료가 없습니다.</p>';
+ $("managedTimeline").querySelectorAll("[data-edit-timeline]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.editTimeline);if(!x)return;$("timelineEditId").value=x.id;$("timelineYear").value=x.year;$("timelineDate").value=x.date||"";$("timelineTitle").value=x.title;$("timelineContent").value=x.content;$("timelineCitizens").value=(x.citizens||[]).join(", ");$("timelinePublished").checked=x.published!==false;$("saveTimeline").textContent="수정 내용 저장";});
+ $("managedTimeline").querySelectorAll("[data-delete-timeline]").forEach(b=>b.onclick=()=>{if(!confirm("이 타임라인 기록을 삭제할까요?"))return;config.archive.timeline=config.archive.timeline.filter(x=>x.id!==b.dataset.deleteTimeline);renderArchiveManager();status("기록을 삭제했습니다. 변경사항 저장을 눌러 반영하세요.");});
+ $("managedLibrary").querySelectorAll("[data-edit-library]").forEach(b=>b.onclick=()=>{const x=library.find(v=>v.id===b.dataset.editLibrary);if(!x)return;$("libraryEditId").value=x.id;$("libraryTitle").value=x.title;$("libraryCategory").value=x.category;$("libraryDescription").value=x.description||"";$("libraryContent").value=x.content||"";$("libraryPublished").checked=x.published!==false;$("saveLibrary").textContent="수정 내용 저장";});
+ $("managedLibrary").querySelectorAll("[data-delete-library]").forEach(b=>b.onclick=()=>{if(!confirm("이 도서관 자료를 삭제할까요?"))return;config.archive.library=config.archive.library.filter(x=>x.id!==b.dataset.deleteLibrary);renderArchiveManager();status("자료를 삭제했습니다. 변경사항 저장을 눌러 반영하세요.");});
+}
+function resetTimeline(){ $("timelineEditId").value="";$("timelineYear").value="2060";$("timelineDate").value="";$("timelineTitle").value="";$("timelineContent").value="";$("timelineCitizens").value="";$("timelinePublished").checked=true;$("saveTimeline").textContent="기록 등록"; }
+function resetLibrary(){ $("libraryEditId").value="";$("libraryTitle").value="";$("libraryCategory").value="도시 문서";$("libraryDescription").value="";$("libraryContent").value="";$("libraryPublished").checked=true;$("saveLibrary").textContent="자료 등록"; }
+$("resetTimeline").addEventListener("click",resetTimeline);$("resetLibrary").addEventListener("click",resetLibrary);
+$("saveTimeline").addEventListener("click",()=>{const title=$("timelineTitle").value.trim(),content=$("timelineContent").value.trim();if(!title||!content){status("사건 제목과 내용을 입력해 주세요.",true);return;}const item={id:$("timelineEditId").value||"timeline-"+crypto.randomUUID(),year:Number($("timelineYear").value),date:$("timelineDate").value.trim(),title,content,citizens:$("timelineCitizens").value.split(",").map(x=>x.trim()).filter(Boolean),published:$("timelinePublished").checked};const i=config.archive.timeline.findIndex(x=>x.id===item.id);if(i>=0)config.archive.timeline[i]=item;else config.archive.timeline.push(item);config.archive.timeline.sort((a,b)=>a.year-b.year);resetTimeline();renderArchiveManager();status("타임라인 기록을 입력했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");});
+$("saveLibrary").addEventListener("click",()=>{const title=$("libraryTitle").value.trim(),description=$("libraryDescription").value.trim(),content=$("libraryContent").value.trim();if(!title||(!description&&!content)){status("자료 제목과 설명 또는 본문을 입력해 주세요.",true);return;}const item={id:$("libraryEditId").value||"library-"+crypto.randomUUID(),title,category:$("libraryCategory").value,description,content,published:$("libraryPublished").checked};const i=config.archive.library.findIndex(x=>x.id===item.id);if(i>=0)config.archive.library[i]=item;else config.archive.library.push(item);resetLibrary();renderArchiveManager();status("도서관 자료를 입력했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");});
 function relationshipLabel(r){
  if(r.type==="friend")return "친구";
  if(r.type==="acquaintance")return "지인";
