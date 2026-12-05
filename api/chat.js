@@ -498,17 +498,11 @@ ${relationshipPrompt}
         throw new Error('선택한 시민 모두의 첫 대화를 생성하지 못했습니다. 다시 시도해 주세요.');
       }
 
-      const safeReplies = replies.filter(reply => !isModerationViolation(reply.text));
+      const safeReplies = replies.map(reply => isModerationViolation(reply.text)
+        ? { name: reply.name, text: "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.", moderated: true }
+        : reply);
       if (!safeReplies.length) {
-        return res.status(200).json({
-          participants: [],
-          replies: [{
-            name: "타운 중앙 AI",
-            text: "시민의 답변이 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다."
-          }],
-          moderatedReplies: true,
-          currentTime: currentTime.text
-        });
+        throw new Error("첫 대화에 유효한 시민 대사가 없습니다.");
       }
       const participants = safeReplies.map(reply => reply.name);
 
@@ -612,14 +606,11 @@ ${message}
         )].slice(0, 12)
       : replies.map(reply => reply.name);
 
-    const safeReplies = replies.filter(reply => !isModerationViolation(reply.text));
+    const safeReplies = replies.map(reply => isModerationViolation(reply.text)
+      ? { name: reply.name, text: "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.", moderated: true }
+      : reply);
     if (!safeReplies.length) {
-      return res.status(200).json({
-        participants: [],
-        replies: [],
-        moderatedReplies: true,
-        currentTime: currentTime.text
-      });
+      throw new Error("가이드라인에 맞는 시민 답변을 생성하지 못했습니다.");
     }
     const safeNames = new Set(safeReplies.map(reply => reply.name));
     return res.status(200).json({
