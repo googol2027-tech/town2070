@@ -140,12 +140,12 @@ function cleanConfig(value) {
     })).filter(item => item.title && item.content),
     library: (Array.isArray(archive.library) ? archive.library : []).slice(0, 500).map((item, i) => ({
       id: clean(item?.id, 80) || `library-${i}-${crypto.randomUUID()}`,
-      title: clean(item?.title, 160), category: clean(item?.category, 60) || '도시 문서',
+      title: clean(item?.title, 160), author: clean(item?.author, 100), coverUrl: clean(item?.coverUrl, 500), category: clean(item?.category, 60) || '도시 문서',
       description: clean(item?.description, 500), content: clean(item?.content, 10000), published: item?.published !== false
     })).filter(item => item.title && (item.description || item.content)),
     publications: (Array.isArray(archive.publications) ? archive.publications : []).slice(0, 1000).map((item, i) => ({
       id: clean(item?.id, 80) || `publication-${i}-${crypto.randomUUID()}`,
-      date: clean(item?.date, 10), genre: clean(item?.genre, 30),
+      date: clean(item?.date, 10), issueNo: clean(item?.issueNo, 30), coverUrl: clean(item?.coverUrl, 500), genre: clean(item?.genre, 30),
       author: clean(item?.author, 40), title: clean(item?.title, 160),
       content: clean(item?.content, 6000), published: item?.published !== false
     })).filter(item => item.date && names.includes(item.author) && item.title && item.content)
@@ -217,6 +217,57 @@ export default async function handler(req, res) {
       return res.status(200).json({ config: data?.config || null });
     }
 
+
+
+    if (action === 'archive-recommendations' && req.method === 'GET') {
+      const type = String(req.query?.type || '');
+      const ids = String(req.query?.ids || '').split(',').filter(Boolean).slice(0, 200);
+      const visitorId = String(req.query?.visitorId || '').slice(0, 80);
+      if (!['library', 'publication'].includes(type)) return res.status(400).json({ error: '잘못된 자료 유형입니다.' });
+      if (!ids.length) return res.status(200).json({ counts: {}, mine: [] });
+      const { data, error } = await db().from('town2070_archive_recommendations')
+        .select('item_id,visitor_id').eq('item_type', type).in('item_id', ids);
+      if (error) throw error;
+      const counts = {}, mine = [];
+      for (const row of data || []) {
+        counts[row.item_id] = (counts[row.item_id] || 0) + 1;
+        if (visitorId && row.visitor_id === visitorId) mine.push(row.item_id);
+      }
+      return res.status(200).json({ counts, mine });
+    }
+
+    if (action === 'archive-recommendation' && req.method === 'POST') {
+      const item = req.body || {};
+      const type = String(item.type || '');
+      const id = String(item.id || '').slice(0, 80);
+      const visitorId = String(item.visitorId || '').slice(0, 80);
+      const active = item.active === true;
+      if (!['library', 'publication'].includes(type) || !id || !/^[0-9a-f-]{36}$/i.test(visitorId)) {
+        return res.status(400).json({ error: '추천 정보를 확인해 주세요.' });
+      }
+      const { data: row, error: readError } = await db().from('town2070_admin_settings')
+        .select('config').eq('id', 1).maybeSingle();
+      if (readError) throw readError;
+      const archive = row?.config?.archive || {};
+      const list = type === 'library' ? archive.library : archive.publications;
+      if (!(Array.isArray(list) ? list : []).some(x => x.id === id && x.published !== false)) {
+        return res.status(404).json({ error: '공개된 자료를 찾을 수 없습니다.' });
+      }
+      const client = db();
+      if (active) {
+        const { error } = await client.from('town2070_archive_recommendations')
+          .upsert({ item_type: type, item_id: id, visitor_id: visitorId }, { onConflict: 'item_type,item_id,visitor_id', ignoreDuplicates: true });
+        if (error) throw error;
+      } else {
+        const { error } = await client.from('town2070_archive_recommendations')
+          .delete().eq('item_type', type).eq('item_id', id).eq('visitor_id', visitorId);
+        if (error) throw error;
+      }
+      const { count, error: countError } = await client.from('town2070_archive_recommendations')
+        .select('*', { count: 'exact', head: true }).eq('item_type', type).eq('item_id', id);
+      if (countError) throw countError;
+      return res.status(200).json({ count: count || 0, active });
+    }
 
     if (action === 'public-events' && req.method === 'GET') {
       const { data, error } = await db().from('town2070_events')
