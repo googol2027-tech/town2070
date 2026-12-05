@@ -86,8 +86,8 @@ const BLOCKED_TERMS = [
 ];
 function normalizeModerationText(value) {
   return String(value || "").normalize("NFKC").toLowerCase()
-    .replace(/[\\u200b-\\u200f\\uFEFF]/g, "")
-    .replace(/[\\s\\p{P}\\p{S}_]+/gu, "");
+    .replace(/[\u200b-\u200f\uFEFF]/g, "")
+    .replace(/[\s\p{P}\p{S}_]+/gu, "");
 }
 function isModerationViolation(value) {
   const normalized = normalizeModerationText(value);
