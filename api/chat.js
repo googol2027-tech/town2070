@@ -79,6 +79,39 @@ function getKoreaTimeContext() {
   };
 }
 
+const BLOCKED_TERMS = [
+  "씨발","시발","ㅅㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병",
+  "fuck","shit","bitch","asshole","섹스","성교","자위","오르가즘","보지","자지",
+  "음경","질내","유두","강간","강제추행","야동","포르노","성기","발기","사정"
+];
+function normalizeModerationText(value) {
+  return String(value || "").normalize("NFKC").toLowerCase()
+    .replace(/[\\u200b-\\u200f\\uFEFF]/g, "")
+    .replace(/[\\s\\p{P}\\p{S}_]+/gu, "");
+}
+function isModerationViolation(value) {
+  const normalized = normalizeModerationText(value);
+  return BLOCKED_TERMS.some(term => normalized.includes(normalizeModerationText(term)));
+}
+async function recordModeration(visitorId, violation) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId || "")) {
+    throw new Error("대화 세션 식별자를 확인할 수 없습니다.");
+  }
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+    throw new Error("대화 가이드라인 기능을 위한 데이터베이스 설정이 필요합니다.");
+  }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data, error } = await supabase.rpc("town2070_chat_moderation", {
+    p_visitor_id: visitorId,
+    p_violation: Boolean(violation)
+  });
+  if (error) throw error;
+  return data || {};
+}
+
 function makeCitizenContext(citizens) {
   if (!Array.isArray(citizens)) return [];
 
@@ -295,6 +328,29 @@ export default async function handler(req, res) {
 
   const message = cleanString(body.message, 2000);
 
+  if (action !== 'opening') {
+    try {
+      const violation = isModerationViolation(message);
+      const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
+      if (moderation.blocked || moderation.violation) {
+        return res.status(200).json({
+          moderated: true,
+          violation: Boolean(moderation.violation),
+          violationCount: Number(moderation.violation_count) || 0,
+          blockedUntil: moderation.blocked_until || null,
+          error: moderation.blocked
+            ? '가이드라인 위반이 반복되어 대화가 60초간 중단되었습니다.'
+            : '비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.'
+        });
+      }
+    } catch (moderationError) {
+      console.error('Chat moderation error:', moderationError);
+      return res.status(503).json({
+        error: '대화 가이드라인 서비스를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+      });
+    }
+  }
+
   if (action !== 'opening' && !message) {
     return res.status(400).json({
       error: '메시지를 입력해 주세요.'
@@ -442,11 +498,24 @@ ${relationshipPrompt}
         throw new Error('선택한 시민 모두의 첫 대화를 생성하지 못했습니다. 다시 시도해 주세요.');
       }
 
-      const participants = replies.map(reply => reply.name);
+      const safeReplies = replies.filter(reply => !isModerationViolation(reply.text));
+      if (!safeReplies.length) {
+        return res.status(200).json({
+          participants: [],
+          replies: [{
+            name: "타운 중앙 AI",
+            text: "시민의 답변이 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다."
+          }],
+          moderatedReplies: true,
+          currentTime: currentTime.text
+        });
+      }
+      const participants = safeReplies.map(reply => reply.name);
 
       return res.status(200).json({
         participants,
-        replies,
+        replies: safeReplies,
+        moderatedReplies: safeReplies.length !== replies.length,
         currentTime: currentTime.text
       });
     }
@@ -543,11 +612,21 @@ ${message}
         )].slice(0, 12)
       : replies.map(reply => reply.name);
 
+    const safeReplies = replies.filter(reply => !isModerationViolation(reply.text));
+    if (!safeReplies.length) {
+      return res.status(200).json({
+        participants: [],
+        replies: [],
+        moderatedReplies: true,
+        currentTime: currentTime.text
+      });
+    }
+    const safeNames = new Set(safeReplies.map(reply => reply.name));
     return res.status(200).json({
-      participants: participants.length
-        ? participants
-        : replies.map(reply => reply.name),
-      replies,
+      participants: (participants.length ? participants : safeReplies.map(reply => reply.name))
+        .filter(name => safeNames.has(name)),
+      replies: safeReplies,
+      moderatedReplies: safeReplies.length !== replies.length,
       currentTime: currentTime.text
     });
 
