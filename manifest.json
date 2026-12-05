@@ -23,7 +23,7 @@
       "url": "/admin",
       "icons": [
         {
-          "src": "/town2070-admin-icon.svg",
+          "src": "/town2070-admin-icon.svg?v=2",
           "sizes": "any",
           "type": "image/svg+xml"
         }
