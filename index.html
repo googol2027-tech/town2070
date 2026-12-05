@@ -180,6 +180,21 @@ main{min-width:0}
 @media(max-width:900px){.city-sim-grid{grid-template-columns:repeat(2,1fr)}.sim-people{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.town-map{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.town-zone{min-height:105px;padding:10px}.sim-people{grid-template-columns:1fr}}
 
+
+.archive-work{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:start}
+.archive-cover{height:154px;border-radius:8px;background:linear-gradient(145deg,var(--cover),#101827);color:white;padding:12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 5px 16px #10203020;overflow:hidden;position:relative}
+.archive-cover:after{content:"";position:absolute;width:110px;height:110px;border:1px solid #ffffff40;border-radius:50%;right:-35px;top:30px}
+.archive-cover span,.archive-cover small{font-size:9px;letter-spacing:.08em;opacity:.85;z-index:1}
+.archive-cover strong{font-size:13px;line-height:1.4;z-index:1;overflow-wrap:anywhere}
+.archive-work-info{min-width:0}.archive-work-info>b{display:block;font-size:13px;margin:5px 0}
+.archive-work-info details{margin-top:9px}.archive-work-info details p{white-space:normal}
+.archive-recommend{display:flex;align-items:center;gap:6px;margin-top:8px;color:#64748b;font-size:11px}
+.archive-recommend-btn{width:29px;height:29px;border:1px solid #d9e0e7;border-radius:9px;background:#fff;color:#9aa4b2;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:6px}
+.archive-recommend-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.archive-recommend-btn[aria-pressed="true"]{color:#2563eb;background:#eff6ff;border-color:#bfdbfe}
+.archive-recommend-btn[aria-pressed="true"] svg{fill:#2563eb22}
+.archive-year>small.muted{display:block;margin-top:7px;font-size:9px}
+@media(max-width:560px){.archive-work{grid-template-columns:88px minmax(0,1fr);gap:11px}.archive-cover{height:128px;padding:9px}.archive-cover strong{font-size:11px}}
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -313,16 +328,45 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
+function getArchiveVisitorId(){
+ const key="town2070_archive_visitor_v1";
+ try{let id=localStorage.getItem(key);if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);}return id;}
+ catch{return crypto.randomUUID();}
+}
+async function loadArchiveRecommendations(items,visitorId){
+ if(!items.length)return;
+ const grouped={library:items.filter(x=>x.type==="library").map(x=>x.id),publication:items.filter(x=>x.type==="publication").map(x=>x.id)};
+ for(const type of ["library","publication"]){if(!grouped[type].length)continue;
+  try{const q=new URLSearchParams({type,ids:grouped[type].join(","),visitorId});const r=await fetch("/api/admin?action=archive-recommendations&"+q.toString(),{cache:"no-store"});if(!r.ok)continue;const d=await r.json();
+   document.querySelectorAll('[data-recommend-type="'+type+'"]').forEach(btn=>{const id=btn.dataset.recommendId;btn.setAttribute("aria-pressed",(d.mine||[]).includes(id)?"true":"false");const count=document.querySelector('[data-recommend-count="'+CSS.escape(id)+'"]');if(count)count.textContent=Number(d.counts?.[id]||0).toLocaleString("ko-KR");});
+  }catch(e){console.warn("Archive recommendations unavailable",e);}
+ }
+}
+document.addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-recommend-type]");if(!btn)return;
+ const type=btn.dataset.recommendType,id=btn.dataset.recommendId,visitorId=getArchiveVisitorId(),active=btn.getAttribute("aria-pressed")!=="true";
+ btn.disabled=true;
+ try{const r=await fetch("/api/admin?action=archive-recommendation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,id,visitorId,active})});const d=await r.json();if(!r.ok)throw new Error(d.error||"추천을 처리하지 못했습니다.");btn.setAttribute("aria-pressed",d.active?"true":"false");const count=document.querySelector('[data-recommend-count="'+CSS.escape(id)+'"]');if(count)count.textContent=Number(d.count||0).toLocaleString("ko-KR");}
+ catch(err){alert(err.message||"추천을 처리하지 못했습니다.");}
+ finally{btn.disabled=false;}
+});
 function renderPublicArchive(archive){
  const timeline=(archive&&Array.isArray(archive.timeline)?archive.timeline:[]).filter(x=>x.published!==false).sort((a,b)=>a.year-b.year);
- const years=Array.from({length:11},(_,i)=>2060+i);
- $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'')+'</section>';}).join('');
+ const years=Array.from({length:24},(_,i)=>2047+i);
+ $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'<small class="muted">기록 없음</small>')+'</section>';}).join('');
  $("archiveTimelineDetail").innerHTML='';
  $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("archiveTimelineDetail").innerHTML='<div class="relationship-panel"><h3>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</h3><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p>'+(x.citizens&&x.citizens.length?'<p class="muted">관련 시민: '+escapeHtml(x.citizens.join(', '))+'</p>':'')+'</div>';});
- const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
- $("archivePublications").innerHTML=publications.map(x=>'<article class="archive-book"><small>'+escapeHtml(x.date||'')+' · '+escapeHtml(x.genre||'시민 기록')+'</small><b>'+escapeHtml(x.title)+'</b><p class="muted">글쓴이 · '+escapeHtml(x.author||'시민')+'</p><details><summary>글 읽기</summary><p>'+escapeHtml(x.content||'').replace(/\n/g,'<br>')+'</p></details></article>').join('')||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
+ const visitorId=getArchiveVisitorId();
+ const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
- $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book"><small>'+escapeHtml(x.category)+'</small><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.description||'')+'</p>'+(x.content?'<details><summary>자료 열람</summary><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p></details>':'')+'</article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
+ const esc=escapeHtml;
+ const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=type==="publication"?["#164e63","#7c3aed","#b45309","#166534","#9f1239"]:["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%palette.length;return '<div class="archive-cover" style="--cover:'+palette[idx]+'"><span>'+esc(n)+'</span><strong>'+esc(type==="publication"?(item.issueNo||"TOWN JOURNAL"):item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
+ const reactionBar=(item,type)=>'<div class="archive-recommend"><button type="button" class="archive-recommend-btn" data-recommend-type="'+type+'" data-recommend-id="'+esc(item.id)+'" aria-pressed="false" title="이 책 추천하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm3 11h7.2a2 2 0 0 0 1.95-1.55l1.4-6A2 2 0 0 0 18.6 11H14l.7-3.4A2.2 2.2 0 0 0 12.55 5L8 10v11Z"/></svg></button><span data-recommend-count="'+esc(item.id)+'">0</span></div>';
+ const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 기록')+'</small><b>'+esc(x.issueNo||"간행물")+'</b>'+reactionBar(x,"publication")+'<details><summary>간행물 열람</summary><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p><p>'+esc(x.content||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('');
+ $("archivePublications").innerHTML=publicationMarkup||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
+ $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book archive-work">'+cover(x,"library")+'<div class="archive-work-info"><small>'+esc(x.category||"디지털 도서관")+'</small><b>'+esc(x.title)+'</b><p class="muted">저자 · '+esc(x.author||"TOWN 2070 편집부")+'</p>'+reactionBar(x,"library")+'<details><summary>본문 읽기</summary><p>'+esc(x.content||x.description||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
+ loadArchiveRecommendations([...publications.map(x=>({id:x.id,type:"publication"})),...library.map(x=>({id:x.id,type:"library"}))],visitorId);
+
 }
 async function applyPublicConfig(){
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
@@ -672,11 +716,17 @@ const TOWN_EMOJI_PATHS={
  surprise:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 9.5h.01M15.5 9.5h.01M12 13a1.7 2 0 1 0 0 4 1.7 2 0 0 0 0-4",
  wink:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M7.5 10h2M15.5 10h.01M8 14c1.5 2 6.5 2 8 0",
  blush:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M9 14c1 1.5 5 1.5 6 0",
- sparkle:"M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3"
+ sparkle:"M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3",
+ goofy:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M7.5 9.5h.01M15.5 9.5h.01M8 14c2-3 4 4 8 0M9 18l2-1",
+ derp:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 10h.01M16 10h.01M8 14c2-2 3 3 8 0M12 14v3",
+ panic:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 9h.01M16 9h.01M9 17c1-3 5-3 6 0M12 12v2",
+ nerd:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5 9h5l2 2 2-2h5M8 15c2 1 6 1 8 0",
+ cool:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5 9h5m4 0h5M9 15c2 1 4 1 6 0"
 };
-function townEmojiSvg(key){const d=TOWN_EMOJI_PATHS[key];return d?'<svg class="town-emoji" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
+const TOWN_EMOJI_COLORS={smile:"#e3a12f",heart:"#e35d78",laugh:"#e5a13b",sad:"#5287c7",surprise:"#9b72cf",wink:"#d18a3c",blush:"#dc7894",sparkle:"#7a82db",goofy:"#55a58b",derp:"#d58a47",panic:"#d96b5c",nerd:"#5584b9",cool:"#4c9ba3"};
+function townEmojiSvg(key){const d=TOWN_EMOJI_PATHS[key],color=TOWN_EMOJI_COLORS[key]||"#64748b";return d?'<svg class="town-emoji" viewBox="0 0 24 24" aria-hidden="true" style="color:'+color+'"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
 function renderChatText(text){return escapeHtml(String(text||'')).replace(/:(smile|heart|laugh|sad|surprise|wink|blush|sparkle):/g,(_,key)=>townEmojiSvg(key));}
-const emojiChoices=[["smile","미소"],["heart","다정함"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"]];
+const emojiChoices=[["smile","미소"],["heart","다정함"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],["goofy","익살"],["derp","얼빠짐"],["panic","당황"],["nerd","너드"],["cool","쿨함"]];
 $("emojiPicker").innerHTML=emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key)+'</button>').join('');
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
 $("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
