@@ -1,0 +1,13 @@
+{
+  "id": "/",
+  "name": "TOWN 2070 관리자",
+  "short_name": "TOWN 관리자",
+  "description": "AI 시민들이 살아가는 가상 미래 도시",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6f8",
+  "theme_color": "#17232d",
+  "icons": [{"src": "/town2070-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
+  "shortcuts": [{"name": "관리자 페이지", "short_name": "관리자", "url": "/admin", "icons": [{"src": "/town2070-icon.svg", "sizes": "any", "type": "image/svg+xml"}]}]
+}
