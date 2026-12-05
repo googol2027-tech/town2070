@@ -14,12 +14,16 @@ textarea{min-height:110px;resize:vertical}button{border:0;border-radius:9px;padd
 button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
 .hidden{display:none!important}.citizen{border:1px solid #e1e8eb;padding:14px;border-radius:12px;margin:12px 0}.preview{max-width:130px;max-height:100px;object-fit:cover;border-radius:9px;display:block;margin-top:8px}.preview[role="button"]{cursor:zoom-in;outline-offset:3px}.preview[role="button"]:focus-visible{outline:2px solid #176b8a}.citizen-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 #status{margin-top:10px;color:#176b4a;white-space:pre-wrap}.danger{color:#a33}
-.banner-card{padding:15px 18px;margin:10px 0}.banner-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(250px,.75fr);gap:18px;align-items:start}
+.banner-card{padding:9px 13px;margin:6px 0}.banner-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(170px,.5fr);gap:10px;align-items:center}.banner-card h2{font-size:15px;margin-bottom:7px}
 .banner-card label{margin:8px 0 5px}.banner-card textarea{min-height:68px;height:68px;max-height:120px}.banner-image-fields input{padding:9px}
 .banner-card .preview{width:100%;max-width:220px;height:82px;max-height:82px;object-fit:cover;margin-top:9px}
 #menuFields.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#menuFields .menu-item{margin:0;padding:11px 13px}
 #menuFields .menu-item label{margin:5px 0}#menuFields .menu-item label:last-child{display:flex;align-items:center;gap:8px;font-weight:500}
 @media(max-width:650px){.banner-grid{grid-template-columns:1fr}#menuFields.menu-grid{grid-template-columns:1fr}}
+#adminSections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 18px}
+#adminSections button{min-height:44px;padding:9px 10px;white-space:normal}
+.admin-home-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:9px;padding:10px 14px;background:#e8eef1;color:#243842;font-size:13px;font-weight:700}
+@media(max-width:700px){#adminSections{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body><main>
@@ -31,7 +35,7 @@ button.secondary{background:#e8eef1;color:#243842}.row{display:flex;gap:10px;fle
 <div style="margin-top:16px"><button id="loginBtn">로그인</button></div>
 </section>
 <section id="editor" class="hidden">
-<div class="row"><div><h2>도시 설정</h2><div class="muted">수정 후 저장하면 설정 데이터베이스에 반영됩니다.</div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
+<div class="row"><div><h2>도시 설정</h2><div class="muted">수정 후 저장하면 설정 데이터베이스에 반영됩니다.</div></div><div class="row" style="justify-content:flex-end;flex:0 0 auto"><a class="admin-home-link" href="/">홈페이지로 이동 ↗</a><button class="secondary" id="logoutBtn">로그아웃</button></div></div>
 <div class="card banner-card">
 <h2>메인 배너 설정</h2><div class="banner-grid">
  <div class="banner-copy-fields"><label>제목</label><input id="bannerTitle"><label>설명</label><textarea id="bannerDescription"></textarea></div>
