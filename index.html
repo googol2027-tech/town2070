@@ -111,7 +111,14 @@ main{min-width:0}
 .bubble{max-width:82%;padding:10px 12px;border-radius:13px;background:#f0f4f6;font-size:12px;line-height:1.6;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .bubble.me{background:#e6f2f5;margin-left:auto}
 .bubble strong{display:block;font-size:10px;margin-bottom:4px;color:#46616c}
-.chat-form{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.chat-form{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px;position:relative}
+.emoji-toggle{width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:10px;background:#f7fafb;color:#526a75;font-size:20px;cursor:pointer}
+.emoji-picker{position:absolute;z-index:30;bottom:54px;left:0;display:grid;grid-template-columns:repeat(4,40px);gap:5px;padding:9px;background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 30px #2030401a}
+.emoji-picker.hidden{display:none}
+.emoji-choice{width:38px;height:38px;border:0;border-radius:9px;background:transparent;color:#526a75;cursor:pointer}
+.emoji-choice:hover{background:#edf3f5}
+.town-emoji{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none}
+.bubble .town-emoji{margin:0 2px}
 .chat-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:12px}
 .chat-form input:disabled{background:#f4f6f7}
 .primary{border:0;background:#1d596d;color:white;border-radius:10px;padding:10px 15px;font-size:12px;font-weight:700;cursor:pointer}
@@ -227,7 +234,7 @@ main{min-width:0}
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">타운 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
    <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
    <div class="chat-messages" id="chatMessages"></div>
-   <form class="chat-form" id="chatForm"><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button></form>
+   <form class="chat-form" id="chatForm"><button type="button" class="emoji-toggle" id="emojiToggle" aria-label="이모지 선택" title="감정 이모지">☺</button><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button><div class="emoji-picker hidden" id="emojiPicker" role="group" aria-label="감정 이모지"></div></form>
    <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
@@ -238,6 +245,7 @@ main{min-width:0}
  <p class="page-desc">TOWN 2070의 시간과 시민들의 기록을 보존하는 공간입니다.</p>
  <div class="relationship-panel"><div class="section-head"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
  <div class="archive-years" id="archiveTimeline"></div><div id="archiveTimelineDetail"></div></div>
+ <div class="relationship-panel"><div class="section-head"><div><h3>시민 간행물</h3><p>매일 발행되는 시민들의 짧은 기록과 이야기</p></div></div><div class="archive-library" id="archivePublications"></div></div>
  <div class="relationship-panel"><div class="section-head"><div><h3>디지털 도서관</h3><p>도시와 시민에 관한 자료를 모아두는 공간</p></div></div><div class="archive-library" id="archiveLibrary"></div></div>
 </section>
 <section class="page" id="relationships">
@@ -302,6 +310,8 @@ function renderPublicArchive(archive){
  $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'')+'</section>';}).join('');
  $("archiveTimelineDetail").innerHTML='';
  $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("archiveTimelineDetail").innerHTML='<div class="relationship-panel"><h3>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</h3><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p>'+(x.citizens&&x.citizens.length?'<p class="muted">관련 시민: '+escapeHtml(x.citizens.join(', '))+'</p>':'')+'</div>';});
+ const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+ $("archivePublications").innerHTML=publications.map(x=>'<article class="archive-book"><small>'+escapeHtml(x.date||'')+' · '+escapeHtml(x.genre||'시민 기록')+'</small><b>'+escapeHtml(x.title)+'</b><p class="muted">글쓴이 · '+escapeHtml(x.author||'시민')+'</p><details><summary>글 읽기</summary><p>'+escapeHtml(x.content||'').replace(/\n/g,'<br>')+'</p></details></article>').join('')||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book"><small>'+escapeHtml(x.category)+'</small><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.description||'')+'</p>'+(x.content?'<details><summary>자료 열람</summary><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p></details>':'')+'</article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
 }
@@ -645,6 +655,23 @@ function updateParticipantStatus(){
  $("participantStatus").innerHTML=`현재 대화 참여 시민: <b>${names.length?names.join(" · "):"선정 중"}</b> <span style="color:#9aa6ae">(${names.length}명)</span>`;
 }
 
+const TOWN_EMOJI_PATHS={
+ smile:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M8 14c1 2 7 2 8 0",
+ heart:"M12 20s-8-4.8-8-10a4.2 4.2 0 0 1 8-1.8A4.2 4.2 0 0 1 20 10c0 5.2-8 10-8 10",
+ laugh:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 9.5h.01M15.5 9.5h.01M7.5 13c1.2 3.8 7.8 3.8 9 0",
+ sad:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M8 16c1.5-2 6.5-2 8 0",
+ surprise:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 9.5h.01M15.5 9.5h.01M12 13a1.7 2 0 1 0 0 4 1.7 2 0 0 0 0-4",
+ wink:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M7.5 10h2M15.5 10h.01M8 14c1.5 2 6.5 2 8 0",
+ blush:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M9 14c1 1.5 5 1.5 6 0",
+ sparkle:"M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3"
+};
+function townEmojiSvg(key){const d=TOWN_EMOJI_PATHS[key];return d?'<svg class="town-emoji" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
+function renderChatText(text){return escapeHtml(String(text||'')).replace(/:(smile|heart|laugh|sad|surprise|wink|blush|sparkle):/g,(_,key)=>townEmojiSvg(key));}
+const emojiChoices=[["smile","미소"],["heart","다정함"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"]];
+$("emojiPicker").innerHTML=emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key)+'</button>').join('');
+$("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
+$("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
+document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiToggle"))$("emojiPicker").classList.add("hidden");});
 function addChatBubble(name,message,isMe=false){
  const box=$("chatMessages");
  const bubble=document.createElement("div");
@@ -654,7 +681,7 @@ function addChatBubble(name,message,isMe=false){
  label.textContent=name;
 
  const content=document.createElement("div");
- content.textContent=message;
+ content.innerHTML=renderChatText(message);
 
  bubble.appendChild(label);
  bubble.appendChild(content);
