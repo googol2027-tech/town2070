@@ -234,23 +234,9 @@ main{min-width:0}
 <section class="page" id="archive">
  <h2 class="page-title">시민의 아카이브</h2>
  <p class="page-desc">TOWN 2070의 시간과 시민들의 기록을 보존하는 공간입니다.</p>
- <div class="relationship-panel">
-  <div class="section-head" style="margin:0 0 12px"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
-  <div class="archive-years">
-   <div class="archive-year "><b>2060</b><small>기록 영역</small></div><div class="archive-year "><b>2061</b><small>기록 영역</small></div><div class="archive-year "><b>2062</b><small>기록 영역</small></div><div class="archive-year "><b>2063</b><small>기록 영역</small></div><div class="archive-year "><b>2064</b><small>기록 영역</small></div><div class="archive-year "><b>2065</b><small>기록 영역</small></div><div class="archive-year "><b>2066</b><small>기록 영역</small></div><div class="archive-year "><b>2067</b><small>기록 영역</small></div><div class="archive-year "><b>2068</b><small>기록 영역</small></div><div class="archive-year "><b>2069</b><small>기록 영역</small></div><div class="archive-year current"><b>2070</b><small>현재</small></div>
-  </div>
-  <p class="notice">연도별 기록은 확인된 세계관 및 실제 도시 활동을 바탕으로 추가됩니다. 아직 등록되지 않은 과거 사건은 임의로 만들어 넣지 않습니다.</p>
- </div>
- <div class="relationship-panel">
-  <div class="section-head" style="margin:0 0 12px"><div><h3>디지털 도서관</h3><p>도시와 시민에 관한 자료를 모아두는 공간</p></div></div>
-  <div class="archive-library">
-   <div class="archive-book"><b>도시 문서</b><p>도시의 설립 자료와 공식 문서</p></div>
-   <div class="archive-book"><b>시민 기록</b><p>시민들의 생애와 주요 활동</p></div>
-   <div class="archive-book"><b>뉴스와 간행물</b><p>도시에서 발행된 뉴스와 출판물</p></div>
-   <div class="archive-book"><b>문화와 지식</b><p>2070년 사회의 문화와 기술 자료</p></div>
-  </div>
-  <p class="notice">자료가 등록되면 이곳에서 열람할 수 있습니다.</p>
- </div>
+ <div class="relationship-panel"><div class="section-head"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
+ <div class="archive-years" id="archiveTimeline"></div><div id="archiveTimelineDetail"></div></div>
+ <div class="relationship-panel"><div class="section-head"><div><h3>디지털 도서관</h3><p>도시와 시민에 관한 자료를 모아두는 공간</p></div></div><div class="archive-library" id="archiveLibrary"></div></div>
 </section>
 <section class="page" id="relationships">
  <h2 class="page-title">시민 관계망</h2>
@@ -308,9 +294,19 @@ const citizens=[
  {name:"현우",job:"공공 서비스 기획자",age:41,image:"./hyeonwoo.png",mood:"생각 중",personality:"책임감이 강하고 현실적임. 서로 다른 의견을 조율하는 데 능숙함.",bio:"중앙 AI와 시민 사이에서 공공 서비스를 설계한다. 기술의 혜택이 모두에게 닿는지 고민한다.",likes:"토론, 자전거, 역사",status:"시민청",friend:"준호"}
 ];
 
+function renderPublicArchive(archive){
+ const timeline=(archive&&Array.isArray(archive.timeline)?archive.timeline:[]).filter(x=>x.published!==false).sort((a,b)=>a.year-b.year);
+ const years=Array.from({length:11},(_,i)=>2060+i);
+ $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'')+'</section>';}).join('');
+ $("archiveTimelineDetail").innerHTML='';
+ $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("archiveTimelineDetail").innerHTML='<div class="relationship-panel"><h3>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</h3><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p>'+(x.citizens&&x.citizens.length?'<p class="muted">관련 시민: '+escapeHtml(x.citizens.join(', '))+'</p>':'')+'</div>';});
+ const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
+ $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book"><small>'+escapeHtml(x.category)+'</small><b>'+escapeHtml(x.title)+'</b><p>'+escapeHtml(x.description||'')+'</p>'+(x.content?'<details><summary>자료 열람</summary><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p></details>':'')+'</article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
+}
 async function applyPublicConfig(){
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
  if(Array.isArray(cfg.relationships))cityRelationships=cfg.relationships.map(r=>({...r}));
+ renderPublicArchive(cfg.archive||{});
  if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));Object.keys(likeData).forEach(name=>{if(!citizens.some(c=>c.name===name))delete likeData[name];});citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
  if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
  if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
