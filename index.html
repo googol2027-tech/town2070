@@ -682,6 +682,14 @@ $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle(
 $("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
 document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiToggle"))$("emojiPicker").classList.add("hidden");});
 const TOWN_MODERATION_KEY="town2070_moderation_v1";
+const TOWN_VISITOR_KEY="town2070_visitor_id_v1";
+function getTownVisitorId(){
+ try{
+  let id=localStorage.getItem(TOWN_VISITOR_KEY);
+  if(!id){id=crypto.randomUUID();localStorage.setItem(TOWN_VISITOR_KEY,id);}
+  return id;
+ }catch{return crypto.randomUUID();}
+}
 function getModerationState(){
  try{const x=JSON.parse(sessionStorage.getItem(TOWN_MODERATION_KEY)||"{}");return {count:Number(x.count)||0,blockedUntil:Number(x.blockedUntil)||0};}
  catch{return {count:0,blockedUntil:0};}
@@ -880,8 +888,6 @@ $("chatForm").addEventListener("submit",async e=>{
  const message=input.value.trim();
 
  if(!message)return;
- const moderation=checkTownModeration(message);
- if(moderation.blocked){showModerationWarning(moderation.reason);input.value="";return;}
  const moderationState=getModerationState();
  if(moderationState.blockedUntil>Date.now()){showModerationLockOnly(moderationState.blockedUntil);return;}
 
@@ -889,7 +895,7 @@ $("chatForm").addEventListener("submit",async e=>{
  input.disabled=true;
  $("sendButton").disabled=true;
 
- addChatBubble("방문자",message,true);
+ const visitorBubble=addChatBubble("방문자",message,true);
  input.value="";
 
  const waiting=addChatBubble("타운 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
@@ -903,12 +909,25 @@ $("chatForm").addEventListener("submit",async e=>{
     mainCitizen:selected,
     active:activeCitizens,
     history:conversationHistory.slice(-12),
+    visitorId:getTownVisitorId(),
     citizens:citizens.map(getCitizenProfile)
    })
   });
 
   const data=await response.json();
 
+  if(data.moderated){
+   waiting.remove();
+   visitorBubble.classList.add("moderated-blind");
+   visitorBubble.lastElementChild.textContent="이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
+   const count=Number(data.violationCount)||0;
+   const until=data.blockedUntil?new Date(data.blockedUntil).getTime():0;
+   setModerationState({count,blockedUntil:until});
+   $("moderationNotice").textContent=data.error||"비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.";
+   $("moderationNotice").classList.remove("hidden");
+   if(until>Date.now())showModerationLockOnly(until);
+   return;
+  }
   if(!response.ok)throw new Error(data.error||"서버 오류");
 
   waiting.remove();
