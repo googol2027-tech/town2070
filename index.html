@@ -183,7 +183,7 @@ main{min-width:0}
 
 .archive-work{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:start}
 .archive-cover{height:154px;border-radius:8px;background:linear-gradient(145deg,var(--cover),#101827);color:white;padding:12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 5px 16px #10203020;overflow:hidden;position:relative}
-.archive-cover:after{content:"";position:absolute;width:110px;height:110px;border:1px solid #ffffff40;border-radius:50%;right:-35px;top:30px}
+.archive-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28}.archive-cover:after{content:"";position:absolute;width:110px;height:110px;border:1px solid #ffffff40;border-radius:50%;right:-35px;top:30px}
 .archive-cover span,.archive-cover small{font-size:9px;letter-spacing:.08em;opacity:.85;z-index:1}
 .archive-cover strong{font-size:13px;line-height:1.4;z-index:1;overflow-wrap:anywhere}
 .archive-work-info{min-width:0}.archive-work-info>b{display:block;font-size:13px;margin:5px 0}
@@ -360,11 +360,11 @@ function renderPublicArchive(archive){
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  const esc=escapeHtml;
- const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=type==="publication"?["#164e63","#7c3aed","#b45309","#166534","#9f1239"]:["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%palette.length;return '<div class="archive-cover" style="--cover:'+palette[idx]+'"><span>'+esc(n)+'</span><strong>'+esc(type==="publication"?(item.issueNo||"TOWN JOURNAL"):item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
+ const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=type==="publication"?["#164e63","#7c3aed","#b45309","#166534","#9f1239"]:["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%palette.length;const raw=String(item.coverUrl||"");const src=/^(https?:\/\/|\/|\.\/)/i.test(raw)?raw:"";return '<div class="archive-cover" style="--cover:'+palette[idx]+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'')+'<span>'+esc(n)+'</span><strong>'+esc(type==="publication"?(item.issueNo||"TOWN JOURNAL"):item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
  const reactionBar=(item,type)=>'<div class="archive-recommend"><button type="button" class="archive-recommend-btn" data-recommend-type="'+type+'" data-recommend-id="'+esc(item.id)+'" aria-pressed="false" title="이 책 추천하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm3 11h7.2a2 2 0 0 0 1.95-1.55l1.4-6A2 2 0 0 0 18.6 11H14l.7-3.4A2.2 2.2 0 0 0 12.55 5L8 10v11Z"/></svg></button><span data-recommend-count="'+esc(item.id)+'">0</span></div>';
  const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 기록')+'</small><b>'+esc(x.issueNo||"간행물")+'</b>'+reactionBar(x,"publication")+'<details><summary>간행물 열람</summary><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p><p>'+esc(x.content||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('');
  $("archivePublications").innerHTML=publicationMarkup||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
- $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book archive-work">'+cover(x,"library")+'<div class="archive-work-info"><small>'+esc(x.category||"디지털 도서관")+'</small><b>'+esc(x.title)+'</b><p class="muted">저자 · '+esc(x.author||"TOWN 2070 편집부")+'</p>'+reactionBar(x,"library")+'<details><summary>본문 읽기</summary><p>'+esc(x.content||x.description||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
+ $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book archive-work">'+cover(x,"library")+'<div class="archive-work-info"><b>'+esc(x.title)+'</b><p class="muted">저자 · '+esc(x.author||"TOWN 2070 편집부")+'</p>'+reactionBar(x,"library")+'<details><summary>본문 읽기</summary><p>'+esc(x.content||x.description||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
  loadArchiveRecommendations([...publications.map(x=>({id:x.id,type:"publication"})),...library.map(x=>({id:x.id,type:"library"}))],visitorId);
 
 }
@@ -725,7 +725,7 @@ const TOWN_EMOJI_PATHS={
 };
 const TOWN_EMOJI_COLORS={smile:"#e3a12f",heart:"#e35d78",laugh:"#e5a13b",sad:"#5287c7",surprise:"#9b72cf",wink:"#d18a3c",blush:"#dc7894",sparkle:"#7a82db",goofy:"#55a58b",derp:"#d58a47",panic:"#d96b5c",nerd:"#5584b9",cool:"#4c9ba3"};
 function townEmojiSvg(key){const d=TOWN_EMOJI_PATHS[key],color=TOWN_EMOJI_COLORS[key]||"#64748b";return d?'<svg class="town-emoji" viewBox="0 0 24 24" aria-hidden="true" style="color:'+color+'"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
-function renderChatText(text){return escapeHtml(String(text||'')).replace(/:(smile|heart|laugh|sad|surprise|wink|blush|sparkle):/g,(_,key)=>townEmojiSvg(key));}
+function renderChatText(text){return escapeHtml(String(text||'')).replace(/:(smile|heart|laugh|sad|surprise|wink|blush|sparkle|goofy|derp|panic|nerd|cool):/g,(_,key)=>townEmojiSvg(key));}
 const emojiChoices=[["smile","미소"],["heart","다정함"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],["goofy","익살"],["derp","얼빠짐"],["panic","당황"],["nerd","너드"],["cool","쿨함"]];
 $("emojiPicker").innerHTML=emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key)+'</button>').join('');
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
