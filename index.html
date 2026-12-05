@@ -181,6 +181,10 @@ main{min-width:0}
 @media(max-width:560px){.town-map{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.town-zone{min-height:105px;padding:10px}.sim-people{grid-template-columns:1fr}}
 
 </style>
+<meta name="theme-color" content="#17232d">
+<link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
+<link rel="apple-touch-icon" href="/town2070-icon.svg">
+<link rel="manifest" href="/manifest.json">
 </head>
 <body>
 <div class="shell">
@@ -233,7 +237,7 @@ main{min-width:0}
   <div class="panel chat-box">
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">타운 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
    <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
-   <div class="chat-messages" id="chatMessages"></div>
+   <div class="chat-messages" id="chatMessages"></div><div id="moderationNotice" class="notice hidden" role="alert" style="border:1px solid #e6c9c9;background:#fff7f7;color:#9a3434"></div>
    <form class="chat-form" id="chatForm"><button type="button" class="emoji-toggle" id="emojiToggle" aria-label="이모지 선택" title="감정 이모지">☺</button><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button><div class="emoji-picker hidden" id="emojiPicker" role="group" aria-label="감정 이모지"></div></form>
    <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
@@ -242,7 +246,12 @@ main{min-width:0}
 </section>
 <section class="page" id="archive">
  <h2 class="page-title">시민의 아카이브</h2>
- <p class="page-desc">TOWN 2070의 시간과 시민들의 기록을 보존하는 공간입니다. 시민 간행물은 AI가 각 시민의 성격과 관점을 바탕으로 생성한 가상 창작물입니다.</p>
+ <div class="archive-hero" style="background:#17232d;color:#f5f7f8;border-radius:18px;padding:25px 27px;margin:0 0 16px">
+  <div style="font-size:10px;letter-spacing:2px;opacity:.7;font-weight:800">TOWN 2070 · THE LIVING ARCHIVE</div>
+  <h3 style="font-size:clamp(20px,3vw,29px);line-height:1.45;letter-spacing:-.7px;margin:12px 0 8px">미래는 기록되는 것이 아니라,<br>살아가는 시민들에 의해 만들어진다.</h3>
+  <p style="font-size:12px;line-height:1.8;opacity:.8;margin:0;max-width:720px">2060년, 인간과 인공지능이 함께 도시의 새로운 질서를 세우기 시작했다. TOWN 2070은 기술의 진보만이 아닌, 그 안에서 살아가는 시민들의 선택과 관계, 기억이 쌓여 하나의 사회가 되는 가상도시다.</p>
+ </div>
+ <p class="page-desc">도시의 시간과 시민들의 기록을 보존하는 공간입니다. 시민 간행물은 AI가 각 시민의 성격과 관점을 바탕으로 생성한 가상 창작물입니다.</p>
  <div class="relationship-panel"><div class="section-head"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
  <div class="archive-years" id="archiveTimeline"></div><div id="archiveTimelineDetail"></div></div>
  <div class="relationship-panel"><div class="section-head"><div><h3>시민 간행물</h3><p>매일 발행되는 시민들의 짧은 기록과 이야기</p></div></div><div class="archive-library" id="archivePublications"></div></div>
@@ -672,6 +681,35 @@ $("emojiPicker").innerHTML=emojiChoices.map(([key,label])=>'<button type="button
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
 $("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
 document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiToggle"))$("emojiPicker").classList.add("hidden");});
+const TOWN_MODERATION_KEY="town2070_moderation_v1";
+function getModerationState(){
+ try{const x=JSON.parse(sessionStorage.getItem(TOWN_MODERATION_KEY)||"{}");return {count:Number(x.count)||0,blockedUntil:Number(x.blockedUntil)||0};}
+ catch{return {count:0,blockedUntil:0};}
+}
+function setModerationState(x){try{sessionStorage.setItem(TOWN_MODERATION_KEY,JSON.stringify(x));}catch{}}
+function normalizeModerationText(value){
+ return String(value||"").normalize("NFKC").toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g,"").replace(/[\s\p{P}\p{S}_]+/gu,"");
+}
+const TOWN_BLOCKED_TERMS=["씨발","시발","ㅅㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병","미친놈","미친년","fuck","shit","bitch","asshole","섹스","성교","性交","자위","오르가즘","보지","자지","음경","질내","유두","강간","강제추행","야동","포르노","色情","성기","발기","사정"].map(normalizeModerationText);
+function checkTownModeration(value){
+ const normalized=normalizeModerationText(value);
+ const matched=TOWN_BLOCKED_TERMS.some(term=>term&&normalized.includes(term));
+ return {blocked:matched,reason:matched?"비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.":""};
+}
+function showModerationWarning(reason){
+ const state=getModerationState();state.count++;
+ if(state.count>=3)state.blockedUntil=Date.now()+60000;
+ setModerationState(state);
+ $("moderationNotice").textContent=state.count>=3?"가이드라인 위반이 "+state.count+"회 감지되어 대화가 60초간 중단됩니다.":"경고: "+reason+" 3회 이상 반복하면 대화가 60초간 중단됩니다.";
+ $("moderationNotice").classList.remove("hidden");
+ if(state.count>=3)showModerationLockOnly(state.blockedUntil);
+}
+function showModerationLockOnly(until){
+ $("chatInput").disabled=true;$("sendButton").disabled=true;
+ $("moderationNotice").classList.remove("hidden");
+ const update=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));if(!left){$("moderationNotice").textContent="대화를 다시 이용할 수 있습니다.";$("chatInput").disabled=false;$("sendButton").disabled=false;return;} $("moderationNotice").textContent="가이드라인 위반으로 대화가 일시 중단되었습니다. "+left+"초 후 다시 이용할 수 있습니다.";setTimeout(update,1000);};
+ update();
+}
 function addChatBubble(name,message,isMe=false){
  const box=$("chatMessages");
  const bubble=document.createElement("div");
@@ -776,7 +814,7 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
 
   selected=preferredName||activeCitizens[0];
 
-  replies.forEach(r=>{
+  safeReplies.forEach(r=>{
    const c=citizens.find(x=>x.name===r.name);
    addChatBubble(`${c.name} · ${c.job}`,r.text);
    conversationHistory.push({name:r.name,text:r.text});
@@ -831,6 +869,10 @@ $("chatForm").addEventListener("submit",async e=>{
  const message=input.value.trim();
 
  if(!message)return;
+ const moderation=checkTownModeration(message);
+ if(moderation.blocked){showModerationWarning(moderation.reason);input.value="";return;}
+ const moderationState=getModerationState();
+ if(moderationState.blockedUntil>Date.now()){showModerationLockOnly(moderationState.blockedUntil);return;}
 
  chatBusy=true;
  input.disabled=true;
@@ -872,6 +914,10 @@ $("chatForm").addEventListener("submit",async e=>{
    typeof r.text==="string" &&
    r.text.trim()
   ).slice(0,12);
+  const safeReplies=replies.filter(r=>{
+   if(checkTownModeration(r.text).blocked){const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");hidden.classList.add("moderated-blind");return false;}
+   return true;
+  });
 
   if(replies.length===0){
    throw new Error("유효한 시민 답변이 없습니다.");
