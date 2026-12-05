@@ -92,6 +92,15 @@ main{min-width:0}
 .relationship-link{border:1px solid var(--line);border-radius:11px;padding:11px 12px;background:#fbfcfd;font-size:12px}
 .relationship-link b{color:#315b6a}.relationship-link small{display:block;color:var(--muted);margin-top:4px}
 .relationship-legend{font-size:11px;color:var(--muted);margin-top:8px}
+.archive-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.archive-year{border:1px solid var(--line);border-radius:11px;padding:13px;background:#fbfcfd;display:flex;flex-direction:column;gap:5px}
+.archive-year b{font-size:18px;color:#52616b}.archive-year small{font-size:10px;color:var(--muted)}
+.archive-year.current{border-color:#8db5c1;background:var(--blue2)}.archive-year.current b{color:var(--blue)}
+.archive-library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.archive-book{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfd}
+.archive-book b{font-size:12px}.archive-book p{font-size:11px;line-height:1.55;color:var(--muted);margin:6px 0 0}
+.hero:focus-visible{outline:3px solid #8db5c1;outline-offset:3px}
+@media(max-width:560px){.archive-years{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-library{grid-template-columns:1fr}}
 .page-title{font-size:23px;margin:6px 0}
 .page-desc{font-size:12px;color:var(--muted);margin:0 0 18px}
 .chat-layout{display:grid;grid-template-columns:1fr 245px;gap:13px}
@@ -177,13 +186,14 @@ main{min-width:0}
  <button class="nav" data-page="citizens"><span>♙</span> 시민 데이터</button>
  <button class="nav" data-page="chat"><span>◌</span> 시민과 대화</button>
  <button class="nav" data-page="events"><span>▤</span> 도시 기록</button>
+ <button class="nav" data-page="archive"><span>▧</span> 시민의 아카이브</button>
  <button class="nav" data-page="simulation"><span>🏙</span> 도시 시뮬레이션</button>
  <button class="nav" data-page="relationships"><span>⌘</span> 시민 관계망</button>
  <div class="side-note">타운 중앙 AI<br>도시 운영 시스템 정상 작동 중.<br><br>이 화면은 2070년 가상 도시의 시뮬레이션입니다.</div>
 </aside>
 <main>
 <section class="page active" id="overview">
- <div class="hero">
+ <div class="hero" role="link" tabindex="0" aria-label="시민의 아카이브로 이동" style="cursor:pointer" onclick="showPage(\'archive\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showPage(\'archive\')}">
   <div><div class="eyebrow">2070년에 오신 것을 환영합니다</div><h2>도시의 내일은,<br>이미 시작되었습니다.</h2><p>AI가 도시를 운영하고, 시민은 자신만의 삶을 살아갑니다.<br>지금 타운에서 일어나는 일들을 확인해 보세요.</p></div>
   <div class="hero-bottom"><div class="hero-stat"><small>도시 표준시</small><strong id="cityClock">10:42:08</strong></div><div class="hero-stat"><small>운영 시스템</small><strong>TC-AI 7.0</strong></div><div class="hero-stat"><small>도시 상태</small><strong>안정적</strong></div></div>
  </div>
@@ -219,6 +229,27 @@ main{min-width:0}
    <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
   </div>
   <div class="panel"><b style="font-size:13px">대화할 시민</b><div id="chatPeople" style="margin-top:10px"></div></div>
+ </div>
+</section>
+<section class="page" id="archive">
+ <h2 class="page-title">시민의 아카이브</h2>
+ <p class="page-desc">TOWN 2070의 시간과 시민들의 기록을 보존하는 공간입니다.</p>
+ <div class="relationship-panel">
+  <div class="section-head" style="margin:0 0 12px"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
+  <div class="archive-years">
+   <div class="archive-year "><b>2060</b><small>기록 영역</small></div><div class="archive-year "><b>2061</b><small>기록 영역</small></div><div class="archive-year "><b>2062</b><small>기록 영역</small></div><div class="archive-year "><b>2063</b><small>기록 영역</small></div><div class="archive-year "><b>2064</b><small>기록 영역</small></div><div class="archive-year "><b>2065</b><small>기록 영역</small></div><div class="archive-year "><b>2066</b><small>기록 영역</small></div><div class="archive-year "><b>2067</b><small>기록 영역</small></div><div class="archive-year "><b>2068</b><small>기록 영역</small></div><div class="archive-year "><b>2069</b><small>기록 영역</small></div><div class="archive-year current"><b>2070</b><small>현재</small></div>
+  </div>
+  <p class="notice">연도별 기록은 확인된 세계관 및 실제 도시 활동을 바탕으로 추가됩니다. 아직 등록되지 않은 과거 사건은 임의로 만들어 넣지 않습니다.</p>
+ </div>
+ <div class="relationship-panel">
+  <div class="section-head" style="margin:0 0 12px"><div><h3>디지털 도서관</h3><p>도시와 시민에 관한 자료를 모아두는 공간</p></div></div>
+  <div class="archive-library">
+   <div class="archive-book"><b>도시 문서</b><p>도시의 설립 자료와 공식 문서</p></div>
+   <div class="archive-book"><b>시민 기록</b><p>시민들의 생애와 주요 활동</p></div>
+   <div class="archive-book"><b>뉴스와 간행물</b><p>도시에서 발행된 뉴스와 출판물</p></div>
+   <div class="archive-book"><b>문화와 지식</b><p>2070년 사회의 문화와 기술 자료</p></div>
+  </div>
+  <p class="notice">자료가 등록되면 이곳에서 열람할 수 있습니다.</p>
  </div>
 </section>
 <section class="page" id="relationships">
