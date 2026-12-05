@@ -133,7 +133,7 @@ function cleanConfig(value) {
   const cleanArchive = {
     timeline: (Array.isArray(archive.timeline) ? archive.timeline : []).slice(0, 500).map((item, i) => ({
       id: clean(item?.id, 80) || `timeline-${i}-${crypto.randomUUID()}`,
-      year: Math.min(2070, Math.max(2060, Number(item?.year) || 2060)),
+      year: Math.min(2070, Math.max(2047, Number(item?.year) || 2047)),
       date: clean(item?.date, 20), title: clean(item?.title, 160), content: clean(item?.content, 5000),
       citizens: Array.isArray(item?.citizens) ? item.citizens.map(x => clean(x, 40)).filter(x => names.includes(x)).slice(0, 30) : [],
       published: item?.published !== false
