@@ -795,7 +795,18 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
    throw new Error("유효한 첫 대화가 없습니다.");
   }
 
-  const replyNames=new Set(replies.map(r=>r.name));
+  const safeReplies=replies.filter(r=>{
+   if(checkTownModeration(r.text).blocked){
+    const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");
+    hidden.classList.add("moderated-blind");
+    $("moderationNotice").textContent="시민의 부적절한 표현이 감지되어 해당 메시지를 블라인드 처리했습니다.";
+    $("moderationNotice").classList.remove("hidden");
+    return false;
+   }
+   return true;
+  });
+  if(!safeReplies.length)throw new Error("가이드라인에 맞는 시민 대화를 생성하지 못했습니다.");
+  const replyNames=new Set(safeReplies.map(r=>r.name));
 
   activeCitizens=Array.isArray(data.participants)
    ? [...new Set(data.participants.filter(name=>
@@ -925,19 +936,20 @@ $("chatForm").addEventListener("submit",async e=>{
 
   conversationHistory.push({name:"방문자",text:message});
 
-  replies.forEach(r=>{
+  safeReplies.forEach(r=>{
    const c=citizens.find(x=>x.name===r.name);
    addChatBubble(`${c.name} · ${c.job}`,r.text);
    conversationHistory.push({name:r.name,text:r.text});
   });
 
+  const safeNames=new Set(safeReplies.map(r=>r.name));
   if(Array.isArray(data.participants)){
-   const valid=data.participants.filter(n=>allowedNames.has(n));
+   const valid=data.participants.filter(n=>allowedNames.has(n)&&safeNames.has(n));
    activeCitizens=[...new Set(valid)].slice(0,12);
   }
 
   if(activeCitizens.length===0){
-   activeCitizens=[replies[0].name];
+   activeCitizens=[safeReplies[0].name];
   }
 
   conversationHistory=conversationHistory.slice(-12);
