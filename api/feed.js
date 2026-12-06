@@ -385,7 +385,7 @@ ${JSON.stringify(history.events, null, 2)}
   }
 }
 
-공지가 없으면 event는 null입니다.
+event는 반드시 객체로 작성합니다.
 `;
 
     const apiKey = process.env.GEMINI_API_KEY;
