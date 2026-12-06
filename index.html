@@ -188,7 +188,21 @@ main{min-width:0}
 .archive-cover strong{font-size:13px;line-height:1.4;z-index:1;overflow-wrap:anywhere}
 .archive-work-info{min-width:0}.archive-work-info>b{display:block;font-size:13px;margin:5px 0}
 .archive-work-info details{margin-top:9px}.archive-work-info details p{white-space:normal}
-.book-manuscript{line-height:1.95;color:#29343b;font-size:14px}
+.book-reader{margin:14px 0 4px;background:#f3f0e8;border:1px solid #e2ddd1;border-radius:12px;padding:12px;box-shadow:inset 0 0 18px #8b795015}
+.book-reader-pages{perspective:1200px}
+.book-page{min-height:390px;background:#fffdf8;border:1px solid #e8e1d4;border-radius:5px;box-shadow:0 5px 18px #44351a12;position:relative;cursor:pointer;overflow:hidden}
+.book-page[hidden]{display:none}
+.book-page-inner{padding:clamp(22px,5vw,42px);min-height:390px;display:flex;flex-direction:column}
+.book-page-kicker{font-size:9px;letter-spacing:.13em;color:#8b918b;border-bottom:1px solid #e9e5dc;padding-bottom:12px;margin-bottom:24px}
+.book-page-title{font-family:Georgia,"Noto Serif KR",serif;font-size:21px;line-height:1.5;color:#283b3b;margin:0 0 24px}
+.book-page-copy{font-family:"Noto Serif KR",Georgia,serif;font-size:14px;line-height:2.05;color:#353b37}
+.book-page-copy p{margin:0 0 17px;text-indent:1em}
+.book-page-toc-list{display:grid;gap:12px;font-size:13px;line-height:1.8;color:#47544d}
+.book-page-toc-list>div{border-bottom:1px dotted #d8d3c8;padding-bottom:8px}
+.book-reader-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px}
+.book-reader-controls button{border:1px solid #d8d2c6;border-radius:8px;background:#fffdf8;color:#35423e;padding:9px 13px;font-size:12px;cursor:pointer}
+.book-reader-controls button:disabled{opacity:.35;cursor:default}
+.book-reader-hint{font-size:10px;color:#88877e;text-align:center}
 .book-manuscript p{margin:0 0 14px;line-height:1.95}
 .book-kicker{font-size:10px;letter-spacing:.14em;color:#7a878c;text-align:center;margin:10px 0 22px}
 .book-toc-title{text-align:center;font-size:19px;margin:12px 0}
@@ -386,7 +400,35 @@ function renderPublicArchive(archive){
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  const esc=escapeHtml;
- const renderBookContent=(value)=>{const lines=String(value||"").split(/\r?\n/);if(!lines.some(x=>/^제\d+장\./.test(x.trim())))return '<div class="book-manuscript">'+esc(value||"").replace(/\n/g,"<br>")+'</div>';let html='<div class="book-manuscript">';let inToc=false;for(const raw of lines){const line=raw.trim();if(!line){html+='<div class="book-gap"></div>';continue;}if(line==="목차"){html+='<h4 class="book-toc-title">목차</h4><div class="book-toc">';inToc=true;continue;}if(inToc&&/^제\d+장\./.test(line)){html+='<div class="book-toc-row">'+esc(line)+'</div>';continue;}if(inToc){html+='</div>';inToc=false;}if(/^TOWN 2070/.test(line)){html+='<div class="book-kicker">'+esc(line)+'</div>';continue;}if(/^제\d+장\./.test(line)){html+='<h3 class="book-chapter">'+esc(line)+'</h3>';continue;}const page=line.match(/^(\d+)쪽\.\s*(.+)$/);if(page){html+='<div class="book-page-heading"><span>'+esc(page[1])+'쪽</span><h4>'+esc(page[2])+'</h4></div>';continue;}html+='<p>'+esc(line)+'</p>';}if(inToc)html+='</div>';return html+'</div>';};
+ const renderBookContent=(value)=>{
+ const lines=String(value||"").split(/\r?\n/);
+ const pages=[];let current=null,chapter="";
+ const push=()=>{if(current&&((current.heading||"")||(current.body||"").trim()))pages.push(current);};
+ for(const raw of lines){const line=raw.trim();if(!line)continue;
+  if(line==="목차"){push();current={kind:"toc",heading:"목차",body:[]};continue;}
+  if(/^TOWN 2070/.test(line))continue;
+  if(/^제\d+장\./.test(line)){chapter=line;continue;}
+  const page=line.match(/^(\d+)쪽\.\s*(.+)$/);
+  if(page){push();current={kind:"page",chapter,heading:page[2],body:[]};continue;}
+  if(current){if(current.kind==="toc")current.body.push(line);else current.body.push(line);}
+  else if(line)current={kind:"page",chapter,heading:"",body:[line]};
+ }
+ push();
+ if(!pages.length)pages.push({kind:"page",chapter:"",heading:"",body:[String(value||"")]});
+ const renderPage=(p,i)=>{if(p.kind==="toc")return '<div class="book-page book-page-toc" data-book-page="'+i+'" '+(i?'hidden':'')+'><div class="book-page-inner"><div class="book-page-kicker">TOWN 2070 · ARCHIVE</div><h3 class="book-page-title">목차</h3><div class="book-page-toc-list">'+p.body.map(x=>'<div>'+esc(x)+'</div>').join("")+'</div></div></div>';return '<article class="book-page" data-book-page="'+i+'" '+(i?'hidden':'')+'><div class="book-page-inner"><div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070 · ARCHIVE")+'</div><h3 class="book-page-title">'+esc(p.heading||p.chapter||"기록")+'</h3><div class="book-page-copy">'+p.body.map(x=>'<p>'+esc(x)+'</p>').join("")+'</div></div></article>';};
+ return '<div class="book-reader" data-book-reader><div class="book-reader-pages">'+pages.map(renderPage).join("")+'</div><div class="book-reader-controls"><button type="button" data-book-prev disabled aria-label="이전 페이지">← 이전</button><span class="book-reader-hint">페이지를 눌러 다음 장으로 넘기세요</span><button type="button" data-book-next '+(pages.length===1?'disabled':'')+' aria-label="다음 페이지">다음 →</button></div></div>';
+};
+document.addEventListener("click",event=>{
+ const next=event.target.closest("[data-book-next]"),prev=event.target.closest("[data-book-prev]"),page=event.target.closest(".book-page");
+ const reader=event.target.closest("[data-book-reader]")||(next||prev||page)?.closest("[data-book-reader]");
+ if(!reader)return;
+ const all=[...reader.querySelectorAll("[data-book-page]")];let current=all.findIndex(x=>!x.hidden);if(current<0)current=0;
+ let target=current;
+ if(next)target=Math.min(all.length-1,current+1);else if(prev)target=Math.max(0,current-1);else if(page&&event.target===page)target=Math.min(all.length-1,current+1);else return;
+ all.forEach((x,i)=>x.hidden=i!==target);
+ const back=reader.querySelector("[data-book-prev]"),forward=reader.querySelector("[data-book-next]");
+ back.disabled=target===0;forward.disabled=target===all.length-1;
+});
  const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=[{bg:"#f3e8dc",a:"#d17b58",b:"#e8bd83",c:"#6b8b82"},{bg:"#e4edf0",a:"#6b91a0",b:"#c6d9cf",c:"#d69a76"},{bg:"#eee8f3",a:"#927ba8",b:"#d9bfd7",c:"#a8b8a0"},{bg:"#f1eee0",a:"#c2a65d",b:"#e3c9a0",c:"#829b83"},{bg:"#e9e8e2",a:"#7c9289",b:"#d4b7a1",c:"#9c8aa5"}];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%5;const raw=String(item.coverUrl||"");const src=/^(https?:\/\/|\/|\.\/)/i.test(raw)?raw:"";if(type==="publication"){const p=palette[idx];const art='<svg class="cover-art" viewBox="0 0 112 154" aria-hidden="true"><circle cx="84" cy="40" r="27" fill="'+p.b+'"/><path d="M-8 116 Q22 65 53 104 T124 83 V160 H-8Z" fill="'+p.a+'"/><path d="M-8 130 Q27 93 55 123 T124 108 V160 H-8Z" fill="'+p.c+'"/><path d="M18 65 Q40 22 65 61" fill="none" stroke="#ffffffb0" stroke-width="2"/></svg>';return '<div class="archive-cover publication-cover" style="--cover-bg:'+p.bg+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':art)+'<span>'+esc(n)+'</span><strong>'+esc(item.title||"TOWN JOURNAL")+'</strong><small>TOWN 2070 · 시민 간행물</small></div>';}const colors=["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];return '<div class="archive-cover" style="--cover:'+colors[idx]+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'')+'<span>'+esc(n)+'</span><strong>'+esc(item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
  const reactionBar=(item,type)=>'<div class="archive-recommend"><button type="button" class="archive-recommend-btn" data-recommend-type="'+type+'" data-recommend-id="'+esc(item.id)+'" aria-pressed="false" title="이 책 추천하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm3 11h7.2a2 2 0 0 0 1.95-1.55l1.4-6A2 2 0 0 0 18.6 11H14l.7-3.4A2.2 2.2 0 0 0 12.55 5L8 10v11Z"/></svg></button><span data-recommend-count="'+esc(item.id)+'">0</span></div>';
  const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 기록')+'</small><b>'+esc(x.issueNo||"간행물")+'</b>'+reactionBar(x,"publication")+'<details><summary>간행물 열람</summary><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p><p>'+renderBookContent(x.content||'')+'</p></details></div></article>').join('');
