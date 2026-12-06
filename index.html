@@ -440,7 +440,7 @@ function renderPublicArchive(archive){
  for(const raw of lines){
   let line=raw.trim();
   if(!line||/^총\s*\d+\s*쪽$/.test(line)||/^TOWN2070-EDITION:/i.test(line)||/^TOWN 2070\s*[·|]/i.test(line)||/^n{2,}$/i.test(line)||/^\d+\s*\/\s*\d+$/.test(line))continue;
-  line=line.replace(/n{2,}/gi," ").replace(/n\s*\/\s*n/gi," ").replace(/\d+\s*\/\s*\d+/g," ").trim();
+  line=line.replace(/\bn{2,}\b/gi," ").replace(/\bn\s*\/\s*n\b/gi," ").trim();
   if(!line)continue;
   if(line==="목차"){push();current={kind:"toc",heading:"목차",body:[]};inToc=true;continue;}
   const chapterMatch=line.match(/^제\s*\d+\s*장[.．]\s*(.+)$/);
