@@ -561,8 +561,14 @@ export default async function handler(req, res) {
     console.error('Admin API error:', { stage, name: error?.name, message: error?.message, code: error?.code, details: error?.details, hint: error?.hint, stack: error?.stack });
     const code = String(error?.code || '');
     const message = String(error?.message || '');
-    if (code === '42P01' || code === 'PGRST205' || /town2070_admin_settings.*(does not exist|not found)|could not find the table/i.test(message)) {
+    if (/town2070_archive_comments/i.test(message) || /town2070_archive_comments/i.test(String(error?.details || ''))) {
+      return res.status(500).json({ error: '검수 의견 테이블이 없습니다. Supabase SQL Editor에서 supabase/archive-comments.sql 파일의 SQL을 실행해 주세요.' });
+    }
+    if (/town2070_admin_settings/i.test(message) || /town2070_admin_settings/i.test(String(error?.details || ''))) {
       return res.status(500).json({ error: '관리자 설정 테이블이 없습니다. Supabase SQL Editor에서 supabase/admin-settings.sql 파일의 SQL을 실행해 주세요.' });
+    }
+    if ((code === '42P01' || code === 'PGRST205') && !/town2070_archive_comments|town2070_admin_settings/i.test(message)) {
+      return res.status(500).json({ error: '필요한 데이터베이스 테이블을 찾을 수 없습니다. Supabase SQL 설정을 확인해 주세요.' });
     }
     if (code === '42501' || /permission denied|row-level security/i.test(message)) {
       return res.status(500).json({ error: 'Supabase 데이터베이스 권한 오류입니다. Vercel의 SUPABASE_SECRET_KEY 환경변수를 확인해 주세요.' });
