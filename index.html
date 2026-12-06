@@ -268,7 +268,7 @@ main{min-width:0}
 
 .archive-reader-details{width:100%;min-width:0}.book-reader{width:100%;max-width:none}.book-page-inner{max-width:1040px}.book-page,.book-page-inner{min-height:600px}.book-reader-controls{grid-template-columns:1fr auto 1fr}.book-reader-hint{font-variant-numeric:tabular-nums}
 @media(max-width:700px){.book-page,.book-page-inner{min-height:520px}.book-page-inner{padding:28px 20px}}
-</style>
+.book-review{margin-top:22px;padding-top:16px;border-top:1px solid #e8e1d4}.book-review h4{font-size:13px;margin:0 0 8px;color:#35423e}.book-review-list{display:grid;gap:8px;margin:10px 0}.book-review-comment{padding:9px 11px;border:1px solid #e5e0d7;border-radius:9px;background:#fff;font-size:12px;line-height:1.6}.book-review-comment small{display:block;color:#8b918b;margin-bottom:4px}.book-review-form{display:grid;grid-template-columns:1fr 1fr;gap:7px}.book-review-form input,.book-review-form textarea{min-width:0;border:1px solid #d8d2c6;border-radius:8px;padding:9px;background:white;font:inherit;font-size:12px}.book-review-form textarea{grid-column:1/-1;min-height:72px;resize:vertical}.book-review-form button{grid-column:1/-1;border:0;border-radius:8px;padding:10px;background:#314b4a;color:white;font-weight:700;cursor:pointer}.book-review-note{font-size:10px;color:#8b918b;margin-top:7px}.book-review-status{font-size:11px;color:#527481;margin-top:6px;min-height:16px}@media(max-width:560px){.book-review-form{grid-template-columns:1fr}}</style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
 <link rel="apple-touch-icon" href="/town2070-icon.svg">
@@ -441,7 +441,7 @@ function renderPublicArchive(archive){
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  const esc=escapeHtml;
- const renderBookContent=(value)=>{
+ const renderBookContent=(value,item,type)=>{
  const raw=String(value||"").replace(/\\n/g,"\n").replace(/\r/g,"");
  const lines=raw.split("\n").map(x=>x.trim()).filter(Boolean);
  const chunks=[];let chapter="",heading="",buffer="";
@@ -458,7 +458,7 @@ function renderPublicArchive(archive){
  }
  flush();
  if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
- const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+'<div class="book-page-copy"><p>'+esc(p.body)+'</p></div></div></article>').join("");
+ const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+'<div class="book-page-copy"><p>'+esc(p.body)+'</p></div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
  return '<div class="book-reader" data-book-reader><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></div>';
 };
@@ -485,6 +485,30 @@ window.turnBookPage=function(reader,delta){
  let current=Number(reader.dataset.currentPage||0);if(!Number.isInteger(current)||current<0||current>=pages.length)current=pages.findIndex(p=>!p.hidden);if(current<0)current=0;
  window.goToBookPage(reader,current+delta);
 };
+window.loadBookReview=async function(panel){
+ if(!panel||panel.dataset.loaded==="1")return;
+ panel.dataset.loaded="1";const list=panel.querySelector("[data-review-list]");
+ try{const q=new URLSearchParams({type:panel.dataset.type,itemId:panel.dataset.itemId,page:panel.dataset.page});
+ const r=await fetch("/api/admin?action=archive-comments&"+q.toString(),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"댓글을 불러오지 못했습니다.");
+ list.innerHTML=(d.comments||[]).map(c=>'<article class="book-review-comment"><small>'+escReview(c.author_name)+' · '+(c.author_type==="citizen"?"시민":"방문자")+' · '+new Date(c.created_at).toLocaleString("ko-KR")+'</small>'+escReview(c.comment)+'</article>').join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
+ }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}
+};
+window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
+if(!window.__townArchiveReviewBound){
+ window.__townArchiveReviewBound=true;
+ document.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-review-submit]");if(!button)return;
+ const panel=button.closest("[data-review-panel]");if(!panel)return;
+ const name=panel.querySelector("[data-review-name]").value.trim(),comment=panel.querySelector("[data-review-comment]").value.trim(),status=panel.querySelector("[data-review-status]");
+ if(!name||comment.length<3){status.textContent="작성자 이름과 3자 이상의 의견을 입력해 주세요.";return;}
+ button.disabled=true;status.textContent="등록 중입니다.";
+ try{const visitorId=getArchiveVisitorId();const isCitizen=(typeof citizens!=="undefined"&&citizens.some(c=>c.name===name));
+ const r=await fetch("/api/admin?action=archive-comment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:panel.dataset.type,itemId:panel.dataset.itemId,page:Number(panel.dataset.page),visitorId,authorName:name,authorType:isCitizen?"citizen":"visitor",comment})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error||"댓글을 등록하지 못했습니다.");
+ panel.querySelector("[data-review-comment]").value="";panel.dataset.loaded="0";await window.loadBookReview(panel);status.textContent="검수 의견이 등록되었습니다.";
+ }catch(e){status.textContent=e.message||"등록에 실패했습니다.";}finally{button.disabled=false;}
+ });
+}
 window.goToBookPage=function(reader,index){
  if(!reader||!reader.matches("[data-book-reader]"))return;
  const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
@@ -493,13 +517,13 @@ window.goToBookPage=function(reader,index){
  const prev=reader.querySelector("[data-book-prev]"),forward=reader.querySelector("[data-book-next]"),first=reader.querySelector("[data-book-first]"),label=reader.querySelector("[data-book-current]");
  if(prev)prev.disabled=next===0;if(first)first.disabled=next===0;if(forward)forward.disabled=next===pages.length-1;if(label)label.textContent=(next+1)+" / "+pages.length+"쪽";
  const strip=reader.querySelector("[data-book-page-strip]");
- if(strip){const buttons=strip.querySelectorAll("[data-book-jump]");buttons.forEach((b,i)=>{if(i===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const active=buttons[next];if(active)strip.scrollTo({left:Math.max(0,active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2),behavior:"smooth"});}
+ if(strip){const buttons=strip.querySelectorAll("[data-book-jump]");buttons.forEach((b,i)=>{if(i===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const active=buttons[next];if(active)strip.scrollTo({left:Math.max(0,active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2),behavior:"smooth"});}const review=pages[next].querySelector("[data-review-panel]");if(review)window.loadBookReview(review);
 };
  const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=[{bg:"#f3e8dc",a:"#d17b58",b:"#e8bd83",c:"#6b8b82"},{bg:"#e4edf0",a:"#6b91a0",b:"#c6d9cf",c:"#d69a76"},{bg:"#eee8f3",a:"#927ba8",b:"#d9bfd7",c:"#a8b8a0"},{bg:"#f1eee0",a:"#c2a65d",b:"#e3c9a0",c:"#829b83"},{bg:"#e9e8e2",a:"#7c9289",b:"#d4b7a1",c:"#9c8aa5"}];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%5;const raw=String(item.coverUrl||"");const src=/^(https?:\/\/|\/|\.\/)/i.test(raw)?raw:"";if(type==="publication"){const p=palette[idx];const art='<svg class="cover-art" viewBox="0 0 112 154" aria-hidden="true"><circle cx="84" cy="40" r="27" fill="'+p.b+'"/><path d="M-8 116 Q22 65 53 104 T124 83 V160 H-8Z" fill="'+p.a+'"/><path d="M-8 130 Q27 93 55 123 T124 108 V160 H-8Z" fill="'+p.c+'"/><path d="M18 65 Q40 22 65 61" fill="none" stroke="#ffffffb0" stroke-width="2"/></svg>';return '<div class="archive-cover publication-cover" style="--cover-bg:'+p.bg+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':art)+'<span>'+esc(n)+'</span><strong>'+esc(item.title||"TOWN JOURNAL")+'</strong><small>TOWN 2070 · 시민 간행물</small></div>';}const colors=["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];return '<div class="archive-cover" style="--cover:'+colors[idx]+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'')+'<span>'+esc(n)+'</span><strong>'+esc(item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
  const reactionBar=(item,type)=>'<div class="archive-recommend"><button type="button" class="archive-recommend-btn" data-recommend-type="'+type+'" data-recommend-id="'+esc(item.id)+'" aria-pressed="false" title="이 책 추천하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm3 11h7.2a2 2 0 0 0 1.95-1.55l1.4-6A2 2 0 0 0 18.6 11H14l.7-3.4A2.2 2.2 0 0 0 12.55 5L8 10v11Z"/></svg></button><span data-recommend-count="'+esc(item.id)+'">0</span></div>';
- const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work"><div class="archive-work-top">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 간행물')+'</small><b>'+esc(x.issueNo||"간행물")+'</b><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p>'+reactionBar(x,"publication")+'</div></div><details class="archive-reader-details"><summary>책 펼쳐 읽기</summary>'+renderBookContent(x.content||'')+'</details></article>').join('');
+ const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work"><div class="archive-work-top">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 간행물')+'</small><b>'+esc(x.issueNo||"간행물")+'</b><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p>'+reactionBar(x,"publication")+'</div></div><details class="archive-reader-details"><summary>책 펼쳐 읽기</summary>'+renderBookContent(x.content||'',x,'publication')+'</details></article>').join('');
  $("archivePublications").innerHTML=publicationMarkup||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
- $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book archive-work"><div class="archive-work-top">'+cover(x,"library")+'<div class="archive-work-info"><h4>'+esc(x.title)+'</h4><p class="muted">저자 · '+esc(x.author||"TOWN 2070 편집부")+'</p>'+reactionBar(x,"library")+'</div></div><details class="archive-reader-details"><summary>책 펼쳐 읽기</summary>'+renderBookContent(x.content||x.description||'')+'</details></article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
+ $("archiveLibrary").innerHTML=library.map(x=>'<article class="archive-book archive-work"><div class="archive-work-top">'+cover(x,"library")+'<div class="archive-work-info"><h4>'+esc(x.title)+'</h4><p class="muted">저자 · '+esc(x.author||"TOWN 2070 편집부")+'</p>'+reactionBar(x,"library")+'</div></div><details class="archive-reader-details"><summary>책 펼쳐 읽기</summary>'+renderBookContent(x.content||x.description||'',x,'library')+'</details></article>').join('')||'<p class="notice">아직 공개된 자료가 없습니다.</p>';
  loadArchiveRecommendations([...publications.map(x=>({id:x.id,type:"publication"})),...library.map(x=>({id:x.id,type:"library"}))],visitorId);
 
 }
