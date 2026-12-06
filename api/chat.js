@@ -330,8 +330,8 @@ export default async function handler(req, res) {
   const message = cleanString(body.message, 2000);
 
   if (action !== 'opening') {
+    const violation = isModerationViolation(message);
     try {
-      const violation = isModerationViolation(message);
       const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
       if (moderation.blocked || moderation.violation) {
         return res.status(200).json({
