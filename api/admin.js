@@ -257,6 +257,9 @@ export default async function handler(req, res) {
       if (settingsError) throw settingsError;
       const books = type === 'library' ? settings?.config?.archive?.library : settings?.config?.archive?.publications;
       if (!(Array.isArray(books) ? books : []).some(x => x.id === itemId && x.published !== false)) return res.status(404).json({ error: '공개된 책을 찾을 수 없습니다.' });
+      const isRegisteredCitizen = (settings?.config?.citizens || []).some(c => String(c.name || '').trim() === authorName);
+      if (authorType === 'citizen' && !isRegisteredCitizen) return res.status(400).json({ error: '등록된 시민 이름을 확인할 수 없습니다.' });
+      if (authorType === 'visitor' && isRegisteredCitizen) return res.status(400).json({ error: '등록 시민은 시민 유형으로 작성해 주세요.' });
       const { count, error: rateError } = await client.from('town2070_archive_comments')
         .select('id', { count: 'exact', head: true }).eq('visitor_id', visitorId)
         .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
