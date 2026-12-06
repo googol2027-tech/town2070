@@ -281,6 +281,7 @@ function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
 async function generateJson(ai, prompt, maxTokens = 1200) {
   const interaction = await ai.interactions.create({
     model: 'gemini-3.5-flash-lite',
+    store: false,
     input: prompt,
     generation_config: {
       max_output_tokens: maxTokens,
@@ -344,10 +345,26 @@ export default async function handler(req, res) {
         });
       }
     } catch (moderationError) {
-      console.error('Chat moderation error:', moderationError);
-      return res.status(503).json({
-        error: '대화 가이드라인 서비스를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.'
+      console.error('Chat moderation error:', {
+        name: moderationError?.name,
+        message: moderationError?.message,
+        code: moderationError?.code,
+        details: moderationError?.details,
+        hint: moderationError?.hint,
+        stack: moderationError?.stack
       });
+
+      // The local moderation check above still blocks prohibited content.
+      // A temporary database/RPC outage must not disable all normal chat.
+      if (violation) {
+        return res.status(200).json({
+          moderated: true,
+          violation: true,
+          violationCount: 1,
+          blockedUntil: null,
+          error: '비속어 또는 노골적인 성적 표현은 사용할 수 없습니다. (가이드라인 기록 서비스 일시 장애)'
+        });
+      }
     }
   }
 
@@ -400,6 +417,7 @@ ${message}`;
 
       const interaction = await ai.interactions.create({
         model: 'gemini-3.5-flash-lite',
+        store: false,
         input: prompt,
         generation_config: {
           max_output_tokens: 800,
