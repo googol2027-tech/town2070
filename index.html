@@ -696,42 +696,55 @@ async function loadCityNews(){
  }catch(error){console.warn("도시 소식 불러오기 실패",error);}
 }
 function renderCityNews(){
- const render=(target,items)=>{
-  const el=$(target);if(!el)return;
-  if(!items.length){el.innerHTML='<div class="tiny">현재 등록된 도시 소식이 없습니다.</div>';return;}
-  el.innerHTML=items.map(ev=>{
-   const reactions=cityNewsReactions.filter(r=>r.event_id===ev.id);
-   const counts=reactions.reduce((acc,r)=>{acc[r.reaction]=(acc[r.reaction]||0)+1;return acc;},{});
-   const own=reactions.find(r=>r.citizen_name===selected);
-   const choices=["기대돼요","걱정돼요","좋아요","관심 있어요"];
-   return '<div class="city-news-card"><div><b>'+town2070Icon(ev.icon||ev.category||"notice")+' '+escapeHtml(ev.title)+'</b><span class="tag">'+escapeHtml(ev.category||"소식")+'</span></div><div class="city-news-meta">'+new Date(ev.created_at).toLocaleString("ko-KR")+'</div><p style="font-size:11px;line-height:1.65;color:var(--muted);white-space:pre-wrap">'+escapeHtml(ev.content)+'</p><div class="city-news-actions">'+choices.map(v=>'<button type="button" data-news-reaction="'+ev.id+'" data-reaction="'+v+'">'+v+' '+(counts[v]||0)+'</button>').join("")+'</div><div class="city-news-meta">반응 시민 '+reactions.length+'명'+(own?' · '+escapeHtml(selected)+'의 반응: '+escapeHtml(own.reaction):'')+'</div></div>';
-  }).join("");
- };
+ function render(target,items){
+  var el=$(target);
+  if(!el)return;
+  if(!items||!items.length){el.innerHTML='<div class="tiny">현재 등록된 도시 소식이 없습니다.</div>';return;}
+  var cards=[];
+  for(var i=0;i<items.length;i++){
+   var ev=items[i];
+   var reactions=cityNewsReactions.filter(function(r){return r.event_id===ev.id;});
+   var counts={};
+   for(var j=0;j<reactions.length;j++){var reaction=reactions[j].reaction;counts[reaction]=(counts[reaction]||0)+1;}
+   var own=reactions.find(function(r){return r.citizen_name===selected;});
+   var choices=["기대돼요","걱정돼요","좋아요","관심 있어요"];
+   var buttons=[];
+   for(var k=0;k<choices.length;k++){var choice=choices[k];buttons.push('<button type="button" data-news-reaction="'+ev.id+'" data-reaction="'+choice+'">'+choice+' '+(counts[choice]||0)+'</button>');}
+   cards.push('<div class="city-news-card"><div><b>'+town2070Icon(ev.icon||ev.category||"notice")+' '+escapeHtml(ev.title)+'</b><span class="tag">'+escapeHtml(ev.category||"소식")+'</span></div><div class="city-news-meta">'+new Date(ev.created_at).toLocaleString("ko-KR")+'</div><p style="font-size:11px;line-height:1.65;color:var(--muted);white-space:pre-wrap">'+escapeHtml(ev.content)+'</p><div class="city-news-actions">'+buttons.join("")+'</div><div class="city-news-meta">반응 시민 '+reactions.length+'명'+(own?' · '+escapeHtml(selected)+'의 반응: '+escapeHtml(own.reaction):'')+'</div></div>');
+  }
+  el.innerHTML=cards.join("");
+ }
  render("eventPreview",cityNews.slice(0,4));
  render("allEvents",cityNews);
- const allEvents=$("allEvents");
+ var allEvents=$("allEvents");
  if(allEvents&&cityNews.length){
-  const selector=document.createElement("label");
+  var selector=document.createElement("label");
   selector.style.cssText="display:block;margin-bottom:12px;font-size:11px;color:var(--muted)";
   selector.textContent="반응을 남길 시민 ";
-  const select=document.createElement("select");
+  var select=document.createElement("select");
   select.id="newsCitizenSelect";
   select.style.cssText="margin-left:8px;padding:8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)";
-  select.innerHTML=visibleCitizens().map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
-  if(visibleCitizens().some(c=>c.name===selected))select.value=selected;
-  selector.append(select);allEvents.prepend(selector);
+  select.innerHTML=visibleCitizens().map(function(c){return '<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>';}).join("");
+  if(visibleCitizens().some(function(c){return c.name===selected;}))select.value=selected;
+  selector.append(select);
+  allEvents.prepend(selector);
  }
- document.querySelectorAll("[data-news-reaction]").forEach(button=>button.addEventListener("click",async()=>{
-  const citizenName=$("newsCitizenSelect")?.value||visibleCitizens()[0]?.name;
-  if(!citizenName){alert("반응을 남길 시민이 없습니다.");return;}
-  const comment=prompt(citizenName+" 시민의 의견을 남겨 주세요. (선택 사항)","")||"";
-  button.disabled=true;
-  try{
-   const response=await fetch("/api/admin?action=event-reaction",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:button.dataset.newsReaction,citizenName,reaction:button.dataset.reaction,comment})});
-   const data=await response.json();if(!response.ok)throw new Error(data.error||"반응 저장 실패");
-   await loadCityNews();
-  }catch(error){alert(error.message);}finally{button.disabled=false;}
- }));
+ var reactionButtons=document.querySelectorAll("[data-news-reaction]");
+ for(var n=0;n<reactionButtons.length;n++){
+  reactionButtons[n].addEventListener("click",async function(){
+   var button=this;
+   var citizenName=$("newsCitizenSelect")?.value||visibleCitizens()[0]?.name;
+   if(!citizenName){alert("반응을 남길 시민이 없습니다.");return;}
+   var comment=prompt(citizenName+" 시민의 의견을 남겨 주세요. (선택 사항)","")||"";
+   button.disabled=true;
+   try{
+    var response=await fetch("/api/admin?action=event-reaction",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventId:button.dataset.newsReaction,citizenName:citizenName,reaction:button.dataset.reaction,comment:comment})});
+    var data=await response.json();
+    if(!response.ok)throw new Error(data.error||"반응 저장 실패");
+    await loadCityNews();
+   }catch(error){alert(error.message);}finally{button.disabled=false;}
+  });
+ }
 }
 function visibleCitizens(){return citizens.filter(c=>c.visible!==false);}
 
