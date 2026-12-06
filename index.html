@@ -431,7 +431,10 @@ document.addEventListener("click",async e=>{
  catch(err){alert(err.message||"추천을 처리하지 못했습니다.");}
  finally{btn.disabled=false;}
 });
-function renderPublicArchive(archive){
+async function renderPublicArchive(archive){
+ const publishedBooks=await Promise.all([
+  "town2070-philosophy-history-001","town2070-education-mathematics-001","town2070-big-history-001"
+ ].map(async id=>{try{const response=await fetch("/books/"+id+".json",{cache:"no-cache"});if(!response.ok)throw new Error("책 파일을 불러오지 못했습니다.");return await response.json();}catch(error){console.error("Digital library book unavailable:",id,error);return null;}}));
  const timeline=(archive&&Array.isArray(archive.timeline)?archive.timeline:[]).filter(x=>x.published!==false).sort((a,b)=>a.year-b.year);
  const years=Array.from({length:24},(_,i)=>2047+i);
  $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'<small class="muted">기록 없음</small>')+'</section>';}).join('');
@@ -439,7 +442,8 @@ function renderPublicArchive(archive){
   $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("timelineDialogTitle").textContent=x.year+"년 "+(x.date||"")+" · "+x.title;$("timelineDialogContent").textContent=x.content+(x.citizens&&x.citizens.length?"\n\n관련 시민: "+x.citizens.join(", "):"");const dialog=$("timelineDetailDialog");if(!dialog.open)dialog.showModal();});
  const visitorId=getArchiveVisitorId();
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
- const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
+ const configuredLibrary=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
+ const library=[...publishedBooks.filter(Boolean),...configuredLibrary.filter(x=>!publishedBooks.some(b=>b&&b.id===x.id))];
  const esc=escapeHtml;
  const renderBookContent=(value,item,type)=>{
  const raw=String(value||"").replace(/\\n/g,"\n").replace(/\r/g,"");
