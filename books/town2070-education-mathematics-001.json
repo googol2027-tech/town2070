@@ -13,5 +13,6 @@
   "description": "교육 수학 · 100쪽 초판. 각 쪽의 독자 검수 댓글을 통해 보완하는 공동 검토형 전문 서적.",
   "reviewPolicy": "독자 의견 공개, 본문 수정은 관리자 검토 후 반영",
   "aiGenerated": true,
-  "pages": 100
+  "pages": 100,
+  "coverUrl": "/images/books/education-mathematics.svg"
 }
