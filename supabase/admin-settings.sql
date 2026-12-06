@@ -10,13 +10,13 @@ ALTER TABLE public.town2070_admin_settings ENABLE ROW LEVEL SECURITY;
 
 -- 서버의 service-role 키를 사용하는 관리자 API에만 쓰기 권한을 부여합니다.
 GRANT ALL PRIVILEGES ON TABLE public.town2070_admin_settings TO service_role;
-DO $
+DO $$
 BEGIN
   IF to_regclass('public.citizen_likes') IS NOT NULL THEN
     GRANT SELECT, UPDATE, DELETE ON TABLE public.citizen_likes TO service_role;
   END IF;
 END
-$;
+$$;
 
 -- 책 페이지별 시민·방문자 검수 의견
 CREATE TABLE IF NOT EXISTS public.town2070_archive_comments (
