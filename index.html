@@ -496,6 +496,7 @@ window.loadBookReview=async function(panel){
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
 if(!window.__townArchiveReviewBound){
  window.__townArchiveReviewBound=true;
+ document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const panel=details.querySelector("[data-review-panel]");if(panel)window.loadBookReview(panel);}},true);
  document.addEventListener("click",async event=>{
  const button=event.target.closest("[data-review-submit]");if(!button)return;
  const panel=button.closest("[data-review-panel]");if(!panel)return;
