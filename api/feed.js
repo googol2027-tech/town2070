@@ -242,7 +242,8 @@ async function getRecentHistory(supabase) {
 }
 
 function randomIntervalHours() {
-  return Math.floor(Math.random() * 6) + 1;
+  // GitHub Actions runs hourly; keep the next eligible run aligned to that cadence.
+  return 1;
 }
 
 export default async function handler(req, res) {
