@@ -361,6 +361,8 @@ export default async function handler(req, res) {
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: {
+        apiVersion: 'v1beta',
+        timeout: 55000,
         retryOptions: {
           attempts: 2,
           initialDelay: 1000,
@@ -428,7 +430,13 @@ ${message}`;
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
-    const relationshipContext = await loadRelationshipContext([...allowedNames]);
+    let relationshipContext = '';
+    try {
+      relationshipContext = await loadRelationshipContext([...allowedNames]);
+    } catch (relationshipError) {
+      console.error('Chat relationship context unavailable:', relationshipError);
+      relationshipContext = '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.';
+    }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
 
 
@@ -622,10 +630,16 @@ ${message}
     });
 
   } catch (error) {
-    console.error('Gemini API error:', error);
+    console.error('Gemini API error:', {
+      name: error?.name,
+      message: error?.message,
+      status: error?.status,
+      code: error?.code,
+      stack: error?.stack
+    });
 
     return res.status(502).json({
-      error: 'Gemini 응답을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+      error: `Gemini 응답을 가져오지 못했습니다: ${String(error?.message || '알 수 없는 오류').slice(0, 500)}`
     });
   }
 }
