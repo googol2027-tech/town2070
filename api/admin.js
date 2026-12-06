@@ -322,6 +322,18 @@ export default async function handler(req, res) {
     const supabase = db();
 
 
+    if (action === 'moderated-messages' && req.method === 'GET') {
+      const limit = Math.min(200, Math.max(1, Number(req.query?.limit) || 100));
+      const source = String(req.query?.source || '');
+      let query = supabase.from('town2070_moderated_messages')
+        .select('id,source_type,original_text,citizen_name,created_at')
+        .order('created_at', { ascending: false }).limit(limit);
+      if (source === 'visitor' || source === 'citizen') query = query.eq('source_type', source);
+      const { data, error } = await query;
+      if (error) throw error;
+      return res.status(200).json({ messages: data || [] });
+    }
+
     if (action === 'events' && req.method === 'GET') {
       const { data, error } = await supabase.from('town2070_events')
         .select('id,title,category,icon,content,published,created_at,updated_at')
