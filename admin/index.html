@@ -448,7 +448,6 @@ const expandSingularity=(chapters)=>chapters.map(ch=>({...ch,pages:ch.pages.map(
  ];
  return heading+"::"+body+"\n\n"+added.join("\n\n");
  })}));
-};
 const expandedSingularity=expandSingularity(singularityChapters);
 
 async function load(){
