@@ -9,12 +9,29 @@ function cleanString(value, maxLength = 500) {
 }
 
 function parseJson(value) {
-  const cleaned = String(value || '')
+  let cleaned = String(value || '')
     .trim()
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '');
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, '')
+    .replace(/\s*\x60\x60\x60$/, '')
+    .replace(/,\s*([}\]])/g, '$1');
 
-  return JSON.parse(cleaned);
+  try {
+    return JSON.parse(cleaned);
+  } catch (firstError) {
+    // JSON 외부에 설명 문구가 섞인 경우 첫 번째 객체만 추출합니다.
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      const candidate = cleaned.slice(start, end + 1)
+        .replace(/,\s*([}\]])/g, '$1');
+      try {
+        return JSON.parse(candidate);
+      } catch (_) {
+        // 최초 파싱 오류를 보존합니다.
+      }
+    }
+    throw firstError;
+  }
 }
 
 function getKoreanTime() {
@@ -237,6 +254,7 @@ export default async function handler(req, res) {
 
   let supabase;
   let claimed = false;
+  let stage = 'request initialization';
 
   try {
     supabase = getSupabase();
@@ -378,6 +396,7 @@ ${JSON.stringify(history.events, null, 2)}
 
     const ai = new GoogleGenAI({ apiKey });
 
+    stage = 'Gemini content generation';
     const result = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',
       contents: prompt,
@@ -393,8 +412,10 @@ ${JSON.stringify(history.events, null, 2)}
       throw new Error('Gemini 응답이 비어 있습니다.');
     }
 
+    stage = 'parse Gemini JSON';
     const parsed = parseJson(rawText);
 
+    stage = 'validate generated feed';
     const feed = validateFeed(
       parsed.feed,
       allowedNames
@@ -412,6 +433,7 @@ ${JSON.stringify(history.events, null, 2)}
     // 이번 생성에 사용할 고유 슬롯
     const slotStart = new Date().toISOString();
 
+    stage = 'save citizen feed';
     // 시민 피드 저장: 시민별 created_at 적용
     const postRows = feed.map((item, index) => ({
       citizen_name: item.name,
@@ -433,6 +455,7 @@ ${JSON.stringify(history.events, null, 2)}
       createdAt: staggeredTimes[index]
     }));
 
+    stage = 'save city announcement';
     // 도시 공지 저장
     if (event) {
       const { error: eventError } = await supabase
@@ -446,6 +469,7 @@ ${JSON.stringify(history.events, null, 2)}
       if (eventError) throw eventError;
     }
 
+    stage = 'schedule next feed update';
     // 모든 저장이 성공한 뒤 다음 업데이트 시각을 예약합니다.
     const intervalHours = randomIntervalHours();
 
@@ -476,14 +500,24 @@ ${JSON.stringify(history.events, null, 2)}
     });
 
   } catch (error) {
-    console.error('Feed API error:', error);
+    console.error('Feed API error:', { stage, message: error?.message, stack: error?.stack });
 
-    // 실패한 경우 현재 실행의 10분 잠금은 유지합니다.
-    // 즉시 재호출되어 중복 생성되는 것을 막습니다.
+    // 생성/검증 단계 실패 시 예약 잠금을 해제해 다음 실행에서 재시도합니다.
+    if (claimed && supabase && ['Gemini content generation', 'parse Gemini JSON', 'validate generated feed'].includes(stage)) {
+      try {
+        const retryAt = new Date().toISOString();
+        await supabase.from('city_feed_schedule')
+          .update({ next_run_at: retryAt, updated_at: retryAt })
+          .eq('id', 1);
+      } catch (scheduleError) {
+        console.error('Feed schedule recovery error:', scheduleError);
+      }
+    }
 
     return res.status(502).json({
       error: '피드 생성 또는 저장에 실패했습니다.',
-      detail: error.message,
+      detail: error?.message || '알 수 없는 오류',
+      stage,
       claimed
     });
   }
