@@ -483,6 +483,7 @@ async function renderPublicArchive(archive){
   const topic=String(p.heading||"").split(/[—–-]/)[0].trim();
   const bodyText=String(p.body||"");
   const title=String(item?.title||"");
+  if(type==="publication"||/특이점\s*이후의\s*시대/.test(title))return "";
   const isMath=/수학/.test(bookKind+" "+title),isScience=/과학|빅히스토리/.test(bookKind+" "+title),isPhilosophy=/철학/.test(bookKind+" "+title);
   const escSvg=v=>esc(String(v));
   const frame=(inner,caption)=>'<figure class="book-visual" role="img" aria-label="'+esc(caption)+'"><svg viewBox="0 0 360 190" width="100%" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
