@@ -124,9 +124,12 @@ async function loadServiceUsage(){
   const d=await request("/api/service-usage");
   const sup=d.supabase||{},ver=d.vercel||{},gem=d.gemini||{};
   let supDetails="";
-  if(sup.databaseDisk&&typeof sup.databaseDisk==="object"){
-   const entries=Object.entries(sup.databaseDisk).slice(0,8);
-   supDetails=entries.map(([k,v])=>usageMetric("DB "+k,typeof v==="object"?JSON.stringify(v):v)).join("");
+  if(sup.databaseDisk?.metrics){
+   const m=sup.databaseDisk.metrics,gb=n=>(Number(n||0)/1024/1024/1024).toFixed(2)+" GB";
+   supDetails+=usageMetric("데이터베이스 디스크 사용량",gb(m.fs_used_bytes));
+   supDetails+=usageMetric("파일 시스템 전체",gb(m.fs_size_bytes));
+   supDetails+=usageMetric("남은 파일 시스템 공간",gb(m.fs_avail_bytes));
+   supDetails+='<p class="muted">파일 시스템 여유 공간이며 요금제 월간 저장 한도와는 다를 수 있습니다.</p>';
   }
   if(sup.totalApiRequests)supDetails+=usageMetric("API 요청 통계",JSON.stringify(sup.totalApiRequests).slice(0,500));
   if(sup.apiCounts)supDetails+=usageMetric("최근 API 요청",JSON.stringify(sup.apiCounts).slice(0,500));
