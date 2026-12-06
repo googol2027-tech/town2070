@@ -407,7 +407,7 @@ function renderPublicArchive(archive){
  for(const raw of lines){const line=raw.trim();if(!line||/^총 \d+쪽$/.test(line))continue;
   if(line==="목차"){push();current={kind:"toc",heading:"목차",body:[]};continue;}
   if(/^TOWN 2070/.test(line))continue;
-  if(/^제\d+장\./.test(line)){chapter=line;continue;}
+  if(/^제\d+장\./.test(line)){if(current&&current.kind==="toc"&&line.includes("·")){current.body.push(line);continue;}push();current=null;chapter=line;continue;}
   const page=line.match(/^(\d+)쪽\.\s*(.+)$/);
   if(page){push();current={kind:"page",chapter,heading:page[2],body:[]};continue;}
   if(current){if(current.kind==="toc")current.body.push(line);else current.body.push(line);}
@@ -424,7 +424,7 @@ document.addEventListener("click",event=>{
  if(!reader)return;
  const all=[...reader.querySelectorAll("[data-book-page]")];let current=all.findIndex(x=>!x.hidden);if(current<0)current=0;
  let target=current;
- if(next)target=Math.min(all.length-1,current+1);else if(prev)target=Math.max(0,current-1);else if(page&&event.target===page)target=Math.min(all.length-1,current+1);else return;
+ if(next)target=Math.min(all.length-1,current+1);else if(prev)target=Math.max(0,current-1);else if(page)target=Math.min(all.length-1,current+1);else return;
  all.forEach((x,i)=>x.hidden=i!==target);
  const back=reader.querySelector("[data-book-prev]"),forward=reader.querySelector("[data-book-next]");
  back.disabled=target===0;forward.disabled=target===all.length-1;
