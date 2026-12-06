@@ -93,6 +93,15 @@ function isModerationViolation(value) {
   const normalized = normalizeModerationText(value);
   return BLOCKED_TERMS.some(term => normalized.includes(normalizeModerationText(term)));
 }
+async function archiveModeratedMessage({ sourceType, originalText, visitorId = null, citizenName = null }) {
+ const text=cleanString(originalText,2000);if(!text)return;
+ const {SUPABASE_URL,SUPABASE_SECRET_KEY}=process.env;
+ if(!SUPABASE_URL||!SUPABASE_SECRET_KEY)throw new Error("Moderation archive database configuration is missing.");
+ const supabase=createClient(SUPABASE_URL,SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {error}=await supabase.from("town2070_moderated_messages").insert({source_type:sourceType,original_text:text,visitor_id:visitorId||null,citizen_name:citizenName||null});
+ if(error)throw error;
+}
+
 async function recordModeration(visitorId, violation) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId || "")) {
     throw new Error("대화 세션 식별자를 확인할 수 없습니다.");
@@ -331,6 +340,7 @@ export default async function handler(req, res) {
 
   if (action !== 'opening') {
     const violation = isModerationViolation(message);
+    if(violation){try{await archiveModeratedMessage({sourceType:"visitor",originalText:message,visitorId:cleanString(body.visitorId,80)});}catch(e){console.error("Moderated visitor archive failed:",e?.message);}}
     try {
       const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
       if (moderation.blocked || moderation.violation) {
@@ -524,9 +534,11 @@ ${relationshipPrompt}
         throw new Error('선택한 시민 모두의 첫 대화를 생성하지 못했습니다. 다시 시도해 주세요.');
       }
 
-      const safeReplies = replies.map(reply => isModerationViolation(reply.text)
-        ? { name: reply.name, text: "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.", moderated: true }
-        : reply);
+      const safeReplies = await Promise.all(replies.map(async reply => {
+      if(!isModerationViolation(reply.text))return reply;
+      try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
+      return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
+    }));
       if (!safeReplies.length) {
         throw new Error("첫 대화에 유효한 시민 대사가 없습니다.");
       }
@@ -632,9 +644,11 @@ ${message}
         )].slice(0, 12)
       : replies.map(reply => reply.name);
 
-    const safeReplies = replies.map(reply => isModerationViolation(reply.text)
-      ? { name: reply.name, text: "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.", moderated: true }
-      : reply);
+    const safeReplies = await Promise.all(replies.map(async reply => {
+      if(!isModerationViolation(reply.text))return reply;
+      try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
+      return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
+    }));
     if (!safeReplies.length) {
       throw new Error("가이드라인에 맞는 시민 답변을 생성하지 못했습니다.");
     }
