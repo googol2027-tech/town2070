@@ -75,7 +75,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <div class="row"><div><label>분류</label><select id="libraryCategory"><option>도시 문서</option><option>시민 기록</option><option>뉴스와 간행물</option><option>문화와 지식</option><option>기술 자료</option><option>기타</option></select></div><div><label>설명</label><input id="libraryDescription" maxlength="500"></div></div>
 <label>본문</label><textarea id="libraryContent" maxlength="100000"></textarea><label><input type="checkbox" id="libraryPublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="saveLibrary">자료 등록</button><button type="button" class="secondary" id="resetLibrary">새 자료 작성</button></div><div id="managedLibrary"></div></div>
-<div class="card"><h2>시민 간행물 관리</h2><p class="muted">매일 오전 9시(한국 시간) 자동 발행을 목표로 하는 시민 글입니다. 등록된 시민만 필자로 지정할 수 있습니다.</p>
+<div class="card"><h2>시민 간행물 관리</h2><p class="muted">매주 월요일(한국 시간) 시민 간행물 1권과 전문 서적 1권이 자동 발행됩니다. 등록된 시민만 시민 간행물의 필자로 지정할 수 있습니다.</p>
 <input type="hidden" id="publicationEditId">
 <div class="row"><div><label>발행일</label><input id="publicationDate" type="date"></div><div><label>글 종류</label><select id="publicationGenre"><option>에세이</option><option>시</option><option>SF 단편</option><option>독립 기사</option></select></div></div>
 <div class="row"><div><label>필자</label><select id="publicationAuthor"></select></div><div><label>호수</label><input id="publicationIssueNo" maxlength="30" placeholder="예: 1호"></div></div><label>글 제목</label><input id="publicationTitle" maxlength="160"><label>표지 이미지 URL (선택)</label><input id="publicationCover" maxlength="500" placeholder="비워 두면 호수별 컬러 표지를 자동 생성합니다.">
