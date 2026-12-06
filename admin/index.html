@@ -50,7 +50,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
 <button type="button" class="secondary" id="openArchive">시민의 아카이브 관리</button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
-<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button>
+<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button><button type="button" class="secondary" id="openModeratedMessages">블라인드 메시지 보관함</button>
 </div>
 <section id="statsPanel" class="hidden">
 <div class="card"><div class="row"><div><h2>도시 운영 통계</h2><div class="muted">저장된 시민 게시물과 좋아요 기록을 집계합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -91,7 +91,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <section id="displaySettingsPanel" class="hidden">
 <div class="card"><div class="row"><h2>홈페이지 표시 설정</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="muted">홈페이지 상단 메뉴와 시민 목록에 표시할 항목을 관리합니다. 표시를 끄더라도 시민 정보와 기록은 삭제되지 않습니다.</div><h3>상단 메뉴</h3><div id="menuFields" class="menu-grid"></div><h3>홈페이지에 표시할 시민</h3><div id="citizenVisibilityFields"></div></div>
 </section>
-<section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>시민 관계망</h2><p class="muted">등록된 관계를 노드와 연결선으로 표시합니다.</p><div id="adminRelationshipGraph"></div><div id="adminRelationshipCount" class="muted"></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
+<section id="moderatedMessagesPanel" class="hidden"><div class="card"><div class="row"><div><h2>블라인드 메시지 보관함</h2><p class="muted">관리자 전용 · 시민과 방문자의 원문을 확인합니다.</p></div><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div><label>메시지 종류</label><select id="moderatedSource"><option value="">전체</option><option value="visitor">방문자</option><option value="citizen">시민</option></select></div><button type="button" id="refreshModeratedMessages">새로고침</button></div><div id="moderatedMessagesList" class="muted">보관된 메시지를 불러오세요.</div></div></section><section id="relationshipManagementPanel" class="hidden"><div class="card"><div class="row"><h2>시민 관계 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><p class="muted">가족 관계의 역할은 왼쪽 기준 시민의 입장에서 지정합니다.</p><input type="hidden" id="relationshipEditIndex" value=""><div class="row"><div><label>기준 시민</label><select id="relationshipFrom"></select></div><div><label>상대 시민</label><select id="relationshipTo"></select></div></div><div class="row"><div><label>관계 유형</label><select id="relationshipType"><option value="friend">친구</option><option value="acquaintance">지인</option><option value="family">가족</option></select></div><div id="familyRoleWrap"><label>가족 관계 (기준 시민 기준)</label><select id="relationshipRole"><option value="parent">부모</option><option value="spouse">배우자</option><option value="child">자녀</option><option value="sibling">형제자매</option><option value="grandparent">조부모</option><option value="grandchild">손자녀</option><option value="other">기타 가족</option></select></div></div><div class="row"><button type="button" id="saveRelationship">관계 등록</button><button type="button" class="secondary" id="resetRelationship">새 관계 작성</button></div></div><div class="card"><h2>시민 관계망</h2><p class="muted">등록된 관계를 노드와 연결선으로 표시합니다.</p><div id="adminRelationshipGraph"></div><div id="adminRelationshipCount" class="muted"></div></div><div class="card"><h2>등록된 관계</h2><div id="managedRelationships"></div></div></section><section id="citizenManagementPanel" class="hidden">
 <div class="card"><div class="row"><h2>시민 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div><div class="row"><div class="muted">시민 정보 등록·수정·삭제 (최대 50명)</div><button type="button" id="addCitizenBtn">+ 시민 추가</button></div><div id="citizenFields"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="secondary" data-back>처음으로</button></div></div>
 </section>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
@@ -483,9 +483,9 @@ async function load(){
  render();
 }
 function showAdminSection(section){
- const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel"), archive=$("archivePanel");
+ const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel"), archive=$("archivePanel"), moderated=$("moderatedMessagesPanel");
  home.hidden=!!section; archive.hidden=section!=="archive"; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; stats.hidden=section!=="stats"; events.hidden=section!=="events";
- home.classList.toggle("hidden",!!section); archive.classList.toggle("hidden",section!=="archive"); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships");
+ home.classList.toggle("hidden",!!section); archive.classList.toggle("hidden",section!=="archive"); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships"); moderated.classList.toggle("hidden",section!=="moderated");
  if(section==="events"){
   events.hidden=false; events.classList.remove("hidden"); loadManagedEvents().catch(e=>status(e.message,true)); events.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="stats"){
@@ -502,6 +502,8 @@ function showAdminSection(section){
   citizens.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="archive"){
   renderArchiveManager();archive.hidden=false;archive.classList.remove("hidden");archive.scrollIntoView({behavior:"smooth",block:"start"});
+ } else if(section==="moderated"){
+  moderated.hidden=false;moderated.classList.remove("hidden");loadModeratedMessages().catch(e=>status(e.message,true));moderated.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="relationships"){
   renderRelationshipManager();relationships.hidden=false;relationships.classList.remove("hidden");relationships.scrollIntoView({behavior:"smooth",block:"start"});
  } else {
@@ -541,6 +543,16 @@ $("openArchive").addEventListener("click",()=>showAdminSection("archive"));
 $("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통계를 새로 불러왔습니다.")).catch(e=>status(e.message,true)));
 $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
 $("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
+$("openModeratedMessages").addEventListener("click",()=>showAdminSection("moderated"));
+$("refreshModeratedMessages").addEventListener("click",()=>loadModeratedMessages().catch(e=>status(e.message,true)));
+$("moderatedSource").addEventListener("change",()=>loadModeratedMessages().catch(e=>status(e.message,true)));
+async function loadModeratedMessages(){
+ const source=$("moderatedSource").value;
+ const result=await request("/api/admin?action=moderated-messages&limit=200"+(source?"&source="+encodeURIComponent(source):""));
+ const rows=result.messages||[];
+ $("moderatedMessagesList").innerHTML=rows.length?rows.map(item=>'<article class="citizen"><div class="row"><strong>'+escapeHtml(item.source_type==="citizen"?"시민 · "+(item.citizen_name||"이름 미상"):"방문자")+'</strong><span class="muted">'+new Date(item.created_at).toLocaleString("ko-KR")+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(item.original_text)+'</p></article>').join(""):'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
+}
+
 
 function renderArchiveManager(){
  const timeline=config.archive.timeline||[],library=config.archive.library||[],publications=config.archive.publications||[];
