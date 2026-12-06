@@ -434,18 +434,18 @@ function renderPublicArchive(archive){
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  const esc=escapeHtml;
  const renderBookContent=(value)=>{
- const lines=String(value||"").replace(/\r/g,"").split("\n");
+ const lines=String(value||"").replace(/\\n/g,"\n").replace(/\\r/g,"").replace(/\r/g,"").split("\n");
  const pages=[];let current=null,chapter="",inToc=false;
  const push=()=>{if(current&&(current.heading||current.body.length))pages.push(current);};
  for(const raw of lines){
   let line=raw.trim();
   if(!line||/^총\s*\d+\s*쪽$/.test(line)||/^TOWN2070-EDITION:/i.test(line)||/^TOWN 2070\s*[·|]/i.test(line)||/^n{2,}$/i.test(line)||/^\d+\s*\/\s*\d+$/.test(line))continue;
-  line=line.replace(/\bn{2,}\b/gi," ").replace(/\b\d+\s*\/\s*\d+\b/g," ").trim();
+  line=line.replace(/n{2,}/gi," ").replace(/n\s*\/\s*n/gi," ").replace(/\d+\s*\/\s*\d+/g," ").trim();
   if(!line)continue;
   if(line==="목차"){push();current={kind:"toc",heading:"목차",body:[]};inToc=true;continue;}
   const chapterMatch=line.match(/^제\s*\d+\s*장[.．]\s*(.+)$/);
   if(chapterMatch){
-   if(inToc&&current?.kind==="toc"&&/·|쪽/.test(line)){current.body.push(line);continue;}
+   if(inToc&&current?.kind==="toc"&&/·|쪽/.test(line)){current.body.push(line);chapter=line;continue;}
    push();current=null;chapter=line;inToc=false;continue;
   }
   const pageMatch=line.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
