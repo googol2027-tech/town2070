@@ -37,7 +37,7 @@ export default async function handler(req,res){
   const counts=tasks[1].status==='fulfilled'?tasks[1].value:null;
   const total=tasks[2].status==='fulfilled'?tasks[2].value:null;
   const errors=tasks.filter(x=>x.status==='rejected').map(x=>String(x.reason?.message||'요청 실패').slice(0,160));
-  result.supabase={status:disk||counts||total?'connected':'error',projectRef,databaseDisk:disk?.metrics||null,apiCounts:counts?.result||null,totalApiRequests:total?.result||null,errors,message:errors.length?'일부 지표를 가져오지 못했습니다.':'Supabase 프로젝트 사용량을 조회했습니다.'};
+  result.supabase={status:disk||counts||total?'connected':'error',projectRef,databaseDisk:disk||null,apiCounts:counts?.result||null,totalApiRequests:total?.result||null,errors,message:errors.length?'일부 지표를 가져오지 못했습니다.':'Supabase 프로젝트 사용량을 조회했습니다.'};
  }else if(!projectRef){result.supabase.message='SUPABASE_URL 또는 SUPABASE_PROJECT_REF가 필요합니다.';}
  const vercelToken=process.env.VERCEL_API_TOKEN;
  if(vercelToken){
