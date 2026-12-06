@@ -82,6 +82,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <label>본문</label><textarea id="publicationContent" maxlength="30000"></textarea>
 <label><input type="checkbox" id="publicationPublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div>
+<div class="card"><div class="row"><div><h2>독자 검수 댓글 관리</h2><p class="muted">책 페이지별 오류 제보와 보충 의견을 검토하고 공개 상태를 관리합니다.</p></div><button type="button" class="secondary" id="refreshArchiveComments">댓글 새로고침</button></div><div class="row"><select id="archiveCommentFilter"><option value="visible">공개 댓글</option><option value="resolved">처리 완료</option><option value="hidden">숨김 댓글</option><option value="all">전체 댓글</option></select></div><div id="managedArchiveComments"><p class="muted">댓글을 불러오려면 새로고침을 누르세요.</p></div></div>
 <div class="card"><div class="row" style="justify-content:flex-end"><button type="button" class="secondary" data-back>↑ 처음으로</button></div></div>
 </section>
 <section id="eventsPanel" class="hidden">
@@ -560,7 +561,7 @@ function showAdminSection(section){
   citizens.hidden=false; citizens.classList.remove("hidden");
   citizens.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="archive"){
-  renderArchiveManager();archive.hidden=false;archive.classList.remove("hidden");archive.scrollIntoView({behavior:"smooth",block:"start"});
+  renderArchiveManager();loadArchiveComments().catch(e=>status(e.message,true));archive.hidden=false;archive.classList.remove("hidden");archive.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="moderated"){
   moderated.hidden=false;moderated.classList.remove("hidden");loadModeratedMessages().catch(e=>status(e.message,true));moderated.scrollIntoView({behavior:"smooth",block:"start"});
  } else if(section==="relationships"){
@@ -613,6 +614,15 @@ async function loadModeratedMessages(){
 }
 
 
+async function loadArchiveComments(){
+ const filter=$("archiveCommentFilter").value;
+ const d=await request("/api/admin?action=archive-comments-admin&status="+encodeURIComponent(filter));
+ const comments=d.comments||[];
+ $("managedArchiveComments").innerHTML=comments.map(c=>{const book=(c.item_type==="library"?config.archive.library:config.archive.publications).find(x=>x.id===c.item_id);return '<article class="citizen"><b>'+escapeHtml(book?.title||"삭제된 도서")+' · '+c.page_number+'쪽</b><div class="muted">'+escapeHtml(c.author_name)+' · '+(c.author_type==="citizen"?"시민":"방문자")+' · '+escapeHtml(new Date(c.created_at).toLocaleString("ko-KR"))+' · '+escapeHtml(c.status)+'</div><p>'+escapeHtml(c.comment)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-comment-status="resolved" data-comment-id="'+escapeHtml(c.id)+'">처리 완료</button><button type="button" class="secondary" data-comment-status="hidden" data-comment-id="'+escapeHtml(c.id)+'">숨김</button><button type="button" class="secondary" data-comment-status="visible" data-comment-id="'+escapeHtml(c.id)+'">공개</button></div></article>';}).join("")||'<p class="muted">해당 상태의 댓글이 없습니다.</p>';
+ $("managedArchiveComments").querySelectorAll("[data-comment-status]").forEach(b=>b.onclick=async()=>{try{await request("/api/admin?action=archive-comment-status",{method:"POST",body:JSON.stringify({id:b.dataset.commentId,status:b.dataset.commentStatus})});await loadArchiveComments();status("댓글 상태를 변경했습니다.");}catch(e){status(e.message,true);}});
+}
+if($("refreshArchiveComments"))$("refreshArchiveComments").addEventListener("click",()=>loadArchiveComments().catch(e=>status(e.message,true)));
+if($("archiveCommentFilter"))$("archiveCommentFilter").addEventListener("change",()=>loadArchiveComments().catch(e=>status(e.message,true)));
 function renderArchiveManager(){
  const timeline=config.archive.timeline||[],library=config.archive.library||[],publications=config.archive.publications||[];
  $("publicationAuthor").innerHTML=(config.citizens||[]).map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
