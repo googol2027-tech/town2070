@@ -403,7 +403,7 @@ function renderPublicArchive(archive){
  const renderBookContent=(value)=>{
  const lines=String(value||"").split(/\r?\n/);
  const pages=[];let current=null,chapter="";
- const push=()=>{if(current&&((current.heading||"")||(current.body||"").trim()))pages.push(current);};
+ const push=()=>{if(current&&((current.heading||"")||(Array.isArray(current.body)?current.body.length>0:String(current.body||"").trim())))pages.push(current);};
  for(const raw of lines){const line=raw.trim();if(!line||/^총 \d+쪽$/.test(line))continue;
   if(line==="목차"){push();current={kind:"toc",heading:"목차",body:[]};continue;}
   if(/^TOWN 2070/.test(line))continue;
