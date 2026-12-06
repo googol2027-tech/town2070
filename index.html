@@ -194,6 +194,17 @@ main{min-width:0}
 .archive-recommend-btn[aria-pressed="true"]{color:#2563eb;background:#eff6ff;border-color:#bfdbfe}
 .archive-recommend-btn[aria-pressed="true"] svg{fill:#2563eb22}
 .archive-year>small.muted{display:block;margin-top:7px;font-size:9px}
+#timelineDetailDialog{width:min(760px,92vw);max-width:92vw;max-height:88vh;border:0;border-radius:18px;padding:0;background:#fff;color:#17232d;box-shadow:0 24px 80px #0005}
+#timelineDetailDialog::backdrop{background:#101820b8;backdrop-filter:blur(4px)}
+.timeline-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.timeline-dialog-body{padding:20px;overflow:auto;max-height:calc(88vh - 70px);line-height:1.85;white-space:pre-wrap;font-size:14px}
+.timeline-dialog-close{border:0;background:#eef2f4;border-radius:9px;padding:8px 12px;cursor:pointer}
+.archive-cover.publication-cover{background:var(--cover-bg);color:#27333a;border:1px solid #0000000c}
+.publication-cover:after{display:none}
+.publication-cover .cover-art{position:absolute;inset:0;width:100%;height:100%;opacity:.95}
+.publication-cover span,.publication-cover strong,.publication-cover small{position:relative;z-index:2}
+.publication-cover span{color:#34424a}.publication-cover strong{font-size:12px;color:#1e3038}.publication-cover small{color:#53636b}
+
 @media(max-width:560px){.archive-work{grid-template-columns:88px minmax(0,1fr);gap:11px}.archive-cover{height:128px;padding:9px}.archive-cover strong{font-size:11px}}
 </style>
 <meta name="theme-color" content="#17232d">
@@ -313,6 +324,10 @@ main{min-width:0}
  <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
  <img id="profileImageLarge" src="" alt="프로필 사진 크게 보기">
 </dialog>
+<dialog id="timelineDetailDialog">
+ <div class="timeline-dialog-head"><strong id="timelineDialogTitle"></strong><button type="button" class="timeline-dialog-close" id="timelineDialogClose">닫기 ✕</button></div>
+ <div class="timeline-dialog-body" id="timelineDialogContent"></div>
+</dialog>
 
 <script>
 const citizens=[
@@ -355,12 +370,13 @@ function renderPublicArchive(archive){
  const years=Array.from({length:24},(_,i)=>2047+i);
  $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'<small class="muted">기록 없음</small>')+'</section>';}).join('');
  $("archiveTimelineDetail").innerHTML='';
- $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("archiveTimelineDetail").innerHTML='<div class="relationship-panel"><h3>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</h3><p>'+escapeHtml(x.content).replace(/\n/g,'<br>')+'</p>'+(x.citizens&&x.citizens.length?'<p class="muted">관련 시민: '+escapeHtml(x.citizens.join(', '))+'</p>':'')+'</div>';});
+  $("archiveTimelineDetail").innerHTML='';
+  $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("timelineDialogTitle").textContent=x.year+"년 "+(x.date||"")+" · "+x.title;$("timelineDialogContent").textContent=x.content+(x.citizens&&x.citizens.length?"\n\n관련 시민: "+x.citizens.join(", "):"");const dialog=$("timelineDetailDialog");if(!dialog.open)dialog.showModal();});
  const visitorId=getArchiveVisitorId();
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const library=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false);
  const esc=escapeHtml;
- const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=type==="publication"?["#164e63","#7c3aed","#b45309","#166534","#9f1239"]:["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%palette.length;const raw=String(item.coverUrl||"");const src=/^(https?:\/\/|\/|\.\/)/i.test(raw)?raw:"";return '<div class="archive-cover" style="--cover:'+palette[idx]+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'')+'<span>'+esc(n)+'</span><strong>'+esc(type==="publication"?(item.title||"TOWN JOURNAL"):item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
+ const cover=(item,type)=>{const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");const palette=[{bg:"#f3e8dc",a:"#d17b58",b:"#e8bd83",c:"#6b8b82"},{bg:"#e4edf0",a:"#6b91a0",b:"#c6d9cf",c:"#d69a76"},{bg:"#eee8f3",a:"#927ba8",b:"#d9bfd7",c:"#a8b8a0"},{bg:"#f1eee0",a:"#c2a65d",b:"#e3c9a0",c:"#829b83"},{bg:"#e9e8e2",a:"#7c9289",b:"#d4b7a1",c:"#9c8aa5"}];const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%5;const raw=String(item.coverUrl||"");const src=/^(https?:\\/\\/|\\/|\\.\\/)i.test(raw)?raw:"";if(type==="publication"){const p=palette[idx];const art='<svg class="cover-art" viewBox="0 0 112 154" aria-hidden="true"><circle cx="84" cy="40" r="27" fill="'+p.b+'"/><path d="M-8 116 Q22 65 53 104 T124 83 V160 H-8Z" fill="'+p.a+'"/><path d="M-8 130 Q27 93 55 123 T124 108 V160 H-8Z" fill="'+p.c+'"/><path d="M18 65 Q40 22 65 61" fill="none" stroke="#ffffffb0" stroke-width="2"/></svg>';return '<div class="archive-cover publication-cover" style="--cover-bg:'+p.bg+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':art)+'<span>'+esc(n)+'</span><strong>'+esc(item.title||"TOWN JOURNAL")+'</strong><small>TOWN 2070 · 시민 간행물</small></div>';}const colors=["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];return '<div class="archive-cover" style="--cover:'+colors[idx]+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':'')+'<span>'+esc(n)+'</span><strong>'+esc(item.title)+'</strong><small>TOWN 2070 · ARCHIVE</small></div>';};
  const reactionBar=(item,type)=>'<div class="archive-recommend"><button type="button" class="archive-recommend-btn" data-recommend-type="'+type+'" data-recommend-id="'+esc(item.id)+'" aria-pressed="false" title="이 책 추천하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H3V10h4Zm3 11h7.2a2 2 0 0 0 1.95-1.55l1.4-6A2 2 0 0 0 18.6 11H14l.7-3.4A2.2 2.2 0 0 0 12.55 5L8 10v11Z"/></svg></button><span data-recommend-count="'+esc(item.id)+'">0</span></div>';
  const publicationMarkup=publications.map(x=>'<article class="archive-book archive-work">'+cover(x,"publication")+'<div class="archive-work-info"><small>'+esc(x.date||'')+' · '+esc(x.genre||'시민 기록')+'</small><b>'+esc(x.issueNo||"간행물")+'</b>'+reactionBar(x,"publication")+'<details><summary>간행물 열람</summary><h4>'+esc(x.title)+'</h4><p class="muted">글쓴이 · '+esc(x.author||'시민')+'</p><p>'+esc(x.content||'').replace(/\n/g,'<br>')+'</p></details></div></article>').join('');
  $("archivePublications").innerHTML=publicationMarkup||'<p class="notice">첫 번째 시민 간행물을 준비하고 있습니다.</p>';
@@ -1148,21 +1164,11 @@ async function loadLiveFeed(){
  const largeImage=$("profileImageLarge");
  const closeButton=$("profileImageClose");
 
- const profileFiles=[
-  "minsoo.png","seoyeon.png","doyoon.png","harin.png","jiu.png",
-  "taeo.png","nayoon.png","junho.png","somin.png","hyeonwoo.png"
- ];
-
  document.addEventListener("click",event=>{
-  const img=event.target.closest("img");
+  const img=event.target.closest(".portrait img,.avatar img,#participantStatus img,#chatPeople img");
   if(!img)return;
-
   const src=img.getAttribute("src");
   if(!src)return;
-
-  const fileName=src.split("/").pop().split("?")[0];
-
-  if(!profileFiles.includes(fileName))return;
 
   largeImage.src=img.src;
   largeImage.alt=img.alt||"프로필 사진 크게 보기";
@@ -1171,6 +1177,7 @@ async function loadLiveFeed(){
  });
 
  closeButton.addEventListener("click",()=>dialog.close());
+ $("timelineDialogClose").addEventListener("click",()=>$("timelineDetailDialog").close());
 
  dialog.addEventListener("click",event=>{
   if(event.target===dialog)dialog.close();
