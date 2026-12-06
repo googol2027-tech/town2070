@@ -120,14 +120,16 @@ function cleanConfig(value) {
       }
     }
   }
-  const cleanRelationships = relationships.map(r => {
+  // 시민 삭제/이름 변경 후 남은 오래된 관계는 전체 설정 저장을 막지 않도록 정리합니다.
+  // 유효한 관계는 그대로 보존하고, 잘못된 참조·유형·가족 역할만 제외합니다.
+  const cleanRelationships = relationships.flatMap(r => {
     const from = clean(r?.from, 40), to = clean(r?.to, 40);
     const type = relationshipTypes.has(r?.type) ? r.type : '';
     const role = type === 'family' && familyRoles.has(r?.role) ? r.role : '';
     if (!from || !to || from === to || !names.includes(from) || !names.includes(to) || !type || (type === 'family' && !role)) {
-      throw new Error('관계 정보에 잘못된 시민 이름 또는 관계 유형이 있습니다.');
+      return [];
     }
-    return { from, to, type, role };
+    return [{ from, to, type, role }];
   });
   const archive = value.archive && typeof value.archive === 'object' ? value.archive : {};
   const cleanArchive = {
