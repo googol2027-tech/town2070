@@ -577,7 +577,7 @@ window.goToBookPage=function(reader,index){
   const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");
   const palette=[{bg:"#f3e8dc",a:"#d17b58",b:"#e8bd83",c:"#6b8b82"},{bg:"#e4edf0",a:"#6b91a0",b:"#c6d9cf",c:"#d69a76"},{bg:"#eee8f3",a:"#927ba8",b:"#d9bfd7",c:"#a8b8a0"},{bg:"#f1eee0",a:"#c2a65d",b:"#e3c9a0",c:"#829b83"},{bg:"#e9e8e2",a:"#7c9289",b:"#d4b7a1",c:"#9c8aa5"}];
   const idx=Array.from(String(item.id||item.title||"x")).reduce((v,ch)=>v+ch.charCodeAt(0),0)%5;
-  const raw=String(item.coverUrl||"");const src=/^(https?:\\/\\/|\\/|\\.\\/)/i.test(raw)?raw:"";
+  const raw=String(item.coverUrl||"");const src=(raw.startsWith("https://")||raw.startsWith("http://")||raw.startsWith("/")||raw.startsWith("./"))?raw:"";
   if(type==="publication"){const p=palette[idx];const art='<svg class="cover-art" viewBox="0 0 112 154" aria-hidden="true"><circle cx="84" cy="40" r="27" fill="'+p.b+'"/><path d="M-8 116 Q22 65 53 104 T124 83 V160 H-8Z" fill="'+p.a+'"/><path d="M-8 130 Q27 93 55 123 T124 108 V160 H-8Z" fill="'+p.c+'"/></svg>';return '<div class="archive-cover publication-cover" style="--cover-bg:'+p.bg+'">'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy">':art)+'<span>'+esc(n)+'</span><strong>'+esc(item.title||"TOWN JOURNAL")+'</strong><small>TOWN 2070 · 시민 간행물</small></div>';}
   if(src)return '<div class="archive-cover archive-cover-designed"><img src="'+esc(src)+'" alt="'+esc(item.title||"책 표지")+' 표지" loading="lazy"><span>'+esc(item.category||"TOWN 2070")+'</span><strong>'+esc(item.title||"")+'</strong><small>100 PAGES · DIGITAL LIBRARY</small></div>';
   const colors=["#155e75","#4338ca","#0f766e","#9a3412","#6d28d9"];
