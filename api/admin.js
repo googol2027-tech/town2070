@@ -181,6 +181,7 @@ function cleanConfig(value) {
 }
 
 export default async function handler(req, res) {
+  let stage = 'request initialization';
   res.setHeader('Cache-Control', 'no-store');
   const action = String(req.query?.action || req.body?.action || '');
 
@@ -315,6 +316,7 @@ export default async function handler(req, res) {
 
     if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
 
+    stage = 'Supabase client initialization';
     const supabase = db();
 
 
@@ -428,15 +430,19 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PUT') {
+      stage = 'configuration validation';
       const config = cleanConfig(req.body?.config);
+      stage = 'read existing administrator settings';
       const { data: previousRow, error: previousError } = await supabase
         .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
       const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : ["민수","서연","도윤","하린","지우","태오","나윤","준호","소민","현우"].map((name, i) => ({ id: `legacy-${i}-${name}`, name }));
+      stage = 'write administrator settings (upsert)';
       const { error } = await supabase
         .from('town2070_admin_settings')
         .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       if (error) throw error;
 
+      stage = 'migrate citizen likes';
       let migrationWarning = '';
       if (previousError) {
         console.error('Citizen-like migration skipped: previous settings could not be read:', previousError);
@@ -454,7 +460,7 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'Method not allowed.' });
   } catch (error) {
-    console.error('Admin API error:', error);
+    console.error('Admin API error:', { stage, name: error?.name, message: error?.message, code: error?.code, details: error?.details, hint: error?.hint, stack: error?.stack });
     const code = String(error?.code || '');
     const message = String(error?.message || '');
     if (code === '42P01' || code === 'PGRST205' || /town2070_admin_settings.*(does not exist|not found)|could not find the table/i.test(message)) {
@@ -469,6 +475,7 @@ export default async function handler(req, res) {
     if (/ADMIN_SESSION_SECRET/.test(message)) {
       return res.status(500).json({ error: '관리자 세션 환경변수 ADMIN_SESSION_SECRET은 32자 이상이어야 합니다.' });
     }
-    return res.status(500).json({ error: '관리자 저장 중 서버 오류가 발생했습니다. Vercel의 Functions 로그에서 Admin API error 항목을 확인해 주세요.' });
+    const diagnostic = String(error?.message || '알 수 없는 서버 오류').replace(/[\\r\\n\\t]+/g, ' ').slice(0, 240);
+    return res.status(500).json({ error: `관리자 API 오류 (${stage}): ${diagnostic}` });
   }
 }
