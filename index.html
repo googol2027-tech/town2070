@@ -562,6 +562,52 @@ async function renderPublicArchive(archive){
   }
   return frame('<rect width="360" height="190" rx="14" fill="#edf1f4"/><path d="M38 145H322" stroke="#607789" stroke-width="2"/><circle cx="65" cy="100" r="24" fill="#8eb6c7"/><circle cx="180" cy="100" r="24" fill="#d6a36c"/><circle cx="295" cy="100" r="24" fill="#94b58a"/><path d="M89 100H156m-8-7l8 7-8 7M204 100H271m-8-7l8 7-8 7" stroke="#607789" stroke-width="2" fill="none"/><text x="180" y="170" text-anchor="middle" fill="#34495e" font-size="12">개념 · 근거 · 검토</text>','핵심 개념을 구분하고 근거와 반론을 검토합니다.');
  };
+ const seenMathSymbols=new Set();
+ const renderMathSymbolNotes=body=>{
+  if(!/수학/.test(String(item?.title||"")+" "+String(item?.category||"")+" "+String(item?.genre||"")))return "";
+  const definitions=[
+   ["∫","인테그럴(integral)","적분 기호. 작은 양을 연속해서 더해 누적량이나 넓이를 구합니다."],
+   ["∑","시그마(sigma)","합 기호. 여러 항을 모두 더하라는 뜻입니다."],
+   ["√","루트(root)","제곱근 기호. √9는 제곱해서 9가 되는 수 3입니다."],
+   ["≤","작거나 같다","왼쪽 수가 오른쪽 수보다 작거나 같다는 뜻입니다."],
+   ["≥","크거나 같다","왼쪽 수가 오른쪽 수보다 크거나 같다는 뜻입니다."],
+   ["≠","같지 않다","두 값이 서로 다르다는 뜻입니다."],
+   ["≈","근사적으로 같다","정확히 같지는 않지만 값이 매우 가깝다는 뜻입니다."],
+   ["∞","무한대","끝없이 커지거나 계속되는 상태를 나타냅니다."],
+   ["⊂","부분집합","한 집합의 모든 원소가 다른 집합 안에 들어간다는 뜻입니다."],
+   ["∈","원소이다","어떤 값이 특정 집합에 속한다는 뜻입니다."],
+   ["∉","원소가 아니다","어떤 값이 특정 집합에 속하지 않는다는 뜻입니다."],
+   ["∪","합집합","두 집합 중 적어도 하나에 속하는 원소를 모은 집합입니다."],
+   ["∩","교집합","두 집합에 공통으로 들어 있는 원소들의 집합입니다."],
+   ["∅","공집합","원소가 하나도 없는 집합입니다."],
+   ["π","파이(pi)","원주율. 원의 둘레를 지름으로 나눈 일정한 값으로 약 3.14159입니다."],
+   ["θ","세타(theta)","각이나 각도를 나타낼 때 자주 쓰는 그리스 문자입니다."],
+   ["Δ","델타(delta)","변화량이나 두 값의 차이를 나타낼 때 씁니다."],
+   ["∇","나블라(nabla)","벡터 미분 연산자입니다. 기울기 등을 나타낼 때 씁니다."],
+   ["∂","편미분 기호","여러 변수 중 하나만 바꾸어 미분한다는 뜻입니다."],
+   ["∝","비례한다","한 값이 다른 값에 일정한 비율로 대응한다는 뜻입니다."],
+   ["±","플러스마이너스","더하기와 빼기 두 경우를 함께 나타냅니다."],
+   ["→","오른쪽 화살표","문맥에 따라 대응, 이동 또는 어떤 값으로 가까워지는 방향을 나타냅니다."],
+   ["⇒","이면","왼쪽 조건이 성립하면 오른쪽 결론이 따라온다는 뜻입니다."],
+   ["⇔","필요충분조건","두 조건이 서로를 함의해 동치라는 뜻입니다."],
+   ["∴","그러므로","앞의 근거에서 결론이 나온다는 표시입니다."],
+   ["∵","왜냐하면","뒤에 이유나 근거가 이어진다는 표시입니다."],
+   ["∠","각","두 선이나 반직선이 만나 이루는 각을 나타냅니다."],
+   ["⊥","수직","두 선이 90도로 만난다는 뜻입니다."],
+   ["∥","평행","두 선이 같은 평면에서 만나지 않는다는 뜻입니다."],
+   ["≡","항등적으로 같다 또는 합동","문맥에 따라 항상 같은 식이거나 도형이 합동임을 나타냅니다."],
+   ["′","프라임(prime)","함수 기호 뒤에 붙으면 보통 도함수, 즉 미분한 결과를 나타냅니다."],
+   ["²","제곱","그 수를 자기 자신과 한 번 곱한다는 뜻입니다."],
+   ["³","세제곱","그 수를 세 번 곱한다는 뜻입니다."],
+   ["ⁿ","n제곱","같은 수를 n번 곱한다는 뜻입니다."],
+   ["₀","아래첨자 0","기호의 아래에 붙어 기준값이나 0번째 항 등을 구별합니다."],
+   ["₁","아래첨자 1","기호의 아래에 붙어 첫 번째 값이나 항을 구별합니다."]
+  ];
+  const found=definitions.filter(([symbol])=>String(body||"").includes(symbol)&&!seenMathSymbols.has(symbol));
+  if(!found.length)return "";
+  found.forEach(([symbol])=>seenMathSymbols.add(symbol));
+  return '<aside class="book-symbol-guide" style="margin:16px 0;padding:14px 16px;border:1px solid #d8e3e8;border-left:4px solid #62899a;border-radius:10px;background:#f5f8fa;color:#243b49"><strong style="display:block;margin-bottom:8px">처음 나오는 수학 기호 · 이름과 읽는 법</strong><ul style="margin:0;padding-left:20px;line-height:1.8">'+found.map(([symbol,name,meaning])=>'<li><strong>'+esc(symbol)+' — '+esc(name)+'</strong>: '+esc(meaning)+'</li>').join("")+'</ul></aside>';
+ };
  const renderBookBody=body=>{
   const lines=String(body||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
   return lines.map(line=>{
@@ -571,7 +617,7 @@ async function renderPublicArchive(archive){
    return '<p style="margin:10px 0;line-height:1.9">'+safe+'</p>';
   }).join("");
  };
- const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+bookVisual(p)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
+ const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+bookVisual(p)+renderMathSymbolNotes(p.body)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
  return '<div class="book-reader" data-book-reader><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></div>';
 };
