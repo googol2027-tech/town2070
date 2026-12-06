@@ -800,6 +800,18 @@ function getCitizenProfile(c){
  };
 }
 
+async function readChatApiResponse(response){
+ const raw=await response.text();
+ let data={};
+ try{data=raw?JSON.parse(raw):{};}
+ catch{
+  const detail=raw.replace(/\\s+/g," ").slice(0,220);
+  throw new Error("서버 응답을 해석할 수 없습니다 (HTTP "+response.status+")"+(detail?": "+detail:""));
+ }
+ if(!response.ok)throw new Error(data.error||("서버 오류 (HTTP "+response.status+")"));
+ return data;
+}
+
 /* Gemini가 첫 대화 장면을 생성 */
 async function beginChatOpening(preferredName="",requestedNames=[]){
  if(chatBusy)return;
@@ -828,11 +840,7 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
    })
   });
 
-  const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||"첫 대화를 생성하지 못했습니다.");
-  }
+  const data=await readChatApiResponse(response);
 
   if(!Array.isArray(data.replies)||data.replies.length===0){
    throw new Error("시민들의 첫 대화를 받지 못했습니다.");
@@ -898,7 +906,7 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
   updateParticipantStatus();
   addChatBubble(
    "타운 중앙 AI",
-   "시민들의 첫 대화를 불러오지 못했습니다. 잠시 후 다시 대화방에 들어와 주세요."
+   "시민들의 첫 대화를 불러오지 못했습니다: "+error.message
   );
  }finally{
   chatBusy=false;
@@ -964,7 +972,7 @@ $("chatForm").addEventListener("submit",async e=>{
    })
   });
 
-  const data=await response.json();
+  const data=await readChatApiResponse(response);
 
   if(data.moderated){
    waiting.remove();
