@@ -431,14 +431,25 @@ export default async function handler(req, res) {
       const config = cleanConfig(req.body?.config);
       const { data: previousRow, error: previousError } = await supabase
         .from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
-      if (previousError) throw previousError;
       const previous = Array.isArray(previousRow?.config?.citizens) ? previousRow.config.citizens : ["민수","서연","도윤","하린","지우","태오","나윤","준호","소민","현우"].map((name, i) => ({ id: `legacy-${i}-${name}`, name }));
-      await migrateCitizenLikeNames(supabase, previous, config.citizens);
       const { error } = await supabase
         .from('town2070_admin_settings')
         .upsert({ id: 1, config, updated_at: new Date().toISOString() }, { onConflict: 'id' });
       if (error) throw error;
-      return res.status(200).json({ success: true, config });
+
+      let migrationWarning = '';
+      if (previousError) {
+        console.error('Citizen-like migration skipped: previous settings could not be read:', previousError);
+        migrationWarning = '설정은 저장했지만 시민 좋아요 기록의 이름 변경 여부를 확인하지 못했습니다.';
+      } else {
+        try {
+          await migrateCitizenLikeNames(supabase, previous, config.citizens);
+        } catch (migrationError) {
+          console.error('Citizen-like migration failed after settings save:', migrationError);
+          migrationWarning = '설정은 저장했지만 시민 좋아요 기록의 이름 변경은 완료하지 못했습니다.';
+        }
+      }
+      return res.status(200).json({ success: true, config, migrationWarning });
     }
 
     return res.status(405).json({ error: 'Method not allowed.' });
