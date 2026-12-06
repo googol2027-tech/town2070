@@ -222,6 +222,54 @@ export default async function handler(req, res) {
 
 
 
+    if (action === 'archive-comments' && req.method === 'GET') {
+      const type = String(req.query?.type || '');
+      const itemId = String(req.query?.itemId || '').slice(0, 80);
+      const page = Math.min(100, Math.max(1, Number(req.query?.page) || 1));
+      if (!['library', 'publication'].includes(type) || !itemId) return res.status(400).json({ error: '댓글 대상 정보가 올바르지 않습니다.' });
+      const { data: bookRow, error: bookError } = await db().from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+      if (bookError) throw bookError;
+      const books = type === 'library' ? bookRow?.config?.archive?.library : bookRow?.config?.archive?.publications;
+      if (!(Array.isArray(books) ? books : []).some(x => x.id === itemId && x.published !== false)) return res.status(404).json({ error: '공개된 책을 찾을 수 없습니다.' });
+      const { data, error } = await db().from('town2070_archive_comments')
+        .select('id,item_type,item_id,page_number,author_name,author_type,comment,created_at')
+        .eq('item_type', type).eq('item_id', itemId).eq('page_number', page).eq('status', 'visible')
+        .order('created_at', { ascending: true }).limit(100);
+      if (error) throw error;
+      return res.status(200).json({ comments: data || [] });
+    }
+
+    if (action === 'archive-comment' && req.method === 'POST') {
+      const item = req.body || {};
+      const type = String(item.type || '');
+      const itemId = String(item.itemId || '').slice(0, 80);
+      const page = Number(item.page);
+      const visitorId = String(item.visitorId || '').slice(0, 80);
+      const authorName = String(item.authorName || '').trim().slice(0, 40);
+      const authorType = item.authorType === 'citizen' ? 'citizen' : 'visitor';
+      const comment = String(item.comment || '').trim().slice(0, 1200);
+      if (!['library', 'publication'].includes(type) || !itemId || !Number.isInteger(page) || page < 1 || page > 100 ||
+          !/^[0-9a-f-]{36}$/i.test(visitorId) || !authorName || !comment || comment.length < 3) {
+        return res.status(400).json({ error: '작성자, 페이지, 검수 의견을 확인해 주세요.' });
+      }
+      const client = db();
+      const { data: settings, error: settingsError } = await client.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+      if (settingsError) throw settingsError;
+      const books = type === 'library' ? settings?.config?.archive?.library : settings?.config?.archive?.publications;
+      if (!(Array.isArray(books) ? books : []).some(x => x.id === itemId && x.published !== false)) return res.status(404).json({ error: '공개된 책을 찾을 수 없습니다.' });
+      const { count, error: rateError } = await client.from('town2070_archive_comments')
+        .select('id', { count: 'exact', head: true }).eq('visitor_id', visitorId)
+        .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+      if (rateError) throw rateError;
+      if ((count || 0) >= 10) return res.status(429).json({ error: '댓글은 한 시간에 최대 10개까지 작성할 수 있습니다.' });
+      const { data, error } = await client.from('town2070_archive_comments').insert({
+        item_type: type, item_id: itemId, page_number: page, visitor_id: visitorId,
+        author_name: authorName, author_type: authorType, comment, status: 'visible'
+      }).select('id,item_type,item_id,page_number,author_name,author_type,comment,created_at').single();
+      if (error) throw error;
+      return res.status(201).json({ comment: data });
+    }
+
     if (action === 'archive-recommendations' && req.method === 'GET') {
       const type = String(req.query?.type || '');
       const ids = String(req.query?.ids || '').split(',').filter(Boolean).slice(0, 200);
@@ -321,6 +369,28 @@ export default async function handler(req, res) {
     stage = 'Supabase client initialization';
     const supabase = db();
 
+
+    if (action === 'archive-comments-admin' && req.method === 'GET') {
+      const statusFilter = String(req.query?.status || 'visible');
+      let query = supabase.from('town2070_archive_comments')
+        .select('id,item_type,item_id,page_number,author_name,author_type,comment,status,created_at')
+        .order('created_at', { ascending: false }).limit(300);
+      if (['visible', 'hidden', 'resolved'].includes(statusFilter)) query = query.eq('status', statusFilter);
+      const { data, error } = await query;
+      if (error) throw error;
+      return res.status(200).json({ comments: data || [] });
+    }
+
+    if (action === 'archive-comment-status' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      const status = String(req.body?.status || '');
+      if (!id || !['visible', 'hidden', 'resolved'].includes(status)) return res.status(400).json({ error: '댓글 상태가 올바르지 않습니다.' });
+      const { data, error } = await supabase.from('town2070_archive_comments')
+        .update({ status, updated_at: new Date().toISOString() }).eq('id', id)
+        .select('id,status').single();
+      if (error) throw error;
+      return res.status(200).json({ comment: data });
+    }
 
     if (action === 'moderated-messages' && req.method === 'GET') {
       const limit = Math.min(200, Math.max(1, Number(req.query?.limit) || 100));
