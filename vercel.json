@@ -3,7 +3,7 @@
   "crons": [
     {
       "path": "/api/cron/citizen-publication",
-      "schedule": "0 0 * * *"
+      "schedule": "0 15 * * 0"
     }
   ]
 }
