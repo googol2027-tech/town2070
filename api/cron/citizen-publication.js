@@ -55,7 +55,7 @@ export default async function handler(req, res) {
     const epoch = Date.parse('2026-12-07T00:00:00Z');
     const weekIndex = Math.max(0, Math.floor((Date.parse(date + 'T00:00:00Z') - epoch) / 604800000));
     const topic = topics[weekIndex % topics.length];
-    const existingIssues = publications.map(item => Number(String(item.issueNo || '').match(/\\d+/)?.[0] || 0));
+    const existingIssues = publications.map(item => Number(String(item.issueNo || '').match(/\d+/)?.[0] || 0));
     const nextIssue = Math.max(0, ...existingIssues) + 1;
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
     const prompt = '당신은 TOWN 2070의 편집자이자 전문 교양서 저자입니다. 기준 발행일은 ' + date + '입니다. 다음 JSON 객체 하나만 출력하세요. 코드펜스 금지. 시민 간행물은 등록 시민 프로필을 바탕으로 한 편의 완결된 한국어 글(에세이/시/SF 단편/독립 기사 중 적합한 장르, 500~900자)입니다. 필자는 제공된 시민 이름 중 한 명만 사용합니다. 전문 서적은 아래 주제를 정확하고 깊이 있게 설명하는 한국어 교양 전문서입니다. 주제: ' + topic.category + ' / ' + topic.title + '. 집필 초점: ' + topic.focus + '. 전문 서적은 서문, 목차, 제1장부터 제7장까지, 맺음말을 포함하고, 각 장은 충분한 설명과 구체적 사례를 담아 전체 8,000~12,000자 정도로 작성하세요. 사실과 해석을 구분하고, 불확실하거나 논쟁 중인 내용은 단정하지 마세요. 타운 2070 관련 내용은 제공된 세계관 정보와 모순되지 않게 하고, 허구 설정과 현실 지식을 구분하세요. 형식: {"publication":{"genre":"에세이","author":"등록 시민 이름","title":"글 제목","content":"완결된 글"},"book":{"title":"책 제목","author":"TOWN 2070 전문 편집부","category":"' + topic.category + '","description":"책의 핵심 내용을 2~3문장으로 소개","content":"서문\\n...\\n목차\\n...\\n제1장. ...\\n...\\n제7장. ...\\n맺음말\\n..."}}. 등록 시민 프로필: ' + JSON.stringify(profiles);
