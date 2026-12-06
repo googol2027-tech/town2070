@@ -433,7 +433,7 @@ const enrichManuscript=(chapters,bookType)=>{
  };
  return chapters.map(ch=>({...ch,pages:ch.pages.map((entry,i)=>{
   const parts=entry.split("::"),heading=parts[0],body=parts.slice(1).join("::");
-  const kind=ch.kind||bookType;
+  const kind=ch.kind||bookType||(ch.title.includes("시민의 시")?"poem":ch.title.includes("SF 단편")?"sf":ch.title.includes("에세이")?"essay":ch.title.includes("독립 기사")?"article":"essay");
   const expanded=kind==="poem"?body+"\n\n"+["골목 끝 작은 불빛 하나, 오늘의 마음을 조용히 밝혀 둔다.","바람이 지나간 자리마다 이름 없는 약속이 남는다.","나는 그 약속을 내일의 사람에게 건넨다."][i%3]:body+"\n\n"+sectionNotes[kind]+"\n\n"+(kind==="sf"?"인물은 답을 알고 있다고 믿었지만, 실제로 필요한 것은 서로의 말을 끝까지 듣는 일이었다. 그들은 위험을 감수하되 모든 것을 걸지는 않기로 했다. 작은 실험과 확인 가능한 약속부터 시작했다.":kind==="article"?"취재 과정에서 확인된 사실과 향후 계획은 구분해 기록했다. 후속 점검에서는 공개된 지표와 시민의 경험을 함께 살펴볼 필요가 있다.": "이 기록이 제안하는 것은 하나의 교훈이 아니라 다시 생각해 볼 질문이다. 독자는 자신의 일상에서 비슷한 장면을 떠올리고, 다른 선택이 가능했는지 천천히 살펴볼 수 있다.");
   return heading+"::"+expanded;
  })}));
