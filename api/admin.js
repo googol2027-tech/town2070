@@ -227,10 +227,13 @@ export default async function handler(req, res) {
       const itemId = String(req.query?.itemId || '').slice(0, 80);
       const page = Math.min(100, Math.max(1, Number(req.query?.page) || 1));
       if (!['library', 'publication'].includes(type) || !itemId) return res.status(400).json({ error: '댓글 대상 정보가 올바르지 않습니다.' });
-      const { data: bookRow, error: bookError } = await db().from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
-      if (bookError) throw bookError;
-      const books = type === 'library' ? bookRow?.config?.archive?.library : bookRow?.config?.archive?.publications;
       const standaloneBookIds = ['town2070-philosophy-history-001', 'town2070-education-mathematics-001', 'town2070-big-history-001'];
+      let books = [];
+      if (!(type === 'library' && standaloneBookIds.includes(itemId))) {
+        const { data: bookRow, error: bookError } = await db().from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+        if (bookError) throw bookError;
+        books = type === 'library' ? bookRow?.config?.archive?.library : bookRow?.config?.archive?.publications;
+      }
       const isPublishedBook = (Array.isArray(books) ? books : []).some(x => x.id === itemId && x.published !== false) || (type === 'library' && standaloneBookIds.includes(itemId));
       if (!isPublishedBook) return res.status(404).json({ error: '공개된 책을 찾을 수 없습니다.' });
       const { data, error } = await db().from('town2070_archive_comments')
@@ -255,15 +258,19 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: '작성자, 페이지, 검수 의견을 확인해 주세요.' });
       }
       const client = db();
-      const { data: settings, error: settingsError } = await client.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
-      if (settingsError) throw settingsError;
-      const books = type === 'library' ? settings?.config?.archive?.library : settings?.config?.archive?.publications;
       const standaloneBookIds = ['town2070-philosophy-history-001', 'town2070-education-mathematics-001', 'town2070-big-history-001'];
+      let settings = null, books = [];
+      if (!(type === 'library' && standaloneBookIds.includes(itemId))) {
+        const { data, error: settingsError } = await client.from('town2070_admin_settings').select('config').eq('id', 1).maybeSingle();
+        if (settingsError) throw settingsError;
+        settings = data;
+        books = type === 'library' ? settings?.config?.archive?.library : settings?.config?.archive?.publications;
+      }
       const isPublishedBook = (Array.isArray(books) ? books : []).some(x => x.id === itemId && x.published !== false) || (type === 'library' && standaloneBookIds.includes(itemId));
       if (!isPublishedBook) return res.status(404).json({ error: '공개된 책을 찾을 수 없습니다.' });
       const isRegisteredCitizen = (settings?.config?.citizens || []).some(c => String(c.name || '').trim() === authorName);
-      if (authorType === 'citizen' && !isRegisteredCitizen) return res.status(400).json({ error: '등록된 시민 이름을 확인할 수 없습니다.' });
-      if (authorType === 'visitor' && isRegisteredCitizen) return res.status(400).json({ error: '등록 시민은 시민 유형으로 작성해 주세요.' });
+      if (authorType === 'citizen' && settings && !isRegisteredCitizen) return res.status(400).json({ error: '등록된 시민 이름을 확인할 수 없습니다.' });
+      if (authorType === 'visitor' && settings && isRegisteredCitizen) return res.status(400).json({ error: '등록 시민은 시민 유형으로 작성해 주세요.' });
       const { count, error: rateError } = await client.from('town2070_archive_comments')
         .select('id', { count: 'exact', head: true }).eq('visitor_id', visitorId)
         .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
