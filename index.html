@@ -904,8 +904,14 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-page-chapter-legend{flex:0 0 auto;align-self:center;padding:0 5px;color:#8b704c;font-size:10px;white-space:nowrap}
 .book-page-toc .book-page-inner{padding-top:12px;padding-bottom:12px}
 .book-page-toc .book-page-title{margin:2px 0 8px;font-size:1.2em}
-.book-page-toc .book-page-copy{font-size:clamp(9px,.78vw,11px);line-height:1.42;column-count:2;column-gap:18px}
-.book-page-toc .book-page-copy p{margin:2px 0;break-inside:avoid}
+.book-page-toc .book-page-copy{font-size:clamp(12px,1vw,14px);line-height:1.55;column-count:1;column-gap:0}
+.book-page-toc .book-page-copy p{margin:3px 0;break-inside:avoid}
+.book-page-toc .book-toc-chapter{margin:15px 0 2px!important;padding-top:9px;border-top:1px solid #e4ded2;line-height:1.5;font-size:1.04em}
+.book-page-toc .book-toc-chapter strong{font-weight:750;color:#263e46}
+.book-page-toc .book-toc-range{display:block;margin-top:2px;font-size:.92em;font-weight:600;color:#7b674b}
+.book-page-toc .book-toc-summary{margin:2px 0 5px!important;color:#59645d;font-size:.94em}
+.book-page-toc .book-toc-detail{margin:1px 0!important;padding-left:8px;color:#53645e;font-size:.92em}
+.book-page-toc .book-page-inner{max-width:100%;box-sizing:border-box}
 .book-chapter-opener{margin:0 0 12px;padding:18px 18px 16px;border-radius:13px;background:linear-gradient(125deg,#edf1ed,#f4eee3);border:1px solid #ded9ce}
 .book-chapter-opener small{display:block;margin-bottom:7px;color:#8b704c;font-size:11px;font-weight:800;letter-spacing:.08em}
 .book-chapter-opener strong{display:block;color:#253e3b;font-size:clamp(22px,3vw,34px);line-height:1.28;letter-spacing:-.035em}
@@ -914,7 +920,7 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-chapter-visual svg{display:block;width:100%;height:auto;max-height:310px;border-radius:12px}
 .book-chapter-visual figcaption{margin-top:5px;color:#758078;font-size:10px;text-align:center}
 @media(max-width:700px){
- .book-page-toc .book-page-copy{font-size:9px;line-height:1.3;column-count:2;column-gap:10px}
+ .book-page-toc .book-page-copy{font-size:12px;line-height:1.48;column-count:1;column-gap:0}
  .book-chapter-opener{padding:14px 13px 12px;margin-bottom:9px}
  .book-chapter-opener strong{font-size:23px}
  .book-chapter-visual svg{max-height:210px}
@@ -1304,7 +1310,13 @@ async function renderPublicArchive(archive){
   const lines=String(body||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
   return lines.map(line=>{
    const safe=esc(line);
-   if(compact)return '<p style="margin:2px 0;line-height:1.28;font-size:inherit;text-indent:0!important">'+safe+'</p>';
+   if(compact){
+    const chapterLine=line.match(/^(제\s*\d+\s*장[.．]?\s*.+?)\s*[·•]\s*(\d+\s*[–-]\s*\d+쪽)$/);
+    if(chapterLine)return '<p class="book-toc-chapter"><strong>'+esc(chapterLine[1])+'</strong><span class="book-toc-range">'+esc(chapterLine[2])+'</span></p>';
+    if(/^\d+쪽\s*[·•]/.test(line))return '<p class="book-toc-detail">'+safe+'</p>';
+    if(line.length>90)return '<p class="book-toc-summary">'+safe+'</p>';
+    return '<p style="margin:3px 0;line-height:1.45;font-size:inherit;text-indent:0!important">'+safe+'</p>';
+   }
    if(/[∫∑√≤≥≠≈∞]|(?:[a-zA-Z]\s*[=+−×÷])|(?:\d\s*[=+−×÷])/.test(line))
     return '<div class="book-math-expression" style="margin:14px auto;padding:14px 12px;max-width:620px;overflow-wrap:anywhere;text-align:center;background:#f1f6f8;border:1px solid #d5e2e7;border-radius:12px;color:#173b50;font-size:1.12em;font-weight:650;line-height:1.8">'+safe+'</div>';
    return '<p style="margin:10px 0;line-height:1.9;text-indent:0!important">'+safe+'</p>';
