@@ -107,31 +107,26 @@ async function refreshCitizenAccount(){
    const eventId=change&&change.id?String(change.id):"";
    const eventIsNew=!!eventId&&eventId!==seenEvent;
    let noticeKind=null;
-   if(eventIsNew&&change.nextType===currentType){
-    if(change.action==="revoke_special"&&change.previousType==="special"&&currentType==="general"){
+   // First observation establishes the baseline only. Never replay admin audit history
+   // that happened while this citizen was logged out.
+   if(previousType!==null&&currentType!==previousType&&eventIsNew&&change.nextType===currentType){
+    if(change.action==="revoke_special"&&previousType==="special"&&change.previousType==="special"&&currentType==="general"){
      noticeKind="revoke_special";
-    }else if(change.action==="revoke_general"&&currentType==="none"){
+    }else if(change.action==="revoke_general"&&previousType==="general"&&change.previousType==="general"&&currentType==="none"){
      noticeKind="revoke_general";
-    }else if(change.action==="grant_special"&&currentType==="special"){
+    }else if(change.action==="grant_special"&&previousType==="general"&&change.previousType==="general"&&currentType==="special"){
      noticeKind="grant_special";
-    }else if(change.action==="grant_general"&&currentType==="general"){
+    }else if(change.action==="grant_general"&&previousType==="none"&&change.previousType==="none"&&currentType==="general"){
      noticeKind=everHeld?"grant_general":"first_general";
     }
    }
-   // On first observation, allow only a recent admin action matching the final account state.
-   if(previousType===null){
-    const eventAge=change&&change.occurredAt?Date.now()-Date.parse(change.occurredAt):Infinity;
-    const recentEvent=eventIsNew&&Number.isFinite(eventAge)&&eventAge>=0&&eventAge<=7*24*60*60*1000;
-    if(recentEvent&&noticeKind)showCitizenshipStatusNotice(account,noticeKind);
-    try{localStorage.setItem(stateKey,currentType);}catch{}
-    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
-    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
-   }else{
-    if(noticeKind)showCitizenshipStatusNotice(account,noticeKind);
-    try{localStorage.setItem(stateKey,currentType);}catch{}
-    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
-    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
-   }
+   // Notify only for a verified transition observed between refreshes.
+   // If rights were revoked and restored while logged out, previousType === currentType,
+   // so no notice is shown even when the audit table contains newer records.
+   if(previousType!==null&&noticeKind)showCitizenshipStatusNotice(account,noticeKind);
+   try{localStorage.setItem(stateKey,currentType);}catch{}
+   if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
+   if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
    renderCitizenAccount(account);
   }else{
    window.town2070CurrentCitizenAccount=null;
