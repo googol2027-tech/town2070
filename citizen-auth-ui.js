@@ -61,13 +61,9 @@ function renderCitizenAccount(account){
  $citizen("citizenProfileOpen").addEventListener("click",openCitizenProfile);
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
-const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_notice_v1:";
-function showCitizenshipCelebration(account,previousType){
- const type=account.citizenshipType;
- const upgraded=(previousType==="none"&&type==="general")||
-  ((previousType==="none"||previousType==="general")&&type==="special");
- if(!upgraded)return;
- const special=type==="special";
+const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_issued_v2:";
+function showCitizenshipCelebration(account){
+ const special=account.citizenshipType==="special";
  $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득을 축하합니다!";
  $citizen("citizenshipCelebrationText").innerHTML=special
   ?"축하합니다, <strong>"+escapeHtml(account.nickname||account.username)+"</strong>님! 타운 2070의 특별시민으로 인정되었습니다. 이제 특별시민 전용 권한을 이용하실 수 있습니다."
@@ -81,17 +77,22 @@ async function refreshCitizenAccount(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"시민 계정 정보를 확인하지 못했습니다.");
   if(data.authenticated&&data.account){
-   const account=data.account,key=CITIZENSHIP_NOTICE_PREFIX+account.id;
-   let previousType="";
-   try{previousType=localStorage.getItem(key)||"";}catch{}
-   if(!previousType){
-    try{localStorage.setItem(key,account.citizenshipType||"none");}catch{}
-   }else if(previousType!==(account.citizenshipType||"none")){
-    showCitizenshipCelebration(account,previousType);
-    try{localStorage.setItem(key,account.citizenshipType||"none");}catch{}
+   const account=data.account;
+   window.town2070CurrentCitizenAccount=account;
+   const issuedAt=account.citizenshipIssuedAt||"";
+   const key=CITIZENSHIP_NOTICE_PREFIX+account.id;
+   let seen="";
+   try{seen=localStorage.getItem(key)||"";}catch{}
+   if(account.citizenshipType!=="none"&&issuedAt&&seen!==issuedAt){
+    showCitizenshipCelebration(account);
+    try{localStorage.setItem(key,issuedAt);}catch{}
    }
    renderCitizenAccount(account);
-  }else renderCitizenAccount(null);
+  }else{
+   window.town2070CurrentCitizenAccount=null;
+   renderCitizenAccount(null);
+  }
+  if(typeof window.updateParticipantStatus==="function")window.updateParticipantStatus();
  }catch(error){console.warn("시민 계정 확인 실패:",error);}
 }
 async function citizenAuthRequest(action,body,method="POST"){
@@ -254,7 +255,7 @@ $citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citi
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
  persistCitizenUsername();
- try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";renderCitizenAccount(data.account);try{localStorage.setItem(CITIZENSHIP_NOTICE_PREFIX+data.account.id,data.account.citizenshipType||"none");}catch{}citizenAuthDialog.close();}
+ try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";citizenAuthDialog.close();await refreshCitizenAccount();}
  catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
 $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
