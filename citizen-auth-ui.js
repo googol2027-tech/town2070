@@ -62,12 +62,21 @@ function renderCitizenAccount(account){
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
 const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_issued_v2:";
-function showCitizenshipCelebration(account){
- const special=account.citizenshipType==="special";
- $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득을 축하합니다!";
- $citizen("citizenshipCelebrationText").innerHTML=special
-  ?"축하합니다, <strong>"+escapeHtml(account.nickname||account.username)+"</strong>님! 타운 2070의 특별시민으로 인정되었습니다. 이제 특별시민 전용 권한을 이용하실 수 있습니다."
-  :"축하합니다, <strong>"+escapeHtml(account.nickname||account.username)+"</strong>님! 타운 2070의 정식 시민이 되셨습니다. 시민권과 함께 더 많은 참여 기회가 열렸습니다.";
+function showCitizenshipCelebration(account,revocation=null){
+ const name=escapeHtml(account.nickname||account.username);
+ if(revocation){
+  const specialOnly=revocation.action==="revoke_special";
+  $citizen("citizenshipCelebrationTitle").textContent=specialOnly?"특별시민권 회수 안내":"시민권 박탈 안내";
+  $citizen("citizenshipCelebrationText").innerHTML=specialOnly
+   ?"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 특별시민권이 회수되었습니다. 현재 시민 자격은 일반시민권으로 변경되었습니다."
+   :"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 시민권이 박탈되었습니다. 현재 계정은 방문자 상태로 변경되었으며 시민권 전용 권한을 이용할 수 없습니다.";
+ }else{
+  const special=account.citizenshipType==="special";
+  $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득을 축하합니다!";
+  $citizen("citizenshipCelebrationText").innerHTML=special
+   ?"축하합니다, <strong>"+name+"</strong>님! 타운 2070의 특별시민으로 인정되었습니다. 이제 특별시민 전용 권한을 이용하실 수 있습니다."
+   :"축하합니다, <strong>"+name+"</strong>님! 타운 2070의 정식 시민이 되셨습니다. 시민권과 함께 더 많은 참여 기회가 열렸습니다.";
+ }
  const dialog=$citizen("citizenshipCelebrationDialog");
  if(!dialog.open)dialog.showModal();
 }
@@ -81,9 +90,14 @@ async function refreshCitizenAccount(){
    window.town2070CurrentCitizenAccount=account;
    const issuedAt=account.citizenshipIssuedAt||"";
    const key=CITIZENSHIP_NOTICE_PREFIX+account.id;
-   let seen="";
-   try{seen=localStorage.getItem(key)||"";}catch{}
-   if(account.citizenshipType!=="none"&&issuedAt&&seen!==issuedAt){
+   const revoked=account.citizenshipRevocation||null;
+   const revokeKey="town2070_citizenship_revoked_v1:"+account.id;
+   let seen="",seenRevoke="";
+   try{seen=localStorage.getItem(key)||"";seenRevoke=localStorage.getItem(revokeKey)||"";}catch{}
+   if(revoked&&revoked.occurredAt&&revoked.occurredAt>issuedAt&&seenRevoke!==revoked.occurredAt){
+    showCitizenshipCelebration(account,revoked);
+    try{localStorage.setItem(revokeKey,revoked.occurredAt);}catch{}
+   }else if(account.citizenshipType!=="none"&&issuedAt&&seen!==issuedAt){
     showCitizenshipCelebration(account);
     try{localStorage.setItem(key,issuedAt);}catch{}
    }
