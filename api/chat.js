@@ -220,7 +220,7 @@ async function saveCitizenMemoryUpdates(supabase, memories, updates, allowedName
 }
 
 function socialSpeechInstructions(citizens, visitorAge) {
-  const profiles = citizens.map(c => ({name:c.name, age:c.age, formality:c.speechFormality, individual_style:c.speechStyle}));
+  const profiles = citizens.map(c => ({name:c.name, age:c.age, formality:c.speechFormality, individual_style:c.speechStyle, memory_intensity:c.memoryIntensity}));
   return `[상대방 적응형 화법 규칙]
 - 초면이거나 친밀도가 확인되지 않은 상대에게는 자연스러운 존댓말(해요체)을 기본으로 사용하세요.
 - 나이가 알려져 있으면 나이 차이를 고려하되, 나이가 어리다는 이유만으로 초면에 반말하지 마세요. 모르는 나이는 추측하지 마세요.
@@ -229,6 +229,7 @@ function socialSpeechInstructions(citizens, visitorAge) {
 - 시민끼리도 등록된 관계와 대화 이력에 따라 존댓말과 반말을 구분하세요.
 - 공손함이 과도한 격식이나 딱딱한 문장이 되지 않게 하세요. 현대적인 일상 한국어를 사용하세요.
 - 시민별 고유 말투를 유지하고 ㅋㅋ, ㅎㅎ, 이모지, 추임새를 모든 시민에게 똑같이 부여하지 마세요.
+- 인간 시민의 기억 강도 1~5는 기억 데이터의 삭제 여부가 아니라 현재 행동·감정에 미치는 영향의 정도입니다. 1은 관련 상황에서도 거의 표출하지 않고, 3은 관련 있을 때 자연스럽게 반영하며, 5는 관련 상황에서 정서적 여운과 선택에 더 큰 영향을 줍니다. 5라도 매번 과거를 언급하거나 같은 기억에 집착하지 마세요.
 [시민별 화법 프로필]
 ${JSON.stringify(profiles,null,2)}
 [방문자 나이] ${visitorAge ?? '알 수 없음 — 추측하지 말 것'}
