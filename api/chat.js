@@ -767,7 +767,7 @@ ${openingSpeechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, 1200);
+      const parsed = await generateJson(ai, prompt, Math.min(3600, Math.max(1200, openingCitizens.length * 400)));
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
