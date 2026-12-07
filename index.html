@@ -965,13 +965,13 @@ body.citizen-modal-open{overflow:hidden!important}
  break-after:auto!important;
  white-space:normal!important;
 }
-.book-page-toc .book-page-copy .book-toc-chapter{
+ .book-page-toc .book-page-copy .book-toc-chapter{margin:9px 0!important;padding:6px 0 0!important;border-top:1px solid #e4ded2!important}
  margin:16px 0 3px!important;
  padding:9px 0 0!important;
  border-top:1px solid #e4ded2!important;
 }
-.book-page-toc .book-page-copy .book-toc-chapter strong{display:block!important;font-weight:750!important}
-.book-page-toc .book-page-copy .book-toc-range{display:block!important;margin-top:3px!important}
+ .book-page-toc .book-page-copy .book-toc-chapter strong{display:inline!important;font-weight:750!important}
+ .book-page-toc .book-page-copy .book-toc-range{display:inline!important;margin-left:9px!important}
 .book-page-toc .book-page-copy .book-toc-summary{margin:3px 0 7px!important}
 .book-page-toc .book-page-copy .book-toc-detail{margin:2px 0!important;padding-left:10px!important}
 
@@ -1148,14 +1148,14 @@ async function renderPublicArchive(archive){
   const contentsRows=chapterEntries.map((p,i)=>{
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
-   const firstPage=start+3,lastPage=Math.max(firstPage,end+2);
+   const firstPage=start+tocPageCount+2,lastPage=Math.max(firstPage,end+tocPageCount+1);
    const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    return label+" · "+firstPage+"–"+lastPage+"쪽";
   });
    const tocRowsPerPage=5;
    const tocPageCount=Math.max(1,Math.ceil(contentsRows.length/tocRowsPerPage));
    heading:"목차",
-    body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).map(row=>row.replace(/( · )(d+)–(d+)쪽/,(_,sep,a,b)=>sep+(Number(a)+tocPageCount-1)+"–"+(Number(b)+tocPageCount-1)+"쪽")).join("\n")
+    body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).join("\n")
       .replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ")
   }));
   chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},...tocPages,...bodyPages);
