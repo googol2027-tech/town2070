@@ -1024,7 +1024,6 @@ async function renderPublicArchive(archive){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
     if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/목차|차례|contents/i.test(buffer)){
      buffer+=(buffer?"\n":"")+line;
-     if(!pendingChapterStart){chapter=line;pendingChapterStart=true;}
      continue;
     }
     flushExplicit();
@@ -1078,8 +1077,8 @@ async function renderPublicArchive(archive){
   const isIntro=p=>/^(책 소개|간행물 소개|소개|서문|들어가며|introduction|intro|foreword|preface)$/i.test(String(p.heading||"").trim());
   const isContents=p=>/^(목차|차례|contents|table of contents|table\s+contents)$/i.test(String(p.heading||"").trim());
   const existingIntro=chunks.find(isIntro);
-  const existingContents=chunks.find(isContents);
-  const bodyPages=chunks.filter(p=>p!==existingIntro&&p!==existingContents);
+  const existingContents=chunks.filter(isContents);
+  const bodyPages=chunks.filter(p=>p!==existingIntro&&!isContents(p));
   if(type==="publication"&&(!existingIntro||!existingContents))bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-2));
   const introPage=existingIntro||{
    heading:"책 소개",
@@ -1107,13 +1106,11 @@ async function renderPublicArchive(archive){
    const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,48);
    return label+" · "+firstPage+"–"+lastPage+"쪽\n"+summary+"\n"+details;
   });
-  const tocPageCount=Math.max(1,Math.ceil(contentsRows.length/2));
+  const tocPageCount=Math.max(1,contentsRows.length);
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
    heading:"목차",
-   body:contentsRows.slice(pageIndex*2,(pageIndex+1)*2).map(row=>{
-    return row.replace(/( · )(\d+)–(\d+)쪽/,(_,sep,a,b)=>sep+(Number(a)+tocPageCount-1)+"–"+(Number(b)+tocPageCount-1)+"쪽")
-      .replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ");
-   }).join("\n\n")
+   body:(contentsRows[pageIndex]||"").replace(/( · )(\d+)–(\d+)쪽/,(_,sep,a,b)=>sep+(Number(a)+tocPageCount-1)+"–"+(Number(b)+tocPageCount-1)+"쪽")
+      .replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ")
   }));
   chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},...tocPages,...bodyPages);
  }
