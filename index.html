@@ -287,7 +287,7 @@ main{min-width:0}
 .citizen-account-summary button:hover{color:#315b6a}
 .citizen-account-summary button:focus-visible{outline:2px solid #315b6a;outline-offset:2px;border-radius:3px}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
-#citizenAuthDialog{position:fixed;inset:0;width:calc(100% - 24px);max-width:410px;min-width:0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:auto;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
+#citizenAuthDialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(410px,calc(100vw - 24px));max-width:calc(100% - 24px);min-width:0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
 #citizenAuthDialog>*{min-width:0;max-width:100%}
 #citizenAuthDialog input,#citizenAuthDialog button{max-width:100%;min-width:0}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
@@ -339,7 +339,7 @@ main{min-width:0}
 .citizen-profile-actions #citizenProfileSave:active{background:#d9e2e7}
 .citizen-profile-actions #citizenProfileSave:focus-visible{outline:2px solid #647d8a;outline-offset:2px}
 .citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
-@media(max-width:560px){#citizenAuthDialog{left:12px;right:12px;top:12px;bottom:12px;inset:auto;width:auto;max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:16px;margin:auto}#citizenAuthDialog .citizen-auth-form input{width:100%;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:560px){#citizenAuthDialog{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:16px;margin:0}#citizenAuthDialog .citizen-auth-form input{width:100%;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -487,8 +487,9 @@ main{min-width:0}
   <label for="citizenRegisterPassword">시민 비밀번호</label><input id="citizenRegisterPassword" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
   <label for="citizenRegisterPasswordConfirm">시민 비밀번호 확인</label><input id="citizenRegisterPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
   <button type="submit" class="primary">시민 계정 만들기</button><div id="citizenRegisterError" class="citizen-auth-error" role="alert"></div>
-  <p class="citizen-auth-help">실명·이메일·전화번호 없이 가입할 수 있습니다. 비밀번호는 안전한 방식으로 보호되며, 분실하면 복구할 수 없으니 잘 보관해 주세요.</p>
-  <details class="citizen-auth-help" style="margin-top:8px"><summary style="cursor:pointer;color:#52616b">안심하고 이용하기 위한 안내</summary><div style="padding:8px 0 2px;line-height:1.75"><strong>기본 서비스는 모두 로그인 없이 이용할 수 있습니다.</strong><br>같은 집이나 회사에서 여러 사람이 각자 가입해도 괜찮습니다. IP 주소만으로 이용자를 한 사람이라고 판단하지 않습니다. 사이트를 보호하기 위해 자동화된 반복 가입이나 비정상적인 접근은 일시적으로 제한될 수 있습니다. 계정이나 개인정보에 관한 문의는 <b>문의하기</b>에서 남겨주세요.</div></details>
+  <p class="citizen-auth-help">실명·이메일·전화번호 없이 가입할 수 있습니다. 비밀번호는 원문을 알 수 없도록 안전하게 변환해 저장합니다. 현재는 비밀번호 재설정 기능이 없으므로 분실하지 않도록 보관해 주세요.</p>
+  <p class="citizen-auth-help" style="font-size:12px;color:#315b6a;font-weight:800;margin-top:10px">기본 서비스는 모두 로그인 없이 이용할 수 있습니다.</p>
+  <details class="citizen-auth-help" style="margin-top:8px"><summary style="cursor:pointer;color:#52616b">안심하고 이용하기 위한 안내</summary><div style="padding:8px 0 2px;line-height:1.75">같은 집이나 회사에서 여러 사람이 각자 가입해도 괜찮습니다. IP 주소만으로 이용자를 한 사람이라고 판단하지 않습니다. 사이트를 보호하기 위해 자동화된 반복 가입이나 비정상적인 접근은 일시적으로 제한될 수 있습니다. 계정이나 개인정보에 관한 문의는 <b>문의하기</b>에서 남겨주세요.</div></details>
  </form>
  <section id="citizenProfilePanel" class="citizen-profile-panel hidden">
   <div class="citizen-auth-head"><h3 style="margin:0">시민 개인정보 수정</h3><button type="button" id="citizenProfileBack" class="citizen-auth-close">돌아가기</button></div>
