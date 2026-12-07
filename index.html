@@ -289,6 +289,16 @@ main{min-width:0}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
 #citizenAuthDialog{width:min(92vw,410px);border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
+/* 시민 로그인 상태에 따라 상단 계정 버튼을 확실히 전환 */
+#citizenAuthOpen.hidden,#citizenAccountSummary.hidden{display:none!important}
+#citizenAccountSummary:not(.hidden){display:block}
+#citizenAuthDialog.profile-mode .citizen-auth-tabs{display:none!important}
+#citizenAuthDialog.profile-mode #citizenProfilePanel{display:block!important}
+#citizenAuthDialog.profile-mode #citizenLoginForm,
+#citizenAuthDialog.profile-mode #citizenRegisterForm{display:none!important}
+.citizen-profile-card-preview{margin:10px 0 14px}
+.citizen-profile-card-preview .citizen-id-card{max-width:100%}
+
 .citizen-auth-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .citizen-auth-head h2{font-size:18px;margin:0}
 .citizen-auth-close{border:0;background:#f0f4f6;border-radius:8px;padding:7px 10px;cursor:pointer}
@@ -457,6 +467,7 @@ main{min-width:0}
  </form>
  <section id="citizenProfilePanel" class="citizen-profile-panel hidden">
   <div class="citizen-auth-head"><h3 style="margin:0">시민 개인정보 수정</h3><button type="button" id="citizenProfileBack" class="citizen-auth-close">돌아가기</button></div>
+  <div id="citizenProfileCard" class="citizen-profile-card-preview"></div>
   <div style="display:flex;align-items:center;gap:12px"><img id="citizenProfilePreview" class="citizen-profile-avatar" alt="시민 프로필"><div style="flex:1"><label for="citizenProfileNickname">시민 닉네임</label><div style="display:flex;gap:6px"><input id="citizenProfileNickname" maxlength="16" style="min-width:0;flex:1"><button type="button" id="citizenProfileNicknameCheck" class="secondary">중복 확인</button></div><div id="citizenProfileNicknameStatus" class="citizen-auth-note"></div></div></div>
   <label for="citizenProfileImage">프로필 이미지 등록</label><input id="citizenProfileImage" type="file" accept="image/png,image/jpeg,image/webp">
   <div class="citizen-profile-actions"><button type="button" id="citizenProfileSave">변경사항 저장</button><button type="button" id="citizenAccountDelete" class="secondary citizen-danger">탈퇴하기</button></div>
