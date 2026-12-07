@@ -181,6 +181,13 @@ function cleanConfig(value) {
        visible: c.visible !== false,
       speechStyle: clean(c.speechStyle, 500),
       speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive',
+      socialStyle: isHumanCitizenConfig(c) ? (() => {
+        const raw=c.socialStyle&&typeof c.socialStyle==='object'?c.socialStyle:{};
+        const allowedTraits=['간결형','서술형','여운형','비유형','구어체','담백형','다정형','장난형','능청형','솔직형','맞장구형','공감형','질문형','경험공유형','의견제시형','눈치형','거리유지형','친화형','신중형','즉흥형'];
+        const allowedHabits=['근데','아니','그냥','솔직히','뭐랄까','약간','진짜','아무튼','하…','ㅋㅋ','ㅎㅎ','줄임말','영어 혼용','말줄임표','짧은 문장','부정형 표현','빈정거림','한숨·짜증 표현','칭찬·감탄 표현','비속어·거친 표현'];
+        const score=k=>Math.max(0,Math.min(100,Number(raw[k]??({habitFrequency:45,abbreviation:35,englishMix:10,negativeTone:25,irritability:20,interruption:20,silence:35,topicShift:25,politicalTopics:20,socialAwareness:60,cueSensitivity:60,questionInitiative:45,privacyRespect:75}[k]))||0));
+        return {traits:Array.isArray(raw.traits)?raw.traits.filter(x=>allowedTraits.includes(x)).slice(0,10):[],habits:Array.isArray(raw.habits)?raw.habits.filter(x=>allowedHabits.includes(x)).slice(0,20):[],custom:clean(raw.custom,800),habitFrequency:score('habitFrequency'),abbreviation:score('abbreviation'),englishMix:score('englishMix'),negativeTone:score('negativeTone'),irritability:score('irritability'),interruption:score('interruption'),silence:score('silence'),topicShift:score('topicShift'),politicalTopics:score('politicalTopics'),socialAwareness:score('socialAwareness'),cueSensitivity:score('cueSensitivity'),questionInitiative:score('questionInitiative'),privacyRespect:score('privacyRespect')};
+      })() : null,
       innerWorldAuto: isHumanCitizenConfig(c) && c.innerWorldAuto === true,
       innerWorld: isHumanCitizenConfig(c) ? {
         memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
