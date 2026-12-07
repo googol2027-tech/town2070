@@ -1106,7 +1106,7 @@ async function renderPublicArchive(archive){
   }
   flush();
  }
- chunks.splice(0,chunks.length,...chunks.filter(p=>!/^아카이브\\s*원고\\s*목차$/i.test(String(p.heading||"").trim())));\n chunks.splice(0,chunks.length,...chunks.filter(p=>!/아카이브\s*원고\s*목차/i.test(String(p.heading||"").trim())));\n if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
+ chunks.splice(0,chunks.length,...chunks.filter(p=>{const heading=String(p.heading||"").trim(),body=String(p.body||"");return !/아카이브\s*원고\s*목차/i.test(heading)&&!/(?:^|\n)아카이브\s*원고\s*목차(?:\n|$)/i.test(body);}));
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
@@ -1150,9 +1150,9 @@ async function renderPublicArchive(archive){
    const firstPage=start+3,lastPage=Math.max(firstPage,end+2);
    const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    const details=bodyPages.slice(start,end).map((entry,j)=>{
-    const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,16)||"주요 내용";
-    return (start+j+3)+"쪽 "+heading;
-   }).join(" · ");
+    const heading=normalizeBookHeading(entry.heading);
+    return heading?(start+j+3)+"쪽 "+heading:"";
+   }).filter(Boolean).join("\\n");
    return label+" · "+firstPage+"–"+lastPage+"쪽\\n"+details;
   });
   const tocPageCount=Math.max(1,contentsRows.length);
