@@ -435,6 +435,61 @@ main{min-width:0}
  .book-spread-picker button{padding:6px 7px;font-size:10px}
 }
 
+
+/* 2026-12 archive reader fixes */
+.book-page-copy,
+.book-page-copy p{
+  text-indent:0!important;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  font-synthesis:none;
+  font-weight:400;
+}
+.book-page-copy[data-book-font="serif"]{font-family:"Noto Serif KR","Nanum Myeongjo",Batang,serif!important}
+.book-page-copy[data-book-font="gothic"]{font-family:"Nanum Myeongjo","Noto Serif KR",Batang,serif!important}
+.book-page-copy[data-book-font="sans"]{font-family:"Noto Sans KR",Pretendard,Arial,sans-serif!important}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-reader-pages{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:clamp(8px,1.2vw,16px)!important;
+  align-items:stretch;
+}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page{
+  min-width:0;
+}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-inner{
+  min-width:0;
+  padding:clamp(14px,2vw,30px)!important;
+}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{
+  font-size:calc(clamp(14px,1.05vw,17px)*var(--book-font-scale,1))!important;
+  line-height:1.9!important;
+}
+@media(max-width:700px){
+  .book-reader-toolbar .book-spread-picker,
+  .book-reader-toolbar [data-book-spread-toggle]{display:none!important}
+  .book-reader[data-book-spread="two"] .book-reader-pages,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+    display:block!important;
+    grid-template-columns:1fr!important;
+  }
+  .book-reader[data-book-spread="two"] .book-page{width:100%}
+  .book-reader.is-fullscreen .book-reader-toolbar{
+    top:6px!important;right:7px!important;left:auto!important;
+    max-width:calc(100% - 42px)!important;gap:4px!important;
+  }
+  .book-reader.is-fullscreen .book-reader-toolbar button,
+  .book-reader.is-fullscreen .book-reader-toolbar select{
+    min-height:30px!important;padding:4px 7px!important;font-size:10px!important;
+  }
+  .book-reader.is-fullscreen .book-font-picker,
+  .book-reader.is-fullscreen .book-scale-picker{font-size:10px!important;gap:3px!important}
+  .book-reader.is-fullscreen .book-page-copy{
+    font-size:calc(15px*var(--book-font-scale,1))!important;
+    line-height:1.7!important;
+  }
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -1077,7 +1132,7 @@ document.addEventListener("keydown",event=>{
 window.turnBookPage=function(reader,delta){
  if(!reader||!reader.matches("[data-book-reader]"))return;
  const current=Number(reader.dataset.currentPage)||0;
- const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;
+ const step=reader.dataset.bookSpread==="two"&&window.matchMedia("(min-width: 701px)").matches?2:1;
  window.goToBookPage(reader,current+delta*step);
 };
 window.loadBookReview=async function(panel){
@@ -1107,7 +1162,7 @@ if(!window.__townArchiveReviewBound){
 }
 window.goToBookPage=function(reader,index){
  if(!reader||!reader.matches("[data-book-reader]"))return;const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
- const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;let next=Math.max(0,Math.min(pages.length-1,Number(index)||0));if(step===2&&next%2)next--;reader.dataset.currentPage=String(next);
+ const step=reader.dataset.bookSpread==="two"&&window.matchMedia("(min-width: 701px)").matches?2:1;let next=Math.max(0,Math.min(pages.length-1,Number(index)||0));if(step===2&&next%2)next--;reader.dataset.currentPage=String(next);
  pages.forEach((p,i)=>p.hidden=!(i>=next&&i<next+step));
  const prev=reader.querySelector("[data-book-prev]"),forward=reader.querySelector("[data-book-next]"),first=reader.querySelector("[data-book-first]"),label=reader.querySelector("[data-book-current]");
  if(prev)prev.disabled=next===0;if(first)first.disabled=next===0;if(forward)forward.disabled=next+step>=pages.length;if(label)label.textContent=step===2?(next+1)+"–"+Math.min(next+2,pages.length)+" / "+pages.length+"쪽":(next+1)+" / "+pages.length+"쪽";
