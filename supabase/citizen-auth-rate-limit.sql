@@ -1,5 +1,5 @@
 -- TOWN 2070 시민 인증·가입 제한 정책
--- 로그인 시도 제한과 IP별 가입 슬롯/누적 위반 제한을 Supabase에서 공유합니다.
+-- 로그인 시도 제한과 IP별 가입 요청 속도/누적 위반 제한을 Supabase에서 공유합니다.
 
 create table if not exists public.town2070_citizen_auth_rate (
   key_hash text not null,
@@ -63,7 +63,6 @@ begin
  insert into public.town2070_citizen_signup_guard(ip_hash) values(p_ip_hash) on conflict(ip_hash) do nothing;
  select * into v from public.town2070_citizen_signup_guard where ip_hash=p_ip_hash for update;
  if v.blocked_until is not null and v.blocked_until>v_now then return 'blocked_24h'; end if;
- if v.last_registered_at is not null and v.last_registered_at>v_now-interval '24 hours' then return 'ip_limit'; end if;
  if v.reserved_until is not null and v.reserved_until>v_now then return 'reserved'; end if;
  if v.attempt_window_started_at<=v_now-interval '1 hour' then
    update public.town2070_citizen_signup_guard set attempt_window_started_at=v_now,attempts=0 where ip_hash=p_ip_hash;
@@ -73,7 +72,7 @@ begin
    update public.town2070_citizen_signup_guard set violation_window_started_at=v_now,violations=0,last_violation_at=null where ip_hash=p_ip_hash;
    v.violations:=0;v.last_violation_at:=null;
  end if;
- if v.attempts>=5 then
+ if v.attempts>=60 then
    if v.last_violation_at is null or v.last_violation_at<=v_now-interval '1 hour' then
      v.violations:=v.violations+1;
      update public.town2070_citizen_signup_guard
