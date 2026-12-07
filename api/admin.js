@@ -517,8 +517,9 @@ export default async function handler(req, res) {
       const recentViolations = rows.filter(row => row.last_violation_at && new Date(row.last_violation_at).getTime() > since24h).length;
       return res.status(200).json({
         policy: {
-          successfulAccountsPerIp: 1, signupWindowHours: 24,
-          signupAttemptsPerIpPerHour: 5, violationsBeforeBlock: 3,
+          successfulAccountsPerIp: null, signupWindowHours: null,
+          signupAttemptsPerIpPerHour: 60, signupAttemptsPerIpPer10Minutes: 20,
+          signupAttemptsPerDevicePerHour: 10, violationsBeforeBlock: 3,
           violationWindowHours: 24, blockHours: 24,
           loginAttemptsPerIp: 20, loginWindowMinutes: 15,
           loginAttemptsPerUsername: 10
