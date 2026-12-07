@@ -720,7 +720,7 @@ ${message}`;
         ? memoryState.context.filter(item => openingNames.has(item?.citizen))
         : [];
       const openingRelationshipContext = String(relationshipContext || '')
-        .split('\\n')
+        .split(/\\r?\\n/)
         .filter(line => [...openingNames].some(name => line.includes(name)))
         .join('\\n') || '선택된 시민 사이에 등록된 관계 정보가 없습니다.';
       const openingRelationshipPrompt = relationshipInstructions(openingRelationshipContext);
