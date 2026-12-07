@@ -53,6 +53,18 @@ function authorized(req) {
   return validToken(cookies(req)[COOKIE]);
 }
 
+function moderationOutputText(value) {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object') return '';
+  if (typeof value.text === 'string') return value.text;
+  for (const key of ['content','parts','output','response','message','steps']) {
+    if (value[key] !== undefined) {
+      const found = moderationOutputText(value[key]);
+      if (found) return found;
+    }
+  }
+  return '';
+}
 function normalizeEventText(value) {
   return String(value || '').normalize('NFKC').toLowerCase()
     .replace(/[\u200b-\u200f\uFEFF]/g, '')
@@ -91,7 +103,7 @@ async function moderateCitizenEvent(title, content) {
 본문: ${content}`,
       generation_config: { max_output_tokens: 180, thinking_level: 'low' }
     });
-    const raw = result.steps?.at(-1)?.text || result.text || '';
+    const raw = moderationOutputText(result.steps?.at(-1)) || moderationOutputText(result);
     const parsed = JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
     if (parsed.decision === 'allow') return { status: 'approved', reason: String(parsed.reason || '자동 심사 통과').slice(0,300) };
     if (parsed.decision === 'block') return { status: 'blocked', reason: String(parsed.reason || '운영 정책상 제한되는 내용입니다.').slice(0,300) };
