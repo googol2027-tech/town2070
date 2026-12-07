@@ -1086,10 +1086,10 @@ async function renderPublicArchive(archive){
    const firstPage=start+3,lastPage=Math.max(firstPage,end+2);
    const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    const details=bodyPages.slice(start,end).map((entry,j)=>{
-    const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,22)||"주요 내용";
+    const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,16)||"주요 내용";
     return (start+j+3)+"쪽 "+heading;
-   }).join(" / ");
-   const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,72);
+   }).join(" · ");
+   const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,48);
    return label+" · "+firstPage+"–"+lastPage+"쪽\n"+summary+"\n"+details;
   });
   const contentsPage={heading:"목차",body:contentsRows.join("\n")};
