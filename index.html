@@ -1151,7 +1151,7 @@ async function renderPublicArchive(archive){
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
    const firstPage=start+tocPageCount+2,lastPage=Math.max(firstPage,end+tocPageCount+1);
-   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\\s*(\\d+)\\s*[:.\\-]?\\s*/i,"제$1장. ");
+   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    return label+" · "+firstPage+"–"+lastPage+"쪽";
   });
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
@@ -1446,7 +1446,7 @@ window.loadBookReview=async function(panel){
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
 if(!window.__townArchiveReviewBound){
  window.__townArchiveReviewBound=true;
- document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const panel=details.querySelector("[data-review-panel]");if(panel)window.loadBookReview(panel);}},true);
+ document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const reader=details.querySelector("[data-book-reader]");if(reader&&typeof window.goToBookPage==="function")window.goToBookPage(reader,Number(reader.dataset.currentPage)||0);const panel=details.querySelector("[data-review-panel]");if(panel&&typeof window.loadBookReview==="function")window.loadBookReview(panel);}},true);
  document.addEventListener("click",async event=>{
  const button=event.target.closest("[data-review-submit]");if(!button)return;
  const panel=button.closest("[data-review-panel]");if(!panel)return;
