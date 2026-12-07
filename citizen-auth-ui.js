@@ -151,6 +151,31 @@ $citizen("citizenProfileSave").addEventListener("click",async()=>{
  try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});renderCitizenAccount({...currentCitizenAccount,...data.account,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();}
  catch(e){error.textContent=e.message;}
 });
+$citizen("citizenPasswordChangeToggle").addEventListener("click",()=>{
+ const form=$citizen("citizenPasswordChangeForm");
+ const opening=form.classList.contains("hidden");
+ form.classList.toggle("hidden",!opening);
+ $citizen("citizenPasswordChangeToggle").textContent=opening?"비밀번호 변경 취소":"비밀번호 변경하기";
+ $citizen("citizenPasswordChangeStatus").textContent="";
+ if(opening)$citizen("citizenCurrentPassword").focus();
+});
+$citizen("citizenPasswordChangeForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,button=$citizen("citizenPasswordChangeSubmit"),status=$citizen("citizenPasswordChangeStatus");
+ const currentPassword=$citizen("citizenCurrentPassword").value,newPassword=$citizen("citizenNewPassword").value,confirmPassword=$citizen("citizenNewPasswordConfirm").value;
+ status.textContent="";
+ if(newPassword.length<10||newPassword.length>128){status.textContent="새 비밀번호는 10~128자로 입력해 주세요.";return;}
+ if(newPassword!==confirmPassword){status.textContent="새 비밀번호가 서로 일치하지 않습니다.";return;}
+ button.disabled=true;
+ try{
+  await citizenAuthRequest("password-change",{currentPassword,newPassword});
+  form.reset();renderCitizenAccount(null);citizenAuthDialog.classList.remove("profile-mode");
+  if(citizenAuthDialog.open)citizenAuthDialog.close();
+  citizenAuthOpen("login");
+  $citizen("citizenLoginError").textContent="비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해 주세요.";
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
+});
 $citizen("citizenAccountDelete").addEventListener("click",async()=>{
  if(!confirm("시민 계정을 탈퇴할까요? 시민 계정과 방문·대화 기록이 삭제되며 복구할 수 없습니다."))return;
  const password=prompt("본인 확인을 위해 시민 비밀번호를 입력해 주세요.");if(password===null)return;
