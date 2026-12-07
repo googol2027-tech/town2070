@@ -647,7 +647,6 @@ async function load(){
     seeded=true;
     return;
    }
-  const summary=current.replace(/\s+/g," ").slice(0,180);
   const intro=(item.title||"이 간행물")+"은 "+(item.genre||"시민 기록")+" 형식으로 시민의 경험과 관점을 담은 글입니다. "+summary;
   const pageSize=Math.max(1,Math.ceil(current.length/48));
   const pages=[];
