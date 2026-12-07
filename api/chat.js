@@ -1,6 +1,7 @@
 
 import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
+import { recordCitizenConversation } from '../lib/citizen-auth.js';
 
 function getText(value) {
   if (typeof value === 'string') return value;
@@ -844,6 +845,8 @@ ${message}
     }
     const safeNames = new Set(safeReplies.map(reply => reply.name));
     await persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
+    // 방문자에게 실제 시민 답변을 반환한 뒤에만 시민 계정의 유효 대화 횟수를 누적합니다.
+    await recordCitizenConversation(req);
     return res.status(200).json({
       participants: (participants.length ? participants : safeReplies.map(reply => reply.name))
         .filter(name => safeNames.has(name)),
