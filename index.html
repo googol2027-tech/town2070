@@ -1062,7 +1062,7 @@ async function renderPublicArchive(archive){
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
  if(explicitPages){
-  let chapterStart=false,pendingChapterStart=false,currentPageHeading="";
+  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false;
   const flushExplicit=()=>{
    if(!buffer.trim())return;
    chunks.push({chapter,heading,body:buffer.trim(),pageNumber:chunks.length+1,chapterStart});
@@ -1084,10 +1084,11 @@ async function renderPublicArchive(archive){
     flushExplicit();
     heading=pm[2]||chapter;
     currentPageHeading=heading;
+    skipArchiveTocPage=/^아카이브\s*원고\s*목차$/.test(String(heading).trim());
     if(pendingChapterStart){chapterStart=true;pendingChapterStart=false;}
     continue;
    }
-   if(!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
+   if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
   }
   flushExplicit();
  }else{
@@ -1410,7 +1411,7 @@ async function renderPublicArchive(archive){
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
-  if(event.target.closest(".book-big-history-zoom,.book-image-zoom-dialog"))return;
+  if(event.target.closest(".book-big-history-zoom,.book-image-zoom-dialog")){event.preventDefault();event.stopImmediatePropagation();return;}
   const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const controlsToggle=event.target.closest("[data-book-controls-toggle]");if(controlsToggle){const r=controlsToggle.closest("[data-book-reader]");const open=!r.classList.contains("book-controls-open");r.classList.toggle("book-controls-open",open);controlsToggle.setAttribute("aria-expanded",String(open));controlsToggle.textContent=open?"×":"☷";return;}
   const spread=event.target.closest("[data-book-spread-mode]");if(spread){const r=spread.closest("[data-book-reader]");const two=spread.dataset.bookSpreadMode==="two"&&window.matchMedia("(min-width: 701px)").matches;r.dataset.bookSpread=two?"two":"one";r.querySelectorAll("[data-book-spread-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b===spread)));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
@@ -2303,7 +2304,7 @@ async function loadLiveFeed(){
  }
 }
 
-(()=>{const openZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML="";content.scrollLeft=0;content.scrollTop=0;});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});};document.addEventListener("click",e=>openZoom(e.target.closest(".book-big-history-zoom")));document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".book-big-history-zoom")){e.preventDefault();openZoom(e.target.closest(".book-big-history-zoom"));}});})();
+(()=>{const openZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML="";content.scrollLeft=0;content.scrollTop=0;});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});};document.addEventListener("click",e=>{const figure=e.target.closest(".book-big-history-zoom");if(!figure)return;e.preventDefault();e.stopImmediatePropagation();openZoom(figure);},true);document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".book-big-history-zoom")){e.preventDefault();openZoom(e.target.closest(".book-big-history-zoom"));}});})();
 /* 프로필 이미지 확대 기능 */
 (()=>{
  const dialog=$("profileImageDialog");
