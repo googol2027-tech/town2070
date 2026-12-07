@@ -2,9 +2,30 @@ const citizenAuthDialog=document.getElementById("citizenAuthDialog");
 let currentCitizenAccount=null, pendingAvatarData="";
 let nicknameCheckedValue="", profileNicknameCheckedValue="", usernameCheckedValue="";
 const $citizen=id=>document.getElementById(id);
-// Use a normal fixed overlay to avoid iOS Safari native <dialog> viewport resizing.
+// Use a regular overlay and size it to the browser's actually visible viewport.
+function syncCitizenAuthViewport(){
+ const vv=window.visualViewport;
+ const root=document.documentElement;
+ if(vv){
+  root.style.setProperty("--citizen-vv-top",vv.offsetTop+"px");
+  root.style.setProperty("--citizen-vv-left",vv.offsetLeft+"px");
+  root.style.setProperty("--citizen-vv-width",vv.width+"px");
+  root.style.setProperty("--citizen-vv-height",vv.height+"px");
+ }else{
+  root.style.setProperty("--citizen-vv-top","0px");
+  root.style.setProperty("--citizen-vv-left","0px");
+  root.style.setProperty("--citizen-vv-width",document.documentElement.clientWidth+"px");
+  root.style.setProperty("--citizen-vv-height",window.innerHeight+"px");
+ }
+}
+syncCitizenAuthViewport();
+if(window.visualViewport){
+ window.visualViewport.addEventListener("resize",syncCitizenAuthViewport);
+ window.visualViewport.addEventListener("scroll",syncCitizenAuthViewport);
+}
+window.addEventListener("resize",syncCitizenAuthViewport);
 Object.defineProperty(citizenAuthDialog,"open",{configurable:true,get(){return this.hasAttribute("open");}});
-citizenAuthDialog.showModal=function(){this.setAttribute("open","");document.body.classList.add("citizen-modal-open");};
+citizenAuthDialog.showModal=function(){syncCitizenAuthViewport();this.setAttribute("open","");document.body.classList.add("citizen-modal-open");};
 citizenAuthDialog.close=function(){this.removeAttribute("open");document.body.classList.remove("citizen-modal-open");};
 function citizenAuthSwitch(mode){
  const login=mode==="login";
