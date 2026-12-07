@@ -1085,7 +1085,7 @@ async function renderPublicArchive(archive){
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
-    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/목차|차례|contents/i.test(buffer)&&/·\s*\d+–\d+쪽$/.test(line)){
+    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/·\s*\d+–\d+쪽$/.test(line)){
      buffer+=(buffer?"\n":"")+line;
      continue;
     }
@@ -1165,7 +1165,7 @@ async function renderPublicArchive(archive){
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
    const firstPage=start+tocPageCount+2,lastPage=Math.max(firstPage,end+tocPageCount+1);
-   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\\s*(\\d+)\\s*[:.\\-]?\\s*/i,"제$1장. ");
+   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    return label+" · "+firstPage+"–"+lastPage+"쪽";
   });
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
