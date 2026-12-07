@@ -1012,15 +1012,16 @@ async function renderPublicArchive(archive){
   }
   flushExplicit();
  }else{
-  const flush=()=>{if(buffer.trim()){chunks.push({chapter,heading,body:buffer.trim()});buffer="";heading="";}};
+  let chapterStart=false;
+  const flush=()=>{if(buffer.trim()){chunks.push({chapter,heading,body:buffer.trim(),chapterStart});buffer="";heading="";chapterStart=false;}};
   const append=text=>{let rest=text;while(rest){const room=600-buffer.length-(buffer?1:0);if(rest.length<=room){buffer+=(buffer?" ":"")+rest;rest="";if(buffer.length>=540)flush();}else{let cut=rest.lastIndexOf(" ",room);if(cut<200)cut=room;buffer+=(buffer?" ":"")+rest.slice(0,cut);rest=rest.slice(cut).trim();flush();}}};
   for(let line of lines){
-   if(/^총\s*\d+\s*쪽$|^TOWN2070-EDITION:|^TOWN 2070\s*[·|]|^n{2,}$|^n\s*\/\s*n$|^\d+\s*\/\s*\d+$/i.test(line))continue;
+   if(/^총\s*\d+\s*쪽$|^TOWN2070-EDITION:|^TOWN2070-FRONTMATTER-V1|^TOWN 2070\s*[·|]|^n{2,}$|^n\s*\/\s*n$|^\d+\s*\/\s*\d+$/i.test(line))continue;
    line=line.replace(/\bn{2,}\b/gi," ").replace(/\bn\s*\/\s*n\b/gi," ").trim();if(!line)continue;
    if(line==="목차"){flush();heading="목차";continue;}
-   if(/^제\s*\d+\s*장[.．]/.test(line)){flush();chapter=line;continue;}
+   if(/^제\s*\d+\s*장[.．]/.test(line)){flush();chapter=line;chapterStart=true;continue;}
    const pm=line.match(/^(?:제)?\s*\d+\s*쪽[.．]\s*(.*)$/);if(pm){flush();heading=pm[1]||chapter;continue;}
-   if(!heading&&!buffer&&line.length<80&&/^(서문|들어가며|맺음말|에필로그|시인의 말)/.test(line)){heading=line;continue;}
+   if(!heading&&!buffer&&line.length<80&&/^(책 소개|서문|들어가며|맺음말|에필로그|시인의 말)/.test(line)){heading=line;continue;}
    append(line);
   }
   flush();
