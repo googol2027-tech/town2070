@@ -365,6 +365,9 @@ html,body{max-width:100%;overflow-x:hidden}
 #citizenAuthDialog .citizen-auth-dialog-panel input{font-size:16px;max-width:100%;box-sizing:border-box}
 body.citizen-modal-open{overflow:hidden!important}
 @media(max-width:560px){#citizenAuthDialog{padding:12px!important}#citizenAuthDialog .citizen-auth-dialog-panel{width:100%;max-width:410px;padding:15px}}
+/* Keep the remember-ID checkbox compact; do not inherit full-width text-input sizing. */
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 12px;font-size:12px;line-height:1.4}
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;display:inline-block;flex:0 0 18px;width:18px!important;height:18px;min-width:18px;max-width:18px;margin:0;padding:0;accent-color:#263b49}
 </style>
 </head>
 <body>
