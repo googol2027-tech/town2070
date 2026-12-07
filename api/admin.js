@@ -55,8 +55,8 @@ function authorized(req) {
 
 function normalizeEventText(value) {
   return String(value || '').normalize('NFKC').toLowerCase()
-    .replace(/[\\u200b-\\u200f\\uFEFF]/g, '')
-    .replace(/[\\s\\p{P}\\p{S}_]+/gu, '');
+    .replace(/[\u200b-\u200f\uFEFF]/g, '')
+    .replace(/[\s\p{P}\p{S}_]+/gu, '');
 }
 const EVENT_BLOCKED_TERMS = [
   '씨발','시발','ㅅㅂ','좆','병신','개새끼','지랄','fuck','shit','bitch',
@@ -92,7 +92,7 @@ async function moderateCitizenEvent(title, content) {
       generation_config: { max_output_tokens: 180, thinking_level: 'low' }
     });
     const raw = result.steps?.at(-1)?.text || result.text || '';
-    const parsed = JSON.parse(String(raw).trim().replace(/^```(?:json)?\\s*/i,'').replace(/\\s*```$/,''));
+    const parsed = JSON.parse(String(raw).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));
     if (parsed.decision === 'allow') return { status: 'approved', reason: String(parsed.reason || '자동 심사 통과').slice(0,300) };
     if (parsed.decision === 'block') return { status: 'blocked', reason: String(parsed.reason || '운영 정책상 제한되는 내용입니다.').slice(0,300) };
     return { status: 'pending', reason: String(parsed.reason || '추가 확인이 필요합니다.').slice(0,300) };
