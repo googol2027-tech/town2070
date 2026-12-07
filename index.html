@@ -1038,6 +1038,7 @@ async function renderPublicArchive(archive){
   const existingIntro=chunks.find(isIntro);
   const existingContents=chunks.find(isContents);
   const bodyPages=chunks.filter(p=>p!==existingIntro&&p!==existingContents);
+  if(type==="publication"&&(!existingIntro||!existingContents))bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-2));
   const introPage=existingIntro||{
    heading:"책 소개",
    body:String(item?.description||((item?.title||"이 책")+"의 주요 개념과 배경, 사례를 정리한 자료입니다. 각 장의 핵심 내용을 살펴보고 근거와 한계를 함께 확인해 보세요."))
