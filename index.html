@@ -1072,15 +1072,18 @@ async function renderPublicArchive(archive){
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
-    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)){
-     const tocMatch=line.match(/^제\s*(\d+)\s*장[.．]\s*(.*?)\s*[·|]\s*(\d+)\s*[–—-]\s*(\d+)\s*쪽$/);
-     if(tocMatch)chapterRanges.push({label:"제"+tocMatch[1]+"장. "+tocMatch[2].trim(),start:Number(tocMatch[3]),end:Number(tocMatch[4])});
+    const tocMatch=/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)
+     ?line.match(/^제\s*(\d+)\s*장[.．]\s*(.*?)\s*[·|]\s*(\d+)\s*[–—-]\s*(\d+)\s*쪽$/)
+     :null;
+    if(tocMatch){
+     chapterRanges.push({label:"제"+tocMatch[1]+"장. "+tocMatch[2].trim(),start:Number(tocMatch[3]),end:Number(tocMatch[4])});
      buffer+=(buffer?"\n":"")+line;
      continue;
     }
     flushExplicit();
     chapter=line;
     pendingChapterStart=true;
+    currentPageHeading="";
     continue;
    }
    const pm=line.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
@@ -1093,7 +1096,7 @@ async function renderPublicArchive(archive){
     if(pendingChapterStart){chapterStart=true;pendingChapterStart=false;}
     continue;
    }
-   if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
+   if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1|TOWN\s*2070\s*[·|]\s*아카이브\s*원고)$/i.test(line))buffer+=(buffer?"\n":"")+line;
   }
   flushExplicit();
   if(chapterRanges.length){
