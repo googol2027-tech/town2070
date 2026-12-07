@@ -208,7 +208,7 @@ export default async function handler(req, res) {
       if (visits.error) throw visits.error;
       if (talks.error) throw talks.error;
       const { data: latestRightsChange, error: rightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
-        .select('action,previous_type,next_type,created_at')
+        .select('id,action,previous_type,next_type,created_at')
         .eq('account_id', account.id)
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (rightsAuditError) throw rightsAuditError;
@@ -222,7 +222,7 @@ export default async function handler(req, res) {
         if (error) throw error;
         if (data) current = data;
       }
-      return res.status(200).json({ authenticated: true, account: { ...publicAccount(current, visitDays, conversations), latestRightsChange: latestRightsChange ? { action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null } });
+      return res.status(200).json({ authenticated: true, account: { ...publicAccount(current, visitDays, conversations), latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null } });
     }
     return res.status(404).json({ error: '요청한 시민 계정 기능을 찾을 수 없습니다.' });
   } catch (error) {
