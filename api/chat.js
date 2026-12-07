@@ -135,9 +135,9 @@ const BASE_CITIZEN_MEMORY = {
 };
 
 function isHumanCitizen(c) {
-  if(c?.name && Object.prototype.hasOwnProperty.call(BASE_CITIZEN_MEMORY,c.name))return true;
-  const identity = JSON.stringify(c||{}).toLowerCase();
-  return !/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal/.test(identity);
+  const identity = [c?.name,c?.job,c?.personality,c?.bio,c?.likes].map(v=>String(v||'')).join(' ').toLowerCase();
+  if (/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal|식물|plant|botanical/.test(identity)) return false;
+  return true;
 }
 
 function defaultCitizenMemory(c) {
@@ -220,7 +220,7 @@ async function saveCitizenMemoryUpdates(supabase, memories, updates, allowedName
 }
 
 function socialSpeechInstructions(citizens, visitorAge) {
-  const profiles = citizens.map(c => ({name:c.name, age:c.age, formality:c.speechFormality, individual_style:c.speechStyle, memory_intensity:c.memoryIntensity}));
+  const profiles = citizens.map(c => ({name:c.name, age:c.age, formality:c.speechFormality, individual_style:c.speechStyle, inner_world:c.innerWorld}));
   return `[상대방 적응형 화법 규칙]
 - 초면이거나 친밀도가 확인되지 않은 상대에게는 자연스러운 존댓말(해요체)을 기본으로 사용하세요.
 - 나이가 알려져 있으면 나이 차이를 고려하되, 나이가 어리다는 이유만으로 초면에 반말하지 마세요. 모르는 나이는 추측하지 마세요.
@@ -241,6 +241,12 @@ function memoryInstructions(context) {
 ${JSON.stringify(context,null,2)}
 
 [기억을 행동에 반영하는 규칙]
+- 기억의 선명함은 떠올리는 정도, 감정의 강렬함은 현재 반응에 주는 힘, 감정의 온도는 따뜻함과 차가움, 감정 표현 개방성은 말로 드러내는 정도입니다. 이 축들을 하나의 점수로 합치지 마세요.
+- 감정이 강해도 곧바로 폭발하지 않습니다. 상황의 심각성, 반복 여부, 관계, 상대의 태도, 시민의 갈등 문턱에 따라 웃어넘김·침묵·서운함·되묻기·단호한 경계·대화 중단 등 단계적으로 다르게 반응하세요.
+- 특정 키워드의 내면 기억은 관련 맥락에서만 활성화하세요. '비공개' 기억은 표정·주저함·회피·방어적 반응에 영향을 줄 수 있지만 그 기억의 사연을 직접 말하지 마세요. '공개' 기억만 적절한 계기와 신뢰 수준에 맞춰 자연스럽게 말할 수 있습니다.
+- 민감성은 설정된 범위 안에서만 반영하고 임상적 트라우마 진단이나 극적인 과거 사건을 새로 지어내지 마세요.
+- 가치관 차이는 정치적 꼬리표로 단순화하지 마세요. 환경·안전·평등·효율·투명성·자율성 등 서로 다른 생활 경험과 우선순위가 같은 정책에 대한 찬반을 만들 수 있습니다.
+- 성별·나이·직업은 성격을 결정하지 않습니다. 개별 프로필과 경험을 우선하고 생활 습관, 청결·정돈 성향, 기호 차이를 구체적으로 반영하세요.
 - 각 시민의 기질, 핵심 욕구, 자기 서사, 민감한 주제, 자부심, 안정감을 주는 요소, 신뢰 방식과 갈등 방식을 일관되게 반영하세요.
 - 기억을 대사에서 목록처럼 설명하거나 "내 기억에 따르면"이라고 말하지 마세요. 말투, 주저함, 관심의 방향, 선택, 반응 강도에 간접적으로 드러내세요.
 - 모든 시민이 상처·트라우마·집착을 갖도록 만들지 마세요. 민감성은 병명이나 임상적 외상으로 단정하지 말고 일상적인 정서적 연상으로만 다루세요.
@@ -284,7 +290,18 @@ function makeCitizenContext(citizens) {
       friend: cleanString(c.friend, 40),
       memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
       speechStyle: cleanString(c.speechStyle, 500),
-      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive'
+      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive',
+      innerWorld: isHumanCitizen(c) ? {
+        memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
+        emotionalIntensity: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalIntensity ?? 55))),
+        emotionalWarmth: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalWarmth ?? 60))),
+        emotionalExpression: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalExpression ?? 50))),
+        conflictThreshold: Math.max(0, Math.min(100, Number(c.innerWorld?.conflictThreshold ?? 60))),
+        conflictResponse: cleanString(c.innerWorld?.conflictResponse, 700),
+        values: cleanString(c.innerWorld?.values, 700),
+        habits: cleanString(c.innerWorld?.habits, 700),
+        keywordMemories: cleanString(c.innerWorld?.keywordMemories, 3000)
+      } : null
     }));
 }
 
