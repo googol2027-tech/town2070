@@ -863,11 +863,13 @@ body.citizen-modal-open{overflow:hidden!important}
 
 /* Desktop typography scale and integrated page navigation */
 @media(min-width:701px){
- .book-reader:not(.is-fullscreen) .book-page-copy{
+ .book-reader:not(.is-fullscreen) .book-page-copy,
+ .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{
   font-size:clamp(16px,1.25vw,19px)!important;
   line-height:1.85!important;
  }
- .book-reader.is-fullscreen .book-page-copy{
+ .book-reader.is-fullscreen .book-page-copy,
+ .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{
   font-size:clamp(19px,1.55vw,23px)!important;
   line-height:1.9!important;
  }
@@ -881,12 +883,12 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-reader-controls::-webkit-scrollbar{display:none}
 .book-reader-controls>button{flex:0 0 auto!important;white-space:nowrap}
 .book-reader-controls .book-reader-hint{flex:0 0 auto!important;white-space:nowrap}
-.book-page-nav{margin:0!important;padding:0!important;border:0!important;min-width:0!important}
 .book-page-strip[hidden]{display:none!important}
-.book-page-strip:not([hidden]){
- display:flex!important;gap:5px!important;max-width:100%!important;
- overflow-x:auto!important;overscroll-behavior-x:contain;
- padding:6px 3px 8px!important;scrollbar-width:thin;
+.book-reader-controls .book-page-strip:not([hidden]){
+ display:flex!important;flex:0 0 min(42vw,360px)!important;
+ width:min(42vw,360px)!important;max-width:min(42vw,360px)!important;
+ gap:5px!important;overflow-x:auto!important;overscroll-behavior-x:contain;
+ padding:4px 3px!important;scrollbar-width:thin;
 }
 .book-page-strip button{flex:0 0 auto!important;min-width:32px!important;height:30px!important}
 .book-page-strip button.book-chapter-start{
@@ -900,7 +902,7 @@ body.citizen-modal-open{overflow:hidden!important}
 @media(max-width:700px){
  .book-reader-controls{gap:5px!important}
  .book-reader-controls>button{padding:7px 8px!important;font-size:11px!important}
- .book-page-strip:not([hidden]){padding:5px 2px 7px!important}
+ .book-reader-controls .book-page-strip:not([hidden]){flex-basis:38vw!important;width:38vw!important;max-width:38vw!important;padding:4px 2px!important}
 }
 
 </style>
@@ -1192,7 +1194,7 @@ async function renderPublicArchive(archive){
  const hideInteriorImages=type==="publication"||/특이점/.test(String(item?.title||"")+" "+String(item?.id||""));
  const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+(hideInteriorImages?"":bookVisual(p))+renderMathSymbolNotes(p.body)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(p.chapter?'class="book-chapter-start" title="'+esc(p.chapter)+'" data-book-chapter-start':'')+' '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
- return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><div class="book-page-nav"><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div></div></div>';
+ return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div></div>';
 };
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
