@@ -464,6 +464,17 @@ main{min-width:0}
  </section>
 </dialog>
 
+<dialog id="citizenEventDialog">
+ <div class="citizen-auth-head"><h2>특별시민 사건 등록</h2><button type="button" class="citizen-auth-close" id="citizenEventClose">닫기 ✕</button></div>
+ <p class="citizen-auth-help">등록한 사건은 자체 규칙과 AI 심사를 거칩니다. 통과하면 즉시 공개되고, 제한되거나 판단이 어려우면 공개되지 않은 채 관리자 페이지에 기록됩니다.</p>
+ <form id="citizenEventForm" class="citizen-auth-form">
+  <label for="citizenEventTitle">사건 제목</label><input id="citizenEventTitle" required minlength="4" maxlength="120" placeholder="예: 중앙광장 시민 토론회 개최">
+  <label for="citizenEventCategory">분류</label><select id="citizenEventCategory"><option>사건</option><option>행사</option><option>뉴스</option><option>교통</option><option>경제</option><option>환경</option><option>안전</option><option>문화</option><option>정책</option><option>기술</option><option>기타</option></select>
+  <label for="citizenEventContent">내용</label><textarea id="citizenEventContent" required minlength="20" maxlength="3000" placeholder="도시와 시민에게 어떤 변화가 생기는지 구체적으로 작성해 주세요."></textarea>
+  <button type="submit" class="primary" id="citizenEventSubmit">심사 후 등록</button><div id="citizenEventStatus" class="citizen-auth-error" role="status"></div>
+ </form>
+</dialog>
+
 <dialog id="profileImageDialog">
  <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
  <img id="profileImageLarge" src="" alt="프로필 사진 크게 보기">
