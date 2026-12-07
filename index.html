@@ -287,7 +287,7 @@ main{min-width:0}
 .citizen-account-summary button:hover{color:#315b6a}
 .citizen-account-summary button:focus-visible{outline:2px solid #315b6a;outline-offset:2px;border-radius:3px}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
-#citizenAuthDialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(410px,calc(100vw - 24px));max-width:calc(100% - 24px);min-width:0;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:0;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
+#citizenAuthDialog{position:fixed;inset:0;width:min(410px,calc(100vw - 24px));max-width:calc(100vw - 24px);min-width:0;max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:auto;transform:none;box-sizing:border-box;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
 #citizenAuthDialog>*{min-width:0;max-width:100%}
 #citizenAuthDialog input,#citizenAuthDialog button{max-width:100%;min-width:0}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
@@ -339,7 +339,7 @@ main{min-width:0}
 .citizen-profile-actions #citizenProfileSave:active{background:#d9e2e7}
 .citizen-profile-actions #citizenProfileSave:focus-visible{outline:2px solid #647d8a;outline-offset:2px}
 .citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
-@media(max-width:560px){#citizenAuthDialog{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:16px;margin:0}#citizenAuthDialog .citizen-auth-form input{width:100%;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:560px){#citizenAuthDialog{inset:12px;width:auto;max-width:none;max-height:none;height:auto;min-height:0;margin:auto;padding:16px;transform:none}#citizenAuthDialog .citizen-auth-form input{width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -1733,6 +1733,7 @@ loadCityNews();
 setInterval(loadLiveFeed,120000);
 setInterval(loadCityNews,120000);
 </script>
+<script>
 const inquiryForm=document.getElementById("townInquiryForm");
 if(inquiryForm) inquiryForm.addEventListener("submit",async event=>{
  event.preventDefault();
@@ -1749,6 +1750,7 @@ if(inquiryForm) inquiryForm.addEventListener("submit",async event=>{
  }catch(error){status.textContent=error.message;status.style.color="#a43f3f";}
  finally{button.disabled=false;button.textContent="문의 접수 및 AI 챗 답변 받기";}
 });
+</script>
  <script>
  /* 모바일 페이지 전체의 핀치 확대/축소 방지. 한 손가락 스크롤은 유지한다. */
  (function(){
