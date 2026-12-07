@@ -181,6 +181,17 @@ function cleanConfig(value) {
       memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
       speechStyle: clean(c.speechStyle, 500),
       speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive'
+      innerWorld: {
+        memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
+        emotionalIntensity: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalIntensity ?? 55))),
+        emotionalWarmth: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalWarmth ?? 60))),
+        emotionalExpression: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalExpression ?? 50))),
+        conflictThreshold: Math.max(0, Math.min(100, Number(c.innerWorld?.conflictThreshold ?? 60))),
+        conflictResponse: clean(c.innerWorld?.conflictResponse, 700),
+        values: clean(c.innerWorld?.values, 700),
+        habits: clean(c.innerWorld?.habits, 700),
+        keywordMemories: clean(c.innerWorld?.keywordMemories, 3000)
+      }
     }))
   };
 }
