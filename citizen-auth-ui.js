@@ -92,39 +92,42 @@ async function refreshCitizenAccount(){
   if(data.authenticated&&data.account){
    const account=data.account;
    window.town2070CurrentCitizenAccount=account;
-   const stateKey="town2070_citizenship_observed_v3:"+account.id;
+   const stateKey="town2070_citizenship_observed_v4:"+account.id;
    const everKey="town2070_citizenship_ever_held_v1:"+account.id;
+   const eventKey="town2070_citizenship_last_audit_v1:"+account.id;
    const currentType=account.citizenshipType||"none";
-   let previousType=null,everHeld=false;
+   const change=account.latestRightsChange||null;
+   let previousType=null,everHeld=false,seenEvent="";
    try{
     const saved=localStorage.getItem(stateKey);
     previousType=saved===null?null:saved;
     everHeld=localStorage.getItem(everKey)==="1";
+    seenEvent=localStorage.getItem(eventKey)||"";
    }catch{}
-   // First observation establishes a baseline only. Never infer a grant from the current status.
+   const eventId=change&&change.id?String(change.id):"";
+   const eventIsNew=!!eventId&&eventId!==seenEvent;
+   let noticeKind=null;
+   if(eventIsNew&&change.nextType===currentType){
+    if(change.action==="revoke_special"&&change.previousType==="special"&&currentType==="general"){
+     noticeKind="revoke_special";
+    }else if(change.action==="revoke_general"&&currentType==="none"){
+     noticeKind="revoke_general";
+    }else if(change.action==="grant_special"&&currentType==="special"){
+     noticeKind="grant_special";
+    }else if(change.action==="grant_general"&&currentType==="general"){
+     noticeKind=everHeld?"grant_general":"first_general";
+    }
+   }
+   // On the first observation, establish a baseline; do not replay old audit events.
    if(previousType===null){
     try{localStorage.setItem(stateKey,currentType);}catch{}
     if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
-   }else if(previousType!==currentType){
-    const change=account.latestRightsChange||null;
-    let noticeKind=null;
-    if(change&&change.action==="revoke_special"&&previousType==="special"&&currentType==="general"){
-     noticeKind="revoke_special";
-    }else if(change&&change.action==="revoke_general"&&currentType==="none"){
-     noticeKind="revoke_general";
-    }else if(change&&change.action==="revoke_special"&&currentType==="none"){
-     noticeKind="revoke_general";
-    }else if(change&&change.action==="grant_special"&&currentType==="special"){
-     noticeKind="grant_special";
-    }else if(change&&change.action==="grant_general"&&currentType==="general"){
-     noticeKind=everHeld?"grant_general":"first_general";
-    }
-    // Only the latest recorded admin action may produce one message.
+    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
+   }else{
     if(noticeKind)showCitizenshipStatusNotice(account,noticeKind);
     try{localStorage.setItem(stateKey,currentType);}catch{}
+    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
     if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
-   }else if(currentType!=="none"){
-    try{localStorage.setItem(everKey,"1");}catch{}
    }
    renderCitizenAccount(account);
   }else{
