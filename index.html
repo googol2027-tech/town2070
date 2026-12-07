@@ -932,7 +932,49 @@ body.citizen-modal-open{overflow:hidden!important}
  .book-reader-controls .book-page-strip:not([hidden]){flex-basis:38vw!important;width:38vw!important;max-width:38vw!important;padding:4px 2px!important}
 }
 
-.book-big-history-zoom{cursor:zoom-in;width:100%;max-width:none;margin:18px 0;padding:10px;background:#f4f5f1;border-radius:14px}.book-big-history-zoom svg{display:block;width:100%;height:auto;min-height:235px}.book-image-zoom-dialog{width:96vw;max-width:1400px;max-height:92vh;box-sizing:border-box;overflow:hidden;border:0;border-radius:16px;padding:12px;background:#fff;margin:auto}.book-image-zoom-dialog::backdrop{background:rgba(10,20,30,.86)}.book-image-zoom-content{width:100%;max-height:calc(92vh - 58px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.book-image-zoom-dialog svg{display:block;width:100%;height:auto;max-width:none}.book-image-zoom-close{position:sticky;top:0;z-index:2;display:block;margin:0 0 8px auto;padding:9px 13px;border:0;border-radius:9px;background:#263b38;color:#fff;font-size:14px}@media(max-width:700px){.book-big-history-zoom{margin:16px -8px;width:calc(100% + 16px);padding:8px}.book-big-history-zoom svg{min-height:235px}.book-image-zoom-dialog{width:96vw;max-width:96vw;max-height:88vh;padding:8px;border-radius:12px}.book-image-zoom-content{max-height:calc(88vh - 52px)}.book-image-zoom-dialog svg{width:900px;max-width:none}.book-image-zoom-close{padding:8px 11px}.book-toc-copy{font-size:13px;line-height:1.55}.book-page-toc .book-page-inner{padding:clamp(16px,4vw,30px)}}</style>
+.book-big-history-zoom{cursor:zoom-in;width:100%;max-width:none;margin:18px 0;padding:10px;background:#f4f5f1;border-radius:14px}.book-big-history-zoom svg{display:block;width:100%;height:auto;min-height:235px}.book-image-zoom-dialog{width:96vw;max-width:1400px;max-height:92vh;box-sizing:border-box;overflow:hidden;border:0;border-radius:16px;padding:12px;background:#fff;margin:auto}.book-image-zoom-dialog::backdrop{background:rgba(10,20,30,.86)}.book-image-zoom-content{width:100%;max-height:calc(92vh - 58px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.book-image-zoom-dialog svg{display:block;width:100%;height:auto;max-width:none}.book-image-zoom-close{position:sticky;top:0;z-index:2;display:block;margin:0 0 8px auto;padding:9px 13px;border:0;border-radius:9px;background:#263b38;color:#fff;font-size:14px}@media(max-width:700px){.book-big-history-zoom{margin:16px -8px;width:calc(100% + 16px);padding:8px}.book-big-history-zoom svg{min-height:235px}.book-image-zoom-dialog{width:96vw;max-width:96vw;max-height:88vh;padding:8px;border-radius:12px}.book-image-zoom-content{max-height:calc(88vh - 52px)}.book-image-zoom-dialog svg{width:900px;max-width:none}.book-image-zoom-close{padding:8px 11px}.book-toc-copy{font-size:13px;line-height:1.55}.book-page-toc .book-page-inner{padding:clamp(16px,4vw,30px)}}
+/* 목차는 장별 항목을 반드시 세로로 한 줄씩 배치 */
+.book-page-toc .book-page-inner,
+.book-page-toc .book-page-copy{
+ display:block!important;
+ width:100%!important;
+ max-width:none!important;
+ box-sizing:border-box!important;
+ columns:1!important;
+ column-count:1!important;
+ column-width:auto!important;
+ column-gap:0!important;
+}
+.book-page-toc .book-page-copy{
+ font-size:14px!important;
+ line-height:1.6!important;
+ white-space:normal!important;
+}
+.book-page-toc .book-page-copy p,
+.book-page-toc .book-page-copy .book-toc-chapter,
+.book-page-toc .book-page-copy .book-toc-summary,
+.book-page-toc .book-page-copy .book-toc-detail{
+ display:block!important;
+ float:none!important;
+ position:static!important;
+ width:100%!important;
+ max-width:none!important;
+ box-sizing:border-box!important;
+ break-inside:avoid!important;
+ break-after:auto!important;
+ white-space:normal!important;
+}
+.book-page-toc .book-page-copy .book-toc-chapter{
+ margin:16px 0 3px!important;
+ padding:9px 0 0!important;
+ border-top:1px solid #e4ded2!important;
+}
+.book-page-toc .book-page-copy .book-toc-chapter strong{display:block!important;font-weight:750!important}
+.book-page-toc .book-page-copy .book-toc-range{display:block!important;margin-top:3px!important}
+.book-page-toc .book-page-copy .book-toc-summary{margin:3px 0 7px!important}
+.book-page-toc .book-page-copy .book-toc-detail{margin:2px 0!important;padding-left:10px!important}
+
+</style>
 <dialog id="citizenshipCelebrationDialog">
  <div class="citizenship-celebration">
   <div class="citizenship-celebration-icon" aria-hidden="true">🎉</div>
@@ -1368,6 +1410,7 @@ async function renderPublicArchive(archive){
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
+  if(event.target.closest(".book-big-history-zoom,.book-image-zoom-dialog"))return;
   const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const controlsToggle=event.target.closest("[data-book-controls-toggle]");if(controlsToggle){const r=controlsToggle.closest("[data-book-reader]");const open=!r.classList.contains("book-controls-open");r.classList.toggle("book-controls-open",open);controlsToggle.setAttribute("aria-expanded",String(open));controlsToggle.textContent=open?"×":"☷";return;}
   const spread=event.target.closest("[data-book-spread-mode]");if(spread){const r=spread.closest("[data-book-reader]");const two=spread.dataset.bookSpreadMode==="two"&&window.matchMedia("(min-width: 701px)").matches;r.dataset.bookSpread=two?"two":"one";r.querySelectorAll("[data-book-spread-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b===spread)));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
