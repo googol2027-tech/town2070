@@ -21,7 +21,7 @@ function renderCitizenCard(account){
  const special=account.citizenshipType==="special",general=account.citizenshipType==="general";
  const title=special?"SPECIAL CITIZEN":general?"GENERAL CITIZEN":"TOWN RESIDENT";
  const portrait=account.avatarDataUrl||"";
- return '<div class="citizen-id-card '+(special?"special":"")+'"><div class="card-top">TOWN 2070 · CIVIC IDENTITY</div><div class="card-title">'+title+'</div><div class="card-body"><img class="card-photo" src="'+portrait+'" alt="프로필 사진"><div><div class="card-label">CITIZEN NAME</div><div class="card-name">'+escapeHtml(account.nickname||account.username)+'</div><div class="card-label" style="margin-top:8px">'+citizenshipLabel(account.citizenshipType)+'</div></div></div><div class="card-number">ID · '+escapeHtml(String(account.id||"").slice(0,8).toUpperCase())+'</div><div class="card-seal">✦</div></div>';
+ return '<div class="citizen-id-card '+(special?"special":"")+'"><div class="card-top">TOWN 2070 · CIVIC IDENTITY</div><div class="card-title">'+title+'</div><div class="card-body">'+(portrait?'<img class="card-photo" src="'+portrait+'" alt="프로필 사진">' : '<div class="card-photo-placeholder" aria-hidden="true">T</div>')+'<div><div class="card-label">CITIZEN NAME</div><div class="card-name">'+escapeHtml(account.nickname||account.username)+'</div><div class="card-label" style="margin-top:8px">'+citizenshipLabel(account.citizenshipType)+'</div></div></div><div class="card-number">ID · '+escapeHtml(String(account.id||"").slice(0,8).toUpperCase())+'</div><div class="card-seal">✦</div></div>';
 }
 function renderCitizenAccount(account){
  currentCitizenAccount=account||null;
@@ -76,7 +76,7 @@ async function openCitizenProfile(){
  $citizen("citizenLoginTab").classList.remove("active");$citizen("citizenRegisterTab").classList.remove("active");
  $citizen("citizenProfileNickname").value=currentCitizenAccount.nickname||currentCitizenAccount.username;
  $citizen("citizenProfileCard").innerHTML=renderCitizenCard(currentCitizenAccount);
- $citizen("citizenProfilePreview").src=currentCitizenAccount.avatarDataUrl||"";
+ const profilePreview=$citizen("citizenProfilePreview");profilePreview.hidden=!currentCitizenAccount.avatarDataUrl;if(currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarDataUrl;else profilePreview.removeAttribute("src");
  pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";profileNicknameCheckedValue="";
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
 }
@@ -128,7 +128,7 @@ $citizen("citizenNicknameCheck").addEventListener("click",()=>checkCitizenNickna
 $citizen("citizenRegisterNickname").addEventListener("input",()=>{nicknameCheckedValue="";$citizen("citizenNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
 $citizen("citizenProfileNicknameCheck").addEventListener("click",()=>checkCitizenNickname($citizen("citizenProfileNickname").value,"citizenProfileNicknameStatus","profile"));
 $citizen("citizenProfileNickname").addEventListener("input",()=>{profileNicknameCheckedValue="";$citizen("citizenProfileNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
-$citizen("citizenProfileImage").addEventListener("change",async event=>{try{pendingAvatarData=await readCompressedAvatar(event.target.files[0]);$citizen("citizenProfilePreview").src=pendingAvatarData;}catch(error){$citizen("citizenProfileError").textContent=error.message;}});
+$citizen("citizenProfileImage").addEventListener("change",async event=>{try{pendingAvatarData=await readCompressedAvatar(event.target.files[0]);$citizen("citizenProfilePreview").src=pendingAvatarData;$citizen("citizenProfilePreview").hidden=false;}catch(error){$citizen("citizenProfileError").textContent=error.message;}});
 $citizen("citizenProfileBack").addEventListener("click",()=>{ $citizen("citizenProfilePanel").classList.add("hidden");$citizen("citizenLoginTab").classList.add("active");});
 $citizen("citizenProfileSave").addEventListener("click",async()=>{
  const nickname=$citizen("citizenProfileNickname").value.trim(),error=$citizen("citizenProfileError");
