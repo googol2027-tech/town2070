@@ -926,7 +926,7 @@ body.citizen-modal-open{overflow:hidden!important}
  .book-reader-controls .book-page-strip:not([hidden]){flex-basis:38vw!important;width:38vw!important;max-width:38vw!important;padding:4px 2px!important}
 }
 
-</style>
+.book-big-history-zoom{cursor:zoom-in;width:100%;max-width:none;margin:18px 0;padding:10px;background:#f4f5f1;border-radius:14px}.book-big-history-zoom svg{display:block;width:100%;height:auto;min-height:220px}.book-image-zoom-dialog{width:min(96vw,1100px);max-width:96vw;border:0;border-radius:16px;padding:14px;background:#fff}.book-image-zoom-dialog::backdrop{background:rgba(10,20,30,.82)}.book-image-zoom-dialog svg{display:block;width:100%;height:auto}.book-image-zoom-close{display:block;margin:0 0 10px auto}@media(max-width:700px){.book-big-history-zoom{margin:16px -8px;width:calc(100% + 16px);padding:8px}.book-big-history-zoom svg{min-height:250px}.book-toc-copy{font-size:13px;line-height:1.55}.book-page-toc .book-page-inner{padding:clamp(16px,4vw,30px)}}</style>
 <dialog id="citizenshipCelebrationDialog">
  <div class="citizenship-celebration">
   <div class="citizenship-celebration-icon" aria-hidden="true">🎉</div>
@@ -1083,7 +1083,7 @@ async function renderPublicArchive(archive){
   if(type==="publication"&&(!existingIntro||!existingContents))bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-2));
   const introPage=existingIntro||{
    heading:"책 소개",
-   body:String(item?.description||((item?.title||"이 간행물")+"은(는) 시민들의 경험과 관점을 기록한 간행물입니다. 본문은 각 장의 주제와 페이지별 소제목을 따라 읽을 수 있으며, 서로 다른 기록이 도시의 일상과 공동체를 어떻게 보여 주는지 살펴봅니다."))
+   body:String(item?.description||"이 간행물은 시민들의 경험과 관점을 기록합니다. 장별 주제와 페이지별 소제목을 따라 도시의 일상과 공동체의 모습을 살펴봅니다.")
   };
   let chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
   if(!chapterEntries.length){
@@ -1107,8 +1107,15 @@ async function renderPublicArchive(archive){
    const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,48);
    return label+" · "+firstPage+"–"+lastPage+"쪽\n"+summary+"\n"+details;
   });
-  const contentsPage={heading:"목차",body:contentsRows.join("\n")};
-  chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},contentsPage,...bodyPages);
+  const tocPageCount=Math.max(1,Math.ceil(contentsRows.length/2));
+  const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
+   heading:"목차",
+   body:contentsRows.slice(pageIndex*2,(pageIndex+1)*2).map(row=>{
+    return row.replace(/( · )(\d+)–(\d+)쪽/,(_,sep,a,b)=>sep+(Number(a)+tocPageCount-1)+"–"+(Number(b)+tocPageCount-1)+"쪽")
+      .replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ");
+   }).join("\n\n")
+  }));
+  chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},...tocPages,...bodyPages);
  }
  chunks.forEach((p,i)=>{p.pageNumber=i+1;});
  const bookKind=type==="library"?(item?.category||item?.genre||""):"";
@@ -1116,7 +1123,7 @@ async function renderPublicArchive(archive){
   const topic=String(p.heading||"").split(/[—–-]/)[0].trim();
   const bodyText=String(p.body||"");
   const title=String(item?.title||"");
-  if(type==="publication"||/특이점/.test(title))return "";
+  if(type==="publication"||/특이점/.test(title)||/^(목차|차례|contents|table of contents)/i.test(String(p.heading||"").trim()))return "";
   const isMath=/수학/.test(bookKind+" "+title),isScience=/과학|빅히스토리/.test(bookKind+" "+title),isPhilosophy=/철학/.test(bookKind+" "+title);
   const escSvg=v=>esc(String(v));
   const frame=(inner,caption)=>'<figure class="book-visual" role="img" aria-label="'+esc(caption)+'"><svg viewBox="0 0 360 190" width="100%" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
@@ -1124,8 +1131,14 @@ async function renderPublicArchive(archive){
    const thinkers=[["소크라테스","소크라테스","질문과 문답"],["플라톤","플라톤","이데아와 정의"],["아리스토텔레스","아리스토텔레스","논리와 자연 탐구"],["공자","공자","인과 예"],["맹자","맹자","성선과 정치"],["순자","순자","예와 질서"],["노자","노자","도와 무위"],["장자","장자","자유와 자연"],["붓다","붓다","연기와 해탈"],["아우구스티누스","아우구스티누스","신앙과 이성"],["토마스 아퀴나스","아퀴나스","신학과 철학"],["데카르트","데카르트","방법적 회의"],["스피노자","스피노자","실체와 자연"],["칸트","칸트","이성과 도덕"],["헤겔","헤겔","변증법과 역사"],["니체","니체","가치의 재평가"],["마르크스","마르크스","노동과 사회"],["키르케고르","키르케고르","실존과 선택"],["하이데거","하이데거","존재 물음"],["비트겐슈타인","비트겐슈타인","언어와 의미"]];
    const thinker=thinkers.find(t=>topic.includes(t[0])||String(p.chapter||"").includes(t[0]));
    if(thinker){
-    const hair=thinker[0]==="소크라테스"||thinker[0]==="플라톤"||thinker[0]==="아리스토텔레스"||thinker[0]==="공자"||thinker[0]==="노자"?"#75604e":"#4f6270";
-    const portrait='<rect width="360" height="190" rx="14" fill="#f1eee7"/><circle cx="180" cy="80" r="57" fill="#e4d8c4"/><path d="M128 74Q124 22 180 23Q236 22 232 74Q218 47 180 47Q145 47 128 74Z" fill="'+hair+'"/><ellipse cx="180" cy="83" rx="36" ry="43" fill="#d5a982"/><path d="M145 78Q155 65 166 77M194 77Q207 65 216 78" stroke="#54483e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="165" cy="85" r="3" fill="#403a35"/><circle cx="198" cy="85" r="3" fill="#403a35"/><path d="M169 105Q180 113 192 105" stroke="#805b4d" stroke-width="2" fill="none"/><path d="M118 180Q122 131 180 129Q238 131 242 180Z" fill="#607b78"/><path d="M149 138L180 164L211 138" fill="none" stroke="#e9dfce" stroke-width="4"/><text x="180" y="18" text-anchor="middle" fill="#75634e" font-size="10" letter-spacing="2">PHILOSOPHER PROFILE</text><text x="180" y="177" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">'+thinker[1]+'</text>';
+    const eastern=["공자","맹자","순자","노자","장자","붓다"].includes(thinker[0]);
+    const skin=eastern?"#d9aa83":"#e8c2a0";
+    const hair=["공자","노자","장자","붓다"].includes(thinker[0])?"#262a2b":(["소크라테스","플라톤","아리스토텔레스"].includes(thinker[0])?"#78604b":"#55483e");
+    const robe=eastern?"#8b6650":"#526b83";
+    const beard=["공자","소크라테스","플라톤","아리스토텔레스","아우구스티누스","토마스 아퀴나스","데카르트","칸트","헤겔","마르크스","니체"].includes(thinker[0]);
+    const hairShape=eastern?'<path d="M132 77Q122 25 180 22Q238 25 228 77L218 54Q180 39 142 54Z" fill="'+hair+'"/>':'<path d="M128 78Q118 25 180 23Q242 25 232 78Q218 47 180 47Q145 47 128 78Z" fill="'+hair+'"/>';
+    const facialHair=beard?'<path d="M148 105Q180 148 212 105Q205 142 180 145Q155 142 148 105Z" fill="'+hair+'" opacity=".92"/>':"";
+    const portrait='<rect width="360" height="190" rx="14" fill="#f1eee7"/><circle cx="180" cy="80" r="57" fill="#e4d8c4"/>'+hairShape+'<ellipse cx="180" cy="83" rx="36" ry="43" fill="'+skin+'"/>'+facialHair+'<path d="M145 78Q155 65 166 77M194 77Q207 65 216 78" stroke="#54483e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="165" cy="85" r="3" fill="#403a35"/><circle cx="198" cy="85" r="3" fill="#403a35"/><path d="M169 105Q180 113 192 105" stroke="#805b4d" stroke-width="2" fill="none"/><path d="M118 180Q122 131 180 129Q238 131 242 180Z" fill="'+robe+'"/><path d="M149 138L180 164L211 138" fill="none" stroke="#e9dfce" stroke-width="4"/><text x="180" y="18" text-anchor="middle" fill="#75634e" font-size="10" letter-spacing="2">PHILOSOPHER PROFILE</text><text x="180" y="177" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">'+thinker[1]+'</text>';
     return frame(portrait,thinker[1]+'의 사상을 소개하는 미니멀 그래픽 초상 · '+thinker[2]);
    }
   }
@@ -1305,8 +1318,8 @@ async function renderPublicArchive(archive){
    const match=String(p.chapter||"").match(/제\s*(\d+)\s*장/),active=Math.max(0,Math.min(9,(Number(match?.[1]||1)-1)));
    const events=[["우주 시작","138억 년 전"],["별과 은하","초기 우주"],["태양계","46억 년 전"],["생명","약 38억 년 전"],["진화","생물 다양성"],["인류","수백만 년 전"],["농경","약 1만 년 전"],["문명","역사 시대"],["산업화","수백 년 전"],["현재","오늘"]];
    const nodes=events.map((e,i)=>{const x=48+i*89,hot=i===active;return '<circle cx="'+x+'" cy="105" r="'+(hot?13:7)+'" fill="'+(hot?"#d18b45":"#8aa6a0")+'" stroke="'+(hot?"#8d5728":"#fff")+'" stroke-width="3"/><text x="'+x+'" y="'+(i%2?55:153)+'" text-anchor="middle" font-size="11" font-weight="'+(hot?800:500)+'" fill="'+(hot?"#70451f":"#405b57")+'">'+e[0]+'</text><text x="'+x+'" y="'+(i%2?69:168)+'" text-anchor="middle" font-size="8" fill="#6f7c75">'+e[1]+'</text>';}).join("");
-   const svg='<figure class="book-chapter-visual" role="img" aria-label="빅히스토리 시간축과 현재 장의 위치"><svg viewBox="0 0 900 205" xmlns="http://www.w3.org/2000/svg"><rect width="900" height="205" rx="14" fill="#eef2ef"/><path d="M48 105H850" stroke="#718f89" stroke-width="4" stroke-linecap="round"/>'+nodes+'<path d="M'+(48+active*89)+' 120Q'+(48+active*89)+' 188 820 188" fill="none" stroke="#d18b45" stroke-width="2" stroke-dasharray="5 5"/><rect x="690" y="12" width="190" height="35" rx="9" fill="#fff" stroke="#d8c6a9"/><text x="785" y="34" text-anchor="middle" font-size="12" fill="#70451f">현재 장 확대 · '+esc(String(p.chapter||"").replace(/^제\s*\d+\s*장[.．]?\s*/,""))+'</text></svg><figcaption>우주의 시작부터 현재까지 이어지는 시간축 · 강조된 지점이 이 장의 위치입니다</figcaption></figure>';
-   if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg;}
+   const svg='<figure class="book-chapter-visual book-big-history-zoom" role="button" tabindex="0" aria-label="빅히스토리 시간축 확대 보기"><svg viewBox="0 0 900 205" xmlns="http://www.w3.org/2000/svg"><rect width="900" height="205" rx="14" fill="#eef2ef"/><path d="M48 105H850" stroke="#718f89" stroke-width="4" stroke-linecap="round"/>'+nodes+'<path d="M'+(48+active*89)+' 120Q'+(48+active*89)+' 188 820 188" fill="none" stroke="#d18b45" stroke-width="2" stroke-dasharray="5 5"/><rect x="690" y="12" width="190" height="35" rx="9" fill="#fff" stroke="#d8c6a9"/><text x="785" y="34" text-anchor="middle" font-size="12" fill="#70451f">현재 장 확대 · '+esc(String(p.chapter||"").replace(/^제\s*\d+\s*장[.．]?\s*/,""))+'</text></svg><figcaption>우주의 시작부터 현재까지 이어지는 시간축 · 강조된 지점이 이 장의 위치입니다</figcaption></figure>';
+   if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg.replace('<figcaption>','<figcaption>이미지를 누르면 크게 볼 수 있습니다 · ');}
   }
   if(hideInteriorImages){
    const match=String(p.chapter||"").match(/제\s*(\d+)\s*장/),n=Number(match?.[1]||1);
@@ -1334,7 +1347,7 @@ async function renderPublicArchive(archive){
   const pageClass='book-page'+(p.heading==="목차"?' book-page-toc':'');
   const heading=p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':(p.heading?'<h3 class="book-page-title">'+esc(normalizeBookHeading(p.heading))+'</h3>':'');
   const visual=p.chapterStart?chapterVisual(p):"";
-  return '<article class="'+pageClass+'" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'':opener+'<div class="book-page-kicker">TOWN 2070</div>')+heading+visual+renderMathSymbolNotes(p.body)+'<div class="book-page-copy'+(p.heading==="목차"?' book-toc-copy':'')+'">'+renderBookBody(p.body,p.heading==="목차")+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>';
+  return '<article class="'+pageClass+'" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'':opener+'<div class="book-page-kicker">TOWN 2070</div>')+heading+visual+(p.heading==="목차"?"":renderMathSymbolNotes(p.body))+'<div class="book-page-copy'+(p.heading==="목차"?' book-toc-copy':'')+'">'+renderBookBody(p.body,p.heading==="목차")+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>';
  }).join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(p.chapterStart?'class="book-chapter-start" title="'+esc(p.chapter)+'" aria-label="장 시작 페이지 '+(i+1)+'쪽" data-book-chapter-start':'aria-label="페이지 '+(i+1)+'쪽"')+' '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("")+'<span class="book-page-chapter-legend">장 시작</span>';
  return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div></div>';
@@ -2234,6 +2247,7 @@ async function loadLiveFeed(){
  }
 }
 
+(()=>{const openZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close">닫기 ✕</button><div class="book-image-zoom-content"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});}dialog.querySelector(".book-image-zoom-content").innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();};document.addEventListener("click",e=>openZoom(e.target.closest(".book-big-history-zoom")));document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".book-big-history-zoom")){e.preventDefault();openZoom(e.target.closest(".book-big-history-zoom"));}});})();
 /* 프로필 이미지 확대 기능 */
 (()=>{
  const dialog=$("profileImageDialog");
