@@ -1306,7 +1306,8 @@ async function renderPublicArchive(archive){
   }
   if(hideInteriorImages)return "";
   const candidate=bookVisual({...p,heading:String(p.chapter||"")+" "+String(p.heading||"")});
-  if(candidate&&!chapterVisualSeen.has(candidate)){chapterVisualSeen.add(candidate);return '<div class="book-chapter-visual">'+candidate+'</div>';}
+  const visualKey=candidate?candidate.replace(/<figcaption>[\s\S]*?<\/figcaption>/g,"").replace(/aria-label="[^"]*"/g,""):"";
+  if(candidate&&visualKey&&!chapterVisualSeen.has(visualKey)){chapterVisualSeen.add(visualKey);return '<div class="book-chapter-visual">'+candidate+'</div>';}
   return "";
  };
  const pageHtml=chunks.map((p,i)=>{
