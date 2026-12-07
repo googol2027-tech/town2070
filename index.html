@@ -1949,6 +1949,7 @@ $("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="star
 $("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);};
 selectCitizen(citizens[0].name);loadLikes();});
 loadLikes();
+fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"prepare",citizens:citizens.map(getCitizenProfile)}),keepalive:true}).catch(error=>console.debug("대화 사전 준비 건너뜀:",error));
 loadLiveFeed();
 loadCityNews();
 setInterval(loadLiveFeed,120000);
