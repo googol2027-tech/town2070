@@ -42,7 +42,6 @@ export default async function handler(req, res) {
         if (error.code === '23505') return res.status(409).json({ error: '이미 사용 중인 시민 아이디입니다.' });
         throw error;
       }
-      setCitizenCookie(res, data);
       return res.status(201).json({ success: true, account: publicAccount(data) });
     }
 
