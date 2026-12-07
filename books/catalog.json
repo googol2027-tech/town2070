@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "books": [
+    {
+      "id": "town2070-philosophy-history-001",
+      "title": "동서양 철학사",
+      "category": "철학",
+      "genre": "철학",
+      "author": "TOWN 2070 지식편집부",
+      "date": "2026-12-06",
+      "edition": "초판",
+      "pageCount": 100,
+      "seriesOrder": 1,
+      "description": "동서양 철학사 · 100쪽 초판. 각 쪽의 독자 검수 댓글을 통해 보완하는 공동 검토형 전문 서적.",
+      "published": true,
+      "file": "/books/town2070-philosophy-history-001.json"
+    },
+    {
+      "id": "town2070-education-mathematics-001",
+      "title": "교육 수학",
+      "category": "수학",
+      "genre": "수학",
+      "author": "TOWN 2070 수학교육 편집부",
+      "date": "2026-12-06",
+      "edition": "초판",
+      "pageCount": 100,
+      "seriesOrder": 2,
+      "description": "교육 수학 · 100쪽 초판. 각 쪽의 독자 검수 댓글을 통해 보완하는 공동 검토형 전문 서적.",
+      "published": true,
+      "file": "/books/town2070-education-mathematics-001.json"
+    },
+    {
+      "id": "town2070-big-history-001",
+      "title": "빅히스토리",
+      "category": "과학",
+      "genre": "과학",
+      "author": "TOWN 2070 과학편집부",
+      "date": "2026-12-06",
+      "edition": "초판",
+      "pageCount": 100,
+      "seriesOrder": 3,
+      "description": "빅히스토리 · 100쪽 초판. 각 쪽의 독자 검수 댓글을 통해 보완하는 공동 검토형 전문 서적.",
+      "published": true,
+      "file": "/books/town2070-big-history-001.json"
+    }
+  ]
+}
