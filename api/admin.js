@@ -503,6 +503,31 @@ export default async function handler(req, res) {
     stage = 'Supabase client initialization';
     const supabase = db();
 
+    if (action === 'citizen-signup-policy' && req.method === 'GET') {
+      const { data, error } = await supabase.from('town2070_citizen_signup_guard')
+        .select('attempt_window_started_at,attempts,violations,last_violation_at,blocked_until,last_registered_at,updated_at')
+        .limit(5000);
+      if (error) throw error;
+      const rows = data || [];
+      const now = Date.now();
+      const since24h = now - 24 * 60 * 60 * 1000;
+      const activeBlocks = rows.filter(row => row.blocked_until && new Date(row.blocked_until).getTime() > now).length;
+      const registeredIps24h = rows.filter(row => row.last_registered_at && new Date(row.last_registered_at).getTime() > since24h).length;
+      const attemptedIps1h = rows.filter(row => row.attempt_window_started_at && new Date(row.attempt_window_started_at).getTime() > now - 60 * 60 * 1000 && Number(row.attempts || 0) > 0).length;
+      const recentViolations = rows.filter(row => row.last_violation_at && new Date(row.last_violation_at).getTime() > since24h).length;
+      return res.status(200).json({
+        policy: {
+          successfulAccountsPerIp: 1, signupWindowHours: 24,
+          signupAttemptsPerIpPerHour: 5, violationsBeforeBlock: 3,
+          violationWindowHours: 24, blockHours: 24,
+          loginAttemptsPerIp: 20, loginWindowMinutes: 15,
+          loginAttemptsPerUsername: 10
+        },
+        metrics: { trackedIpRecords: rows.length, activeBlocks, registeredIps24h, attemptedIps1h, recentViolations },
+        generatedAt: new Date().toISOString()
+      });
+    }
+
     if (action === 'citizen-accounts' && req.method === 'GET') {
       const { data, error } = await supabase.from('town2070_citizen_accounts')
         .select('id,username,nickname,status,citizenship_type,citizenship_issued_at,created_at,last_login_at')
