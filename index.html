@@ -1094,6 +1094,7 @@ async function renderPublicArchive(archive){
     chapterEntries.push(p);
    }
   }
+  if(type==="publication")bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-1-chapterEntries.length));
   const contentsRows=chapterEntries.map((p,i)=>{
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
