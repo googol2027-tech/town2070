@@ -1085,30 +1085,6 @@ async function renderPublicArchive(archive){
  }
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
- // Remove the entire redundant source page before parsing. Its edition marker may be
- // in the page heading or in the body; the only meaningful body line is "목차".
- if(explicitPages){
-  const filteredLines=[];let sourcePage=[];
-  const flushSourcePage=()=>{
-   if(!sourcePage.length)return;
-   const header=sourcePage[0].match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
-   const pageHeading=String(header?.[2]||"").trim();
-   const pageBody=sourcePage.slice(1).map(line=>line.trim()).filter(Boolean);
-   const hasEditionMarker=/TOWN2070-EDITION:/i.test(pageHeading)||pageBody.some(line=>/^TOWN2070-EDITION:/i.test(line));
-   const hasArchiveMarker=/TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(pageHeading)||pageBody.some(line=>/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line));
-   const onlyTocLabel=pageBody.filter(line=>!/^TOWN2070-EDITION:/i.test(line)&&!/^TOWN2070-FRONTMATTER-V1/i.test(line)&&!/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line)).every(line=>/^(목차|차례)$/i.test(line));
-   const redundant=(hasEditionMarker||hasArchiveMarker)&&onlyTocLabel&&pageBody.length>0;
-   if(!redundant)filteredLines.push(...sourcePage);
-   sourcePage=[];
-  };
-  for(const line of lines){
-   if(/^(?:제)?\s*\d+\s*쪽[.．]/.test(line)){flushSourcePage();sourcePage=[line];}
-   else if(sourcePage.length)sourcePage.push(line);
-   else filteredLines.push(line);
-  }
-  flushSourcePage();
-  lines=filteredLines;
- }
  if(explicitPages){
   let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false,currentSourcePageNumber=null;
   const chapterRanges=[];
