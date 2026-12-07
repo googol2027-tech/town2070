@@ -1024,8 +1024,7 @@ async function renderPublicArchive(archive){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
     if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)){
      buffer+=(buffer?"\n":"")+line;
-     chapter=line;
-     pendingChapterStart=true;
+     if(!pendingChapterStart){chapter=line;pendingChapterStart=true;}
      continue;
     }
     flushExplicit();
