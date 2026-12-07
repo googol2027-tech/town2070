@@ -1055,7 +1055,7 @@ async function renderPublicArchive(archive){
  // Add concise front matter only when a manuscript is long enough to function as a book.
  const normalizeBookHeading=value=>{
   const v=String(value||"").trim();
-  if(/^(contents|table of contents|table\\s+contents)$/i.test(v))return "목차";
+  if(/^(contents|table of contents|table\s+contents)$/i.test(v))return "목차";
   if(/^(introduction|intro|foreword|preface)$/i.test(v))return "책 소개";
   return v;
  };
