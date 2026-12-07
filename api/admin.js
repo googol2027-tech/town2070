@@ -143,9 +143,9 @@ function cleanConfig(value) {
     })).filter(item => item.title && item.content),
     library: (Array.isArray(archive.library) ? archive.library : []).slice(0, 500).map((item, i) => ({
       id: clean(item?.id, 80) || `library-${i}-${crypto.randomUUID()}`,
-      title: clean(item?.title, 160), author: clean(item?.author, 100), coverUrl: clean(item?.coverUrl, 500), category: clean(item?.category, 60) || '도시 문서',
+      sourceBookId: clean(item?.sourceBookId, 100), title: clean(item?.title, 160), author: clean(item?.author, 100), coverUrl: clean(item?.coverUrl, 500), category: clean(item?.category, 60) || '도시 문서',
       description: clean(item?.description, 500), content: clean(item?.content, 300000), autoWeek: clean(item?.autoWeek, 10), published: item?.published !== false
-    })).filter(item => item.title && (item.description || item.content)),
+    })).filter(item => item.title && (item.description || item.content || item.sourceBookId)),
     publications: (Array.isArray(archive.publications) ? archive.publications : []).slice(0, 1000).map((item, i) => ({
       id: clean(item?.id, 80) || `publication-${i}-${crypto.randomUUID()}`,
       date: clean(item?.date, 10), issueNo: clean(item?.issueNo, 30), coverUrl: clean(item?.coverUrl, 500), genre: clean(item?.genre, 30), autoWeek: clean(item?.autoWeek, 10),
