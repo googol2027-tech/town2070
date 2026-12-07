@@ -118,8 +118,11 @@ async function refreshCitizenAccount(){
      noticeKind=everHeld?"grant_general":"first_general";
     }
    }
-   // On the first observation, establish a baseline; do not replay old audit events.
+   // On first observation, allow only a recent admin action matching the final account state.
    if(previousType===null){
+    const eventAge=change&&change.occurredAt?Date.now()-Date.parse(change.occurredAt):Infinity;
+    const recentEvent=eventIsNew&&Number.isFinite(eventAge)&&eventAge>=0&&eventAge<=7*24*60*60*1000;
+    if(recentEvent&&noticeKind)showCitizenshipStatusNotice(account,noticeKind);
     try{localStorage.setItem(stateKey,currentType);}catch{}
     if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
     if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
