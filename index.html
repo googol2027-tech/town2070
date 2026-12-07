@@ -287,7 +287,7 @@ main{min-width:0}
 .citizen-account-summary button:hover{color:#315b6a}
 .citizen-account-summary button:focus-visible{outline:2px solid #315b6a;outline-offset:2px;border-radius:3px}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
-#citizenAuthDialog{position:fixed;inset:0;width:min(410px,calc(100vw - 24px));max-width:calc(100vw - 24px);min-width:0;max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;margin:auto;transform:none;box-sizing:border-box;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
+/* Citizen auth dialog sizing is defined once in the final viewport-aware block below. */
 #citizenAuthDialog>*{min-width:0;max-width:100%}
 #citizenAuthDialog input,#citizenAuthDialog button{max-width:100%;min-width:0}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
@@ -339,39 +339,32 @@ main{min-width:0}
 .citizen-profile-actions #citizenProfileSave:active{background:#d9e2e7}
 .citizen-profile-actions #citizenProfileSave:focus-visible{outline:2px solid #647d8a;outline-offset:2px}
 .citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
-@media(max-width:560px){#citizenAuthDialog{inset:12px;width:auto;max-width:none;max-height:none;height:auto;min-height:0;margin:auto;padding:16px;transform:none}#citizenAuthDialog .citizen-auth-form input{width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
-/* Final mobile auth-dialog viewport lock: override earlier dialog sizing rules */
+@media(max-width:560px){#citizenAuthDialog .citizen-auth-form input{width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+/* Single canonical citizen login overlay; dimensions follow the visible mobile viewport. */
 html,body{max-width:100%;overflow-x:hidden}
 #citizenAuthDialog{
- position:fixed!important;
- top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
- inset:auto!important;
- transform:translate3d(-50%,-50%,0)!important;
- width:min(410px,calc(100vw - 24px))!important;
- min-width:0!important;max-width:calc(100vw - 24px)!important;
- height:auto!important;max-height:calc(100dvh - 24px)!important;
- margin:0!important;padding:18px!important;
- box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+ display:none!important;position:fixed!important;
+ top:var(--citizen-vv-top,0px)!important;left:var(--citizen-vv-left,0px)!important;
+ right:auto!important;bottom:auto!important;
+ width:var(--citizen-vv-width,100%)!important;height:var(--citizen-vv-height,100dvh)!important;
+ min-width:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:12px!important;border:0!important;border-radius:0!important;
+ background:rgba(16,35,44,.55)!important;overflow:auto!important;
+ overscroll-behavior:contain!important;transform:none!important;
+ box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
 }
-#citizenAuthDialog *{min-width:0;max-width:100%;box-sizing:border-box}
-#citizenAuthDialog .citizen-auth-form input{width:100%;font-size:16px}
-@media(max-width:560px){
- #citizenAuthDialog{
-  top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
-  width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
-  max-height:calc(100dvh - 24px)!important;padding:15px!important;
-  transform:translate3d(-50%,-50%,0)!important;
- }
-}
-
-/* Citizen login uses a regular fixed overlay, not the browser-native dialog top layer */
-#citizenAuthDialog{display:none!important;position:fixed!important;inset:0!important;z-index:10000!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:12px!important;border:0!important;border-radius:0!important;background:rgba(16,35,44,.55)!important;overflow:auto!important;overscroll-behavior:contain!important;transform:none!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important}
 #citizenAuthDialog[open]{display:flex!important}
-#citizenAuthDialog .citizen-auth-dialog-panel{position:relative;width:100%;max-width:410px;max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;margin:auto;padding:18px;border:1px solid #dce5e8;border-radius:17px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d55;box-sizing:border-box}
+#citizenAuthDialog .citizen-auth-dialog-panel{
+ position:relative;width:100%;max-width:410px;
+ max-height:calc(var(--citizen-vv-height,100dvh) - 24px);
+ overflow-x:hidden;overflow-y:auto;margin:auto;padding:18px;
+ border:1px solid #dce5e8;border-radius:17px;background:#fff;color:#17232d;
+ box-shadow:0 20px 70px #17232d55;box-sizing:border-box
+}
 #citizenAuthDialog .citizen-auth-dialog-panel>*{min-width:0;max-width:100%;box-sizing:border-box}
 #citizenAuthDialog .citizen-auth-dialog-panel input{font-size:16px;max-width:100%;box-sizing:border-box}
-body.citizen-modal-open{overflow:hidden!important;touch-action:none}
-@media(max-width:560px){#citizenAuthDialog{padding:12px!important;align-items:center!important}#citizenAuthDialog .citizen-auth-dialog-panel{width:100%;max-width:410px;max-height:calc(100dvh - 24px);padding:15px}}
+body.citizen-modal-open{overflow:hidden!important}
+@media(max-width:560px){#citizenAuthDialog{padding:12px!important}#citizenAuthDialog .citizen-auth-dialog-panel{width:100%;max-width:410px;padding:15px}}
 </style>
 </head>
 <body>
