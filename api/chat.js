@@ -587,6 +587,8 @@ ${message}`;
       relationshipContext = '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.';
     }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
+    const memoryState = await loadCitizenMemoryContext(citizens);
+    const memoryPrompt = memoryInstructions(memoryState.context);
 
 
     /* 첫 대화 생성 */
@@ -620,6 +622,8 @@ ${JSON.stringify(openingCitizens, null, 2)}
 
 ${relationshipPrompt}
 
+${memoryPrompt}
+
 [첫 대화 작성 규칙]
 - 선택된 시민만 대화에 참여하세요.
 - 한 명이면 혼잣말이나 방문자에게 말을 거는 자연스러운 첫마디를 작성하세요.
@@ -640,6 +644,9 @@ ${relationshipPrompt}
   "participants": ["시민 이름"],
   "replies": [
     { "name": "시민 이름", "text": "시민의 대사" }
+  ],
+  "memoryUpdates": [
+    { "name": "시민 이름", "memory": "다음 대화에도 의미가 있을 중요한 경험", "association": "그 경험과 연결된 감정 또는 주제", "importance": 1 }
   ]
 }`;
 
@@ -709,6 +716,8 @@ ${JSON.stringify(citizens, null, 2)}
 
 ${relationshipPrompt}
 
+${memoryPrompt}
+
 [현재 대화 참여 시민]
 ${JSON.stringify(active)}
 
@@ -774,6 +783,7 @@ ${message}
       throw new Error("가이드라인에 맞는 시민 답변을 생성하지 못했습니다.");
     }
     const safeNames = new Set(safeReplies.map(reply => reply.name));
+    await persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
     return res.status(200).json({
       participants: (participants.length ? participants : safeReplies.map(reply => reply.name))
         .filter(name => safeNames.has(name)),
