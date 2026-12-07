@@ -79,9 +79,11 @@ document.getElementById("citizenRegisterForm").addEventListener("submit",async e
   if(form.password.value!==form.passwordConfirm.value)throw new Error("시민 비밀번호가 서로 일치하지 않습니다.");
   const data=await citizenAuthRequest("register",{username:form.username.value,password:form.password.value});
   form.password.value="";form.passwordConfirm.value="";
-  renderCitizenAccount(data.account);
-  citizenAuthDialog.close();
-  alert("시민 계정이 만들어졌습니다. 타운 2070에 오신 것을 환영합니다.");
+  citizenAuthSwitch("login");
+  const loginForm=document.getElementById("citizenLoginForm");
+  loginForm.username.value=form.username.value;
+  document.getElementById("citizenLoginError").textContent="시민 계정이 만들어졌습니다. 이제 시민 로그인 화면에서 비밀번호를 입력해 로그인해 주세요.";
+  form.reset();
  }catch(error){errorBox.textContent=error.message;}
  finally{button.disabled=false;}
 });
