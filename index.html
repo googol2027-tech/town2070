@@ -3,7 +3,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>타운 2070 — AI 운영 도시</title>
 <style>
 :root{--bg:#f3f6f8;--panel:#fff;--ink:#17232d;--muted:#73818c;--line:#e4eaee;--blue:#256b82;--blue2:#e9f3f6;--green:#23856b;--shadow:0 8px 28px rgba(22,44,57,.06);--heart:#d65b70}
@@ -1747,6 +1747,17 @@ if(inquiryForm) inquiryForm.addEventListener("submit",async event=>{
  }catch(error){status.textContent=error.message;status.style.color="#a43f3f";}
  finally{button.disabled=false;button.textContent="문의 접수 및 AI 챗 답변 받기";}
 });
+ <script>
+ /* 모바일 페이지 전체의 핀치 확대/축소 방지. 한 손가락 스크롤은 유지한다. */
+ (function(){
+  document.addEventListener("gesturestart",function(event){event.preventDefault();},{passive:false});
+  document.addEventListener("gesturechange",function(event){event.preventDefault();},{passive:false});
+  document.addEventListener("gestureend",function(event){event.preventDefault();},{passive:false});
+  document.addEventListener("touchmove",function(event){
+   if(event.touches && event.touches.length>1) event.preventDefault();
+  },{passive:false});
+ })();
+ </script>
  <script src="./citizen-auth-ui.js"></script>
  <script src="./city-sim.js"></script>
  <script src="./gomoku.js"></script>
