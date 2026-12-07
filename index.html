@@ -356,6 +356,7 @@ main{min-width:0}
  <button class="nav" data-page="archive"><span>▧</span> 시민의 아카이브</button>
  <button class="nav" data-page="simulation"><span><svg class="town-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9l5-3v14M8 20V4l7-2v18M15 20V9l6-3v14M2 20h20"/><path d="M5.5 12h.01M5.5 16h.01M11.5 8h.01M11.5 12h.01M11.5 16h.01M18.5 12h.01M18.5 16h.01"/></svg></span> 도시 시뮬레이션</button>
  <button class="nav" data-page="relationships"><span>⌘</span> 시민 관계망</button>
+ <button class="nav" data-page="inquiry"><span>✉</span> 문의하기</button>
  <div class="side-note">타운 중앙 AI<br>도시 운영 시스템 정상 작동 중.<br><br>이 화면은 2070년 가상 도시의 시뮬레이션입니다.</div>
 </aside>
 <main>
@@ -424,6 +425,23 @@ main{min-width:0}
   <div class="relationship-legend">※ 한쪽 시민의 친구 항목에만 등록되어 있어도 연결 관계로 표시합니다.</div>
  </div>
  <div class="relationship-panel"><h3 style="font-size:14px;margin:0 0 10px">시민별 관계</h3><div class="relationship-links" id="relationshipLinks"></div></div>
+</section>
+<section class="page" id="inquiry">
+ <h2 class="page-title">문의하기</h2>
+ <p class="page-desc">방문자와 시민 누구나 계정 문제, 오류, 개선 의견 등을 문의할 수 있습니다. 입력한 내용은 관리자에게 전달되며 AI 챗 답변도 함께 제공됩니다.</p>
+ <div class="relationship-panel"><form id="townInquiryForm">
+  <label for="inquiryCategory">문의 항목</label>
+  <select id="inquiryCategory" required>
+   <option value="계정·로그인 문제">계정·로그인 문제 (아이디 분실·계정 탈취 의심)</option><option value="계정 탈퇴 요청">계정 탈퇴 요청</option><option value="오류 신고">홈페이지 오류 신고</option><option value="개선 제안">기능·서비스 개선 제안</option><option value="시민·콘텐츠 문의">시민·콘텐츠 관련 문의</option><option value="개인정보·보안 문의">개인정보·보안 문의</option><option value="기타">기타 문의</option>
+  </select>
+  <label for="inquiryName">이름 또는 시민 닉네임 (선택)</label><input id="inquiryName" maxlength="60" autocomplete="nickname" placeholder="방문자는 비워 두셔도 됩니다">
+  <label for="inquiryAccount">관련 시민 아이디 (선택)</label><input id="inquiryAccount" maxlength="24" autocomplete="off" placeholder="계정 문의일 때만 입력">
+  <label for="inquiryTitle">문의 제목</label><input id="inquiryTitle" maxlength="120" required placeholder="문의 내용을 간단히 요약해 주세요">
+  <label for="inquiryMessage">문의 내용</label><textarea id="inquiryMessage" maxlength="4000" required rows="7" placeholder="상황과 발생한 문제를 구체적으로 적어 주세요. 비밀번호나 인증정보는 절대 입력하지 마세요."></textarea>
+  <p class="tiny">비밀번호, 주민등록번호, 전화번호, 이메일 인증정보, 결제정보 등 민감한 정보는 적지 마세요. 계정 탈취·탈퇴 요청은 접수되지만 본인 확인 전에는 계정 정보를 공개하거나 탈퇴를 처리하지 않습니다.</p>
+  <button class="primary" type="submit" id="submitTownInquiry">문의 접수 및 AI 챗 답변 받기</button><p id="townInquiryStatus" class="tiny" role="status" aria-live="polite"></p>
+ </form></div>
+ <div class="relationship-panel" id="townInquiryAnswer" hidden><h3>AI 챗 답변</h3><p class="tiny">아래 내용은 AI가 작성한 안내이며, 관리자 또는 담당자의 확인·승인 답변이 아닙니다.</p><div id="townInquiryAnswerText" style="white-space:pre-wrap;line-height:1.7"></div><p class="tiny" id="townInquiryReference"></p></div>
 </section>
 <section class="page" id="simulation">
  <h2 class="page-title">도시 운영 시뮬레이션</h2>
@@ -1702,6 +1720,22 @@ loadCityNews();
 setInterval(loadLiveFeed,120000);
 setInterval(loadCityNews,120000);
 </script>
+const inquiryForm=document.getElementById("townInquiryForm");
+if(inquiryForm) inquiryForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=document.getElementById("submitTownInquiry"),status=document.getElementById("townInquiryStatus");
+ const answer=document.getElementById("townInquiryAnswer"),answerText=document.getElementById("townInquiryAnswerText"),reference=document.getElementById("townInquiryReference");
+ button.disabled=true;button.textContent="문의 접수 중…";status.textContent="";
+ try{
+  const payload={category:document.getElementById("inquiryCategory").value,displayName:document.getElementById("inquiryName").value,accountUsername:document.getElementById("inquiryAccount").value,title:document.getElementById("inquiryTitle").value,message:document.getElementById("inquiryMessage").value};
+  const response=await fetch("/api/inquiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"문의 접수에 실패했습니다.");
+  answer.hidden=false;answerText.textContent=data.aiAnswer||"문의가 접수되었습니다. 관리자가 확인할 수 있도록 전달했습니다.";
+  reference.textContent="문의 번호: "+data.reference+" · 상태: 관리자 확인 대기";status.textContent="문의가 접수되었습니다. 문의 번호를 보관해 주세요.";
+  document.getElementById("inquiryTitle").value="";document.getElementById("inquiryMessage").value="";
+ }catch(error){status.textContent=error.message;status.style.color="#a43f3f";}
+ finally{button.disabled=false;button.textContent="문의 접수 및 AI 챗 답변 받기";}
+});
  <script src="./citizen-auth-ui.js"></script>
  <script src="./city-sim.js"></script>
  <script src="./gomoku.js"></script>
