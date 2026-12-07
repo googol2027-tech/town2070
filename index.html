@@ -398,6 +398,43 @@ main{min-width:0}
  .book-reader-controls button{padding:7px 8px!important;font-size:11px!important}
 }
 
+
+/* 책 페이지 레이아웃 개선 v3 */
+.book-spread-picker{display:inline-flex;gap:4px;align-items:center}
+.book-spread-picker button{padding:7px 10px;border:1px solid #d5d0c5;border-radius:7px;background:#fffdf8;color:#53635c;font-size:12px}
+.book-spread-picker button[aria-pressed="true"]{background:#314b4a;color:#fff;border-color:#314b4a}
+.book-scale-picker{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#66736e}
+.book-scale-picker select{padding:6px;border:1px solid #d8d2c6;border-radius:7px;background:#fffdf8;color:#35423e}
+.book-page-inner{min-height:940px!important}
+.book-page-copy{min-height:540px!important;font-size:calc(clamp(18px,1.7vw,22px)*var(--book-font-scale,1))!important;line-height:2.05!important;flex:0 0 auto!important}
+.book-page-copy p{font-size:inherit!important}
+.book-review{margin-top:auto!important;padding-top:22px!important;flex:0 0 auto!important}
+.book-reader.is-fullscreen .book-page-inner{min-height:100%!important;height:auto!important}
+.book-reader.is-fullscreen .book-page-copy{min-height:52vh!important;font-size:calc(clamp(18px,1.5vw,22px)*var(--book-font-scale,1))!important;line-height:1.9!important}
+.book-reader.is-fullscreen .book-review{margin-top:auto!important}
+.book-reader.is-fullscreen .book-reader-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;max-width:calc(100% - 56px)}
+.book-reader.is-fullscreen .book-reader-toolbar [data-book-controls-toggle]{display:inline-flex}
+.book-reader.is-fullscreen .book-reader-toolbar .book-spread-picker{display:inline-flex}
+.book-reader.is-fullscreen .book-reader-toolbar .book-font-picker,
+.book-reader.is-fullscreen .book-reader-toolbar .book-scale-picker{display:inline-flex}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(8px,1.2vw,18px)!important}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-page{overflow-y:auto;scrollbar-width:none}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-page::-webkit-scrollbar{display:none;width:0;height:0}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-page-inner{max-width:none!important;width:100%;padding:clamp(16px,2vw,32px)!important}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{min-height:52vh!important;font-size:calc(clamp(16px,1.25vw,19px)*var(--book-font-scale,1))!important}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-reader-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-inner{min-height:860px!important;padding:24px!important}
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{min-height:480px!important;font-size:calc(17px*var(--book-font-scale,1))!important}
+@media(max-width:700px){
+ .book-spread-picker [data-book-spread-mode="two"]{display:none!important}
+ .book-reader[data-book-spread="two"] .book-reader-pages{display:block!important}
+ .book-reader[data-book-spread="two"] .book-page-inner{min-height:940px!important}
+ .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{display:block!important}
+ .book-reader.is-fullscreen .book-page-copy{min-height:48vh!important;font-size:calc(18px*var(--book-font-scale,1))!important}
+ .book-reader.is-fullscreen .book-reader-toolbar{max-width:calc(100% - 46px);gap:4px}
+ .book-spread-picker button{padding:6px 7px;font-size:10px}
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -1013,14 +1050,14 @@ async function renderPublicArchive(archive){
  const hideInteriorImages=type==="publication"||/특이점/.test(String(item?.title||"")+" "+String(item?.id||""));
  const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+(hideInteriorImages?"":bookVisual(p))+renderMathSymbolNotes(p.body)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
- return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><button type="button" data-book-spread-toggle aria-pressed="false">두 쪽 펼쳐 보기</button><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><details class="book-page-nav"><summary>페이지 바로가기 · '+chunks.length+'쪽</summary><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></details></div>';
+ return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><details class="book-page-nav"><summary>페이지 바로가기 · '+chunks.length+'쪽</summary><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></details></div>';
 };
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
   const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const controlsToggle=event.target.closest("[data-book-controls-toggle]");if(controlsToggle){const r=controlsToggle.closest("[data-book-reader]");const open=!r.classList.contains("book-controls-open");r.classList.toggle("book-controls-open",open);controlsToggle.setAttribute("aria-expanded",String(open));controlsToggle.textContent=open?"×":"☷";return;}
-  const spread=event.target.closest("[data-book-spread-toggle]");if(spread){const r=spread.closest("[data-book-reader]");const two=window.matchMedia("(min-width: 701px)").matches&&r.dataset.bookSpread!=="two";r.dataset.bookSpread=two?"two":"one";spread.textContent=two?"한 쪽씩 보기":"두 쪽 펼쳐 보기";spread.setAttribute("aria-pressed",String(two));if(!r.classList.contains("is-fullscreen")){const fs=r.querySelector("[data-book-fullscreen]");if(fs)fs.click();}window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
+  const spread=event.target.closest("[data-book-spread-mode]");if(spread){const r=spread.closest("[data-book-reader]");const two=spread.dataset.bookSpreadMode==="two"&&window.matchMedia("(min-width: 701px)").matches;r.dataset.bookSpread=two?"two":"one";r.querySelectorAll("[data-book-spread-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b===spread)));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const fontSelect=event.target.closest("[data-book-font-select]");if(fontSelect){const r=fontSelect.closest("[data-book-reader]");r.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}
   const jump=event.target.closest("[data-book-jump]");
   if(jump){const reader=jump.closest("[data-book-reader]");if(reader)window.goToBookPage(reader,Number(jump.dataset.bookJump));return;}
@@ -1031,7 +1068,7 @@ if(!window.__townBookNavigationBound){
   const page=event.target.closest("[data-book-page]");
   if(page&&!event.target.closest("button,a")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
  });
- document.addEventListener("change",event=>{const fontSelect=event.target.closest?.("[data-book-font-select]");if(!fontSelect)return;const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);});
+ document.addEventListener("change",event=>{const fontSelect=event.target.closest?.("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=event.target.closest?.("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader)reader.style.setProperty("--book-font-scale",String(Number(scale.value)/100));}});
 document.addEventListener("keydown",event=>{
   const reader=event.target.closest?.("[data-book-reader]");
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
