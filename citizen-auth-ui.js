@@ -55,8 +55,13 @@ async function citizenLogout(){
  try{await citizenAuthRequest("logout",{});renderCitizenAccount(null);alert("로그아웃했습니다.");}
  catch(error){alert(error.message);}
 }
-function openCitizenProfile(){
+async function openCitizenProfile(){
  if(!currentCitizenAccount)return;
+ try{
+  const response=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});
+  const latest=await response.json();
+  if(response.ok&&latest.authenticated){currentCitizenAccount={...currentCitizenAccount,...latest.account};renderCitizenAccount(currentCitizenAccount);}
+ }catch(error){console.warn("시민 정보 새로고침 실패:",error);}
  citizenAuthSwitch("profile");
  $citizen("citizenLoginForm").classList.add("hidden");$citizen("citizenRegisterForm").classList.add("hidden");
  $citizen("citizenProfilePanel").classList.remove("hidden");
