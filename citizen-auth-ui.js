@@ -63,8 +63,10 @@ async function citizenLogout(){
  try{
   await citizenAuthRequest("logout",{});
   renderCitizenAccount(null);
-  citizenAuthOpen("login");
-  $citizen("citizenLoginError").textContent="로그아웃했습니다. 다시 로그인하거나 시민 가입을 진행할 수 있습니다.";
+  if(citizenAuthDialog.open)citizenAuthDialog.close();
+  citizenAuthDialog.classList.remove("profile-mode");
+  showPage("overview");
+  window.scrollTo({top:0,behavior:"instant"});
  }catch(error){alert(error.message);}
 }
 async function openCitizenProfile(){
@@ -72,17 +74,25 @@ async function openCitizenProfile(){
  try{
   const response=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});
   const latest=await response.json();
-  if(response.ok&&latest.authenticated){currentCitizenAccount={...currentCitizenAccount,...latest.account};renderCitizenAccount(currentCitizenAccount);}
+  if(response.ok&&latest.authenticated)currentCitizenAccount={...currentCitizenAccount,...latest.account};
  }catch(error){console.warn("시민 정보 새로고침 실패:",error);}
- citizenAuthSwitch("profile");
- $citizen("citizenLoginForm").classList.add("hidden");$citizen("citizenRegisterForm").classList.add("hidden");
+ $citizen("citizenLoginForm").classList.add("hidden");
+ $citizen("citizenRegisterForm").classList.add("hidden");
+ $citizen("citizenWelcomePanel").classList.add("hidden");
  $citizen("citizenProfilePanel").classList.remove("hidden");
- $citizen("citizenLoginTab").classList.remove("active");$citizen("citizenRegisterTab").classList.remove("active");
+ $citizen("citizenLoginTab").classList.remove("active");
+ $citizen("citizenRegisterTab").classList.remove("active");
  $citizen("citizenProfileNickname").value=currentCitizenAccount.nickname||currentCitizenAccount.username;
  $citizen("citizenProfileCard").innerHTML=renderCitizenCard(currentCitizenAccount);
- const profilePreview=$citizen("citizenProfilePreview");profilePreview.hidden=!currentCitizenAccount.avatarDataUrl;if(currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarDataUrl;else profilePreview.removeAttribute("src");
- pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";profileNicknameCheckedValue="";
+ const profilePreview=$citizen("citizenProfilePreview");
+ profilePreview.hidden=!currentCitizenAccount.avatarDataUrl;
+ if(currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarDataUrl;
+ else profilePreview.removeAttribute("src");
+ pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";
+ profileNicknameCheckedValue="";
+ $citizen("citizenProfileError").textContent="";
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
+ citizenAuthDialog.classList.add("profile-mode");
  if(!citizenAuthDialog.open)citizenAuthDialog.showModal();
 }
 function readCompressedAvatar(file){
@@ -134,17 +144,17 @@ $citizen("citizenRegisterNickname").addEventListener("input",()=>{nicknameChecke
 $citizen("citizenProfileNicknameCheck").addEventListener("click",()=>checkCitizenNickname($citizen("citizenProfileNickname").value,"citizenProfileNicknameStatus","profile"));
 $citizen("citizenProfileNickname").addEventListener("input",()=>{profileNicknameCheckedValue="";$citizen("citizenProfileNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
 $citizen("citizenProfileImage").addEventListener("change",async event=>{try{pendingAvatarData=await readCompressedAvatar(event.target.files[0]);$citizen("citizenProfilePreview").src=pendingAvatarData;$citizen("citizenProfilePreview").hidden=false;}catch(error){$citizen("citizenProfileError").textContent=error.message;}});
-$citizen("citizenProfileBack").addEventListener("click",()=>{ $citizen("citizenProfilePanel").classList.add("hidden");$citizen("citizenLoginTab").classList.add("active");});
+$citizen("citizenProfileBack").addEventListener("click",()=>{ $citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();});
 $citizen("citizenProfileSave").addEventListener("click",async()=>{
  const nickname=$citizen("citizenProfileNickname").value.trim(),error=$citizen("citizenProfileError");
  if(nickname!==currentCitizenAccount.nickname&&nickname!==currentCitizenAccount.username&&profileNicknameCheckedValue!==nickname){error.textContent="닉네임 중복 확인을 먼저 해 주세요.";return;}
- try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});$citizen("citizenProfileCard").innerHTML=renderCitizenCard({...currentCitizenAccount,...data.account});renderCitizenAccount({...currentCitizenAccount,...data.account,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");}
+ try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});renderCitizenAccount({...currentCitizenAccount,...data.account,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();}
  catch(e){error.textContent=e.message;}
 });
 $citizen("citizenAccountDelete").addEventListener("click",async()=>{
  if(!confirm("시민 계정을 탈퇴할까요? 시민 계정과 방문·대화 기록이 삭제되며 복구할 수 없습니다."))return;
  const password=prompt("본인 확인을 위해 시민 비밀번호를 입력해 주세요.");if(password===null)return;
- try{await citizenAuthRequest("delete-account",{password});renderCitizenAccount(null);citizenAuthSwitch("login");alert("시민 계정 탈퇴가 완료되었습니다.");citizenAuthDialog.close();}
+ try{await citizenAuthRequest("delete-account",{password});renderCitizenAccount(null);citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();showPage("overview");window.scrollTo({top:0,behavior:"instant"});alert("시민 계정 탈퇴가 완료되었습니다.");}
  catch(e){$citizen("citizenProfileError").textContent=e.message;}
 });
 $citizen("citizenWelcomeClose").addEventListener("click",()=>{$citizen("citizenWelcomePanel").classList.add("hidden");$citizen("citizenLoginForm").classList.remove("hidden");$citizen("citizenLoginTab").classList.add("active");$citizen("citizenRegisterTab").classList.remove("active");$citizen("citizenLoginError").textContent="가입이 완료되었습니다. 시민 비밀번호를 입력해 로그인해 주세요.";});
