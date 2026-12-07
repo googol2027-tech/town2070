@@ -1022,7 +1022,7 @@ async function renderPublicArchive(archive){
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
-    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)){
+    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/목차|차례|contents/i.test(buffer)){
      buffer+=(buffer?"\n":"")+line;
      if(!pendingChapterStart){chapter=line;pendingChapterStart=true;}
      continue;
