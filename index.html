@@ -363,6 +363,15 @@ html,body{max-width:100%;overflow-x:hidden}
   transform:translate3d(-50%,-50%,0)!important;
  }
 }
+
+/* Citizen login uses a regular fixed overlay, not the browser-native dialog top layer */
+#citizenAuthDialog{display:none!important;position:fixed!important;inset:0!important;z-index:10000!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:12px!important;border:0!important;border-radius:0!important;background:rgba(16,35,44,.55)!important;overflow:auto!important;overscroll-behavior:contain!important;transform:none!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important}
+#citizenAuthDialog[open]{display:flex!important}
+#citizenAuthDialog .citizen-auth-dialog-panel{position:relative;width:100%;max-width:410px;max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;margin:auto;padding:18px;border:1px solid #dce5e8;border-radius:17px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d55;box-sizing:border-box}
+#citizenAuthDialog .citizen-auth-dialog-panel>*{min-width:0;max-width:100%;box-sizing:border-box}
+#citizenAuthDialog .citizen-auth-dialog-panel input{font-size:16px;max-width:100%;box-sizing:border-box}
+body.citizen-modal-open{overflow:hidden!important;touch-action:none}
+@media(max-width:560px){#citizenAuthDialog{padding:12px!important;align-items:center!important}#citizenAuthDialog .citizen-auth-dialog-panel{width:100%;max-width:410px;max-height:calc(100dvh - 24px);padding:15px}}
 </style>
 </head>
 <body>
@@ -496,8 +505,9 @@ html,body{max-width:100%;overflow-x:hidden}
 </div>
 
 
-<dialog id="citizenAuthDialog">
- <div class="citizen-auth-head"><h2>타운 2070 시민 계정</h2><button type="button" class="citizen-auth-close" id="citizenAuthClose">닫기 ✕</button></div>
+<div id="citizenAuthDialog" role="dialog" aria-modal="true" aria-labelledby="citizenAuthTitle">
+ <div class="citizen-auth-dialog-panel">
+ <div class="citizen-auth-head"><h2 id="citizenAuthTitle">타운 2070 시민 계정</h2><button type="button" class="citizen-auth-close" id="citizenAuthClose">닫기 ✕</button></div>
  <div class="citizen-auth-tabs"><button type="button" id="citizenLoginTab" class="active">시민 로그인</button><button type="button" id="citizenRegisterTab">시민 가입</button></div>
  <form id="citizenLoginForm" class="citizen-auth-form">
   <label for="citizenLoginUsername">시민 아이디</label><input id="citizenLoginUsername" name="username" autocomplete="username" required maxlength="24"><label class="citizen-remember-row"><input id="citizenRememberUsername" type="checkbox"> 이 기기에 시민 아이디 저장</label>
@@ -537,7 +547,8 @@ html,body{max-width:100%;overflow-x:hidden}
   <div id="citizenCardPreview"></div>
   <button type="button" id="citizenWelcomeClose" class="primary" style="width:100%">확인</button>
  </section>
-</dialog>
+ </div>
+</div>
 
 <dialog id="citizenEventDialog">
  <div class="citizen-auth-head"><h2>특별시민 사건 등록</h2><button type="button" class="citizen-auth-close" id="citizenEventClose">닫기 ✕</button></div>
