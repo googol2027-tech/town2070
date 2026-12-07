@@ -101,16 +101,25 @@ async function refreshCitizenAccount(){
     previousType=saved===null?null:saved;
     everHeld=localStorage.getItem(everKey)==="1";
    }catch{}
+   // First observation establishes a baseline only. Never infer a grant from the current status.
    if(previousType===null){
     try{localStorage.setItem(stateKey,currentType);}catch{}
     if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
    }else if(previousType!==currentType){
+    const change=account.latestRightsChange||null;
     let noticeKind=null;
-    if(previousType==="special"&&currentType==="general")noticeKind="revoke_special";
-    else if(previousType==="general"&&currentType==="none")noticeKind="revoke_general";
-    else if(previousType==="special"&&currentType==="none")noticeKind="revoke_general";
-    else if(currentType==="special")noticeKind="grant_special";
-    else if(currentType==="general")noticeKind=everHeld?"grant_general":"first_general";
+    if(change&&change.action==="revoke_special"&&previousType==="special"&&currentType==="general"){
+     noticeKind="revoke_special";
+    }else if(change&&change.action==="revoke_general"&&currentType==="none"){
+     noticeKind="revoke_general";
+    }else if(change&&change.action==="revoke_special"&&currentType==="none"){
+     noticeKind="revoke_general";
+    }else if(change&&change.action==="grant_special"&&currentType==="special"){
+     noticeKind="grant_special";
+    }else if(change&&change.action==="grant_general"&&currentType==="general"){
+     noticeKind=everHeld?"grant_general":"first_general";
+    }
+    // Only the latest recorded admin action may produce one message.
     if(noticeKind)showCitizenshipStatusNotice(account,noticeKind);
     try{localStorage.setItem(stateKey,currentType);}catch{}
     if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
