@@ -503,6 +503,24 @@ export default async function handler(req, res) {
     stage = 'Supabase client initialization';
     const supabase = db();
 
+    if (action === 'inquiries' && req.method === 'GET') {
+      const { data, error } = await supabase.from('town2070_inquiries')
+        .select('id,reference,category,display_name,account_username,title,message,ai_answer,status,created_at')
+        .order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return res.status(200).json({ inquiries: data || [] });
+    }
+    if (action === 'inquiry-status' && req.method === 'POST') {
+      const id = String(req.body?.id || ''), status = String(req.body?.status || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !['new','in_review','resolved','rejected'].includes(status))
+        return res.status(400).json({ error: '문의 번호 또는 상태가 올바르지 않습니다.' });
+      const { data, error } = await supabase.from('town2070_inquiries').update({ status, updated_at: new Date().toISOString() })
+        .eq('id', id).select('id,reference,status').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: '문의를 찾을 수 없습니다.' });
+      return res.status(200).json({ inquiry: data });
+    }
+
     if (action === 'citizen-signup-policy' && req.method === 'GET') {
       const { data, error } = await supabase.from('town2070_citizen_signup_guard')
         .select('attempt_window_started_at,attempts,violations,last_violation_at,blocked_until,last_registered_at,updated_at')
