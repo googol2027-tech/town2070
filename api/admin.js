@@ -409,7 +409,7 @@ export default async function handler(req, res) {
 
     if (action === 'citizen-accounts' && req.method === 'GET') {
       const { data, error } = await supabase.from('town2070_citizen_accounts')
-        .select('id,username,status,citizenship_type,citizenship_issued_at,created_at,last_login_at')
+        .select('id,username,nickname,status,citizenship_type,citizenship_issued_at,created_at,last_login_at')
         .order('created_at', { ascending: false }).limit(500);
       if (error) throw error;
       return res.status(200).json({ accounts: data || [] });
@@ -418,7 +418,8 @@ export default async function handler(req, res) {
     if (action === 'citizen-rights' && req.method === 'POST') {
       const accountId = String(req.body?.accountId || '');
       const operation = String(req.body?.operation || '');
-      if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['grant_special', 'revoke_special'].includes(operation)) {
+      const allowed = ['grant_general', 'revoke_general', 'grant_special', 'revoke_special'];
+      if (!/^[0-9a-f-]{36}$/i.test(accountId) || !allowed.includes(operation)) {
         return res.status(400).json({ error: '시민 계정 또는 권한 작업이 올바르지 않습니다.' });
       }
       const { data: previous, error: readError } = await supabase.from('town2070_citizen_accounts')
@@ -427,19 +428,17 @@ export default async function handler(req, res) {
       if (readError) throw readError;
       if (!previous) return res.status(404).json({ error: '시민 계정을 찾을 수 없습니다.' });
       if (previous.status !== 'active') return res.status(409).json({ error: '정지된 계정에는 시민권을 발급할 수 없습니다.' });
-      const nextType = operation === 'grant_special' ? 'special' : 'general';
-      if (operation === 'revoke_special' && previous.citizenship_type !== 'special') {
-        return res.status(409).json({ error: '특별시민권을 보유한 계정이 아닙니다.' });
-      }
+      const nextType = operation === 'grant_special' ? 'special' : operation === 'revoke_special' ? 'general' : operation === 'grant_general' ? 'general' : 'none';
+      const validFrom = operation === 'grant_general' ? ['none'] : operation === 'revoke_general' ? ['general'] : operation === 'grant_special' ? ['none','general','special'] : ['special'];
+      if (!validFrom.includes(previous.citizenship_type)) return res.status(409).json({ error: '현재 시민권 상태에서는 실행할 수 없는 작업입니다.' });
       const { data: updated, error: updateError } = await supabase.from('town2070_citizen_accounts')
         .update({
           citizenship_type: nextType,
-          citizenship_issued_at: operation === 'grant_special' ? new Date().toISOString() : previous.citizenship_issued_at,
-          updated_at: new Date().toISOString(),
-          token_version: Number(previous.token_version || 1) + 1
+          citizenship_issued_at: ['grant_general','grant_special'].includes(operation) ? new Date().toISOString() : (nextType === 'none' ? null : previous.citizenship_issued_at),
+          updated_at: new Date().toISOString()
         })
         .eq('id', accountId)
-        .select('id,username,status,citizenship_type,citizenship_issued_at,created_at,last_login_at')
+        .select('id,username,nickname,status,citizenship_type,citizenship_issued_at,created_at,last_login_at')
         .single();
       if (updateError) throw updateError;
       const { error: auditError } = await supabase.from('town2070_citizen_rights_audit').insert({
@@ -449,8 +448,6 @@ export default async function handler(req, res) {
       if (auditError) throw auditError;
       return res.status(200).json({ account: updated });
     }
-
-
 
     if (action === 'archive-comments-admin' && req.method === 'GET') {
       const statusFilter = String(req.query?.status || 'visible');
