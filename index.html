@@ -1304,7 +1304,11 @@ function showPage(id){
  document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
 
  if(id==="chat"&&!chatInitialized){
-  initializeRandomChat();
+  // 대화 화면을 먼저 브라우저에 그린 뒤 첫 AI 대화 요청을 시작합니다.
+  chatInitialized=true;
+  $("participantStatus").textContent="시민들이 대화를 준비하고 있습니다…";
+  $("chatMessages").innerHTML='<div class="notice" role="status">대화 공간을 준비하고 있습니다. 잠시만 기다려 주세요.</div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>initializeRandomChat()));
  }
 }
 
