@@ -2303,6 +2303,7 @@ async function loadLiveFeed(){
 /* 프로필 이미지 확대 기능 */
 (()=>{
 window.openBookTimelineZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.querySelector(".book-image-zoom-content").innerHTML="";});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();};
+ const dialog=$("profileImageDialog");
  const largeImage=$("profileImageLarge");
  const closeButton=$("profileImageClose");
 
