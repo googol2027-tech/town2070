@@ -865,12 +865,12 @@ body.citizen-modal-open{overflow:hidden!important}
 @media(min-width:701px){
  .book-reader:not(.is-fullscreen) .book-page-copy,
  .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{
-  font-size:clamp(16px,1.25vw,19px)!important;
+  font-size:clamp(15px,1.05vw,16px)!important;
   line-height:1.85!important;
  }
  .book-reader.is-fullscreen .book-page-copy,
  .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{
-  font-size:clamp(19px,1.55vw,23px)!important;
+  font-size:clamp(18px,1.35vw,20px)!important;
   line-height:1.9!important;
  }
 }
@@ -1027,6 +1027,41 @@ async function renderPublicArchive(archive){
   flush();
  }
  if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
+ // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
+ const maxBookPages=type==="publication"?50:150;
+ if(chunks.length>maxBookPages)chunks.length=maxBookPages;
+ // Older archive entries may have body pages but no dedicated introduction or contents page.
+ // Add concise front matter only when a manuscript is long enough to function as a book.
+ if(chunks.length>=3){
+  const isIntro=p=>/^(책 소개|간행물 소개|소개|서문|들어가며)$/.test(String(p.heading||"").trim());
+  const isContents=p=>/^(목차|차례)$/.test(String(p.heading||"").trim());
+  const existingIntro=chunks.find(isIntro);
+  const existingContents=chunks.find(isContents);
+  const bodyPages=chunks.filter(p=>p!==existingIntro&&p!==existingContents);
+  const introPage=existingIntro||{
+   heading:"책 소개",
+   body:String(item?.description||((item?.title||"이 책")+"의 주요 개념과 배경, 사례를 정리한 자료입니다. 각 장의 핵심 내용을 살펴보고 근거와 한계를 함께 확인해 보세요."))
+  };
+  if(!existingContents){
+   let chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
+   if(!chapterEntries.length){
+    for(let i=0;i<bodyPages.length;i+=10){
+     const p=bodyPages[i];
+     p.chapterStart=true;
+     p.chapter="제"+(Math.floor(i/10)+1)+"부 · "+String(p.heading||"주요 내용").slice(0,60);
+    }
+    chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
+   }
+   const contentsBody=chapterEntries.map((p,i)=>{
+    const pageNo=bodyPages.indexOf(p)+3;
+    return (p.chapter||("제"+(i+1)+"부"))+" · "+pageNo+"쪽";
+   }).join("\n");
+   chunks.splice(0,chunks.length,introPage,{heading:"목차",body:contentsBody},...bodyPages);
+  }else{
+   chunks.splice(0,chunks.length,introPage,existingContents,...bodyPages);
+  }
+ }
+ chunks.forEach((p,i)=>{p.pageNumber=i+1;});
  const bookKind=type==="library"?(item?.category||item?.genre||""):"";
  const bookVisual=(p)=>{
   const topic=String(p.heading||"").split(/[—–-]/)[0].trim();
