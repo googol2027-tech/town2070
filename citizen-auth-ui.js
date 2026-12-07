@@ -21,7 +21,7 @@ function renderCitizenCard(account){
  const special=account.citizenshipType==="special",general=account.citizenshipType==="general";
  const title=special?"SPECIAL CITIZEN":general?"GENERAL CITIZEN":"TOWN RESIDENT";
  const portrait=account.avatarDataUrl||"";
- return '<div class="citizen-id-card '+(special?"special":"")+'"><div class="card-top">TOWN 2070 · CIVIC IDENTITY</div><div class="card-title">'+title+'</div><div class="card-body">'+(portrait?'<img class="card-photo" src="'+portrait+'" alt="프로필 사진">' : '<div class="card-photo-placeholder" aria-hidden="true">T</div>')+'<div><div class="card-label">CITIZEN NAME</div><div class="card-name">'+escapeHtml(account.nickname||account.username)+'</div><div class="card-label" style="margin-top:8px">'+citizenshipLabel(account.citizenshipType)+'</div></div></div><div class="card-number">ID · '+escapeHtml(String(account.id||"").slice(0,8).toUpperCase())+'</div><div class="card-seal">✦</div></div>';
+ return '<div class="citizen-id-card '+(special?"special":"")+'"><div class="card-top">TOWN 2070 · CIVIC IDENTITY</div><div class="card-title">'+title+'</div><div class="card-body">'+(portrait?'<img class="card-photo" src="'+portrait+'" alt="프로필 사진">':'')+'<div><div class="card-label">CITIZEN NAME</div><div class="card-name">'+escapeHtml(account.nickname||account.username)+'</div><div class="card-label" style="margin-top:8px">'+citizenshipLabel(account.citizenshipType)+'</div></div></div><div class="card-number">ID · '+escapeHtml(String(account.id||"").slice(0,8).toUpperCase())+'</div><div class="card-seal">✦</div></div>';
 }
 function renderCitizenAccount(account){
  currentCitizenAccount=account||null;
