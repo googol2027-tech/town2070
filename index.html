@@ -283,7 +283,9 @@ main{min-width:0}
 .citizen-account-widget{position:relative;display:flex;align-items:center}
 .citizen-auth-open{border:1px solid #cbd9de;background:#fff;color:#315b6a;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer}
 .citizen-account-summary{font-size:11px;color:#315b6a;background:#edf4f6;border:1px solid #d8e5e9;border-radius:9px;padding:7px 9px;max-width:230px}
-.citizen-account-summary button{border:0;background:transparent;color:#8a4c4c;text-decoration:underline;font-size:10px;cursor:pointer;margin-left:5px}
+.citizen-account-summary button{border:0;background:transparent;color:#172b3a;text-decoration:underline;font-size:10px;font-weight:700;cursor:pointer;margin-left:5px}
+.citizen-account-summary button:hover{color:#315b6a}
+.citizen-account-summary button:focus-visible{outline:2px solid #315b6a;outline-offset:2px;border-radius:3px}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
 #citizenAuthDialog{width:min(92vw,410px);border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
@@ -317,7 +319,10 @@ main{min-width:0}
 .citizen-id-card .card-number{font-family:monospace;font-size:10px;letter-spacing:1px;margin-top:13px;opacity:.8}
 .citizen-id-card .card-seal{position:absolute;right:18px;bottom:18px;border:1px solid #e5d6a2;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;color:#f1d99a;font-size:21px}
 .citizen-profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.citizen-danger{background:#fff3f2!important;color:#9b3939!important;border:1px solid #e8c4c1!important}
+.citizen-danger{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
+.citizen-profile-actions #citizenProfileSave{background:#172b3a;color:#fff;border:1px solid #172b3a}
+.citizen-profile-actions #citizenProfileSave:hover{background:#263f52}
+.citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
 @media(max-width:560px){.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 </head>
