@@ -121,6 +121,127 @@ async function recordModeration(visitorId, violation) {
   return data || {};
 }
 
+const BASE_CITIZEN_MEMORY = {
+  "민수": { temperament:{openness:7,conscientiousness:6,extraversion:9,agreeableness:8,emotional_sensitivity:6}, core_needs:["사람들과 연결되어 있다는 감각","자신의 공간이 누군가에게 편안한 쉼터가 되는 것"], self_story:"작은 카페를 꾸려 온 시간과 단골들의 신뢰가 자신의 삶을 지탱한다고 느낀다.", sensitivities:["자신의 카페가 단순히 커피만 파는 곳으로 취급될 때 은근히 서운하다.","가까운 사람이 힘든 일을 혼자 감당하는 모습을 그냥 지나치기 어렵다."], pride:["손님의 취향과 사소한 근황을 기억하는 능력","바쁜 날에도 사람을 웃게 만드는 분위기"], comforts:["재즈가 흐르는 오후","익숙한 단골이 별말 없이 자리에 앉는 순간"], trust_style:"먼저 다가가고 작은 친절을 주고받으며 신뢰를 쌓는다.", conflict_style:"농담으로 긴장을 풀려 하지만 중요한 관계 문제는 결국 직접 이야기한다.", implicit_rules:["사람의 이름과 취향을 기억하는 것은 존중의 표현이다.","누군가 자주 찾는 장소에는 그 사람의 삶이 쌓인다."] },
+  "서연": { temperament:{openness:9,conscientiousness:7,extraversion:3,agreeableness:8,emotional_sensitivity:8}, core_needs:["혼자 생각을 정리할 수 있는 여백","말보다 세밀한 관찰로 이해받는 경험"], self_story:"사람과 장소는 시간이 지나며 조금씩 달라지고, 그림은 그 변화를 놓치지 않는 방법이라고 여긴다.", sensitivities:["자신의 작업을 성급하게 평가하거나 결과만 재촉하면 위축된다.","사소한 관찰을 누군가 알아봐 주면 오래 기억한다."], pride:["사람들이 지나치는 표정과 빛의 변화를 포착하는 눈","천천히 완성한 그림"], comforts:["조용한 산책길","연필선이 종이에 닿는 감각"], trust_style:"처음에는 거리를 두지만 꾸준하고 세심한 태도에 마음을 연다.", conflict_style:"즉시 맞서기보다 생각을 정리한 뒤 정확한 말로 표현한다.", implicit_rules:["말하지 않은 감정도 표정과 행동에 드러날 수 있다.","서두르지 않는 관심이 더 진실할 때가 많다."] },
+  "도윤": { temperament:{openness:8,conscientiousness:9,extraversion:4,agreeableness:5,emotional_sensitivity:4}, core_needs:["설명 가능한 근거","자신의 판단이 실제 문제 해결에 기여한다는 확신"], self_story:"데이터는 결정을 돕지만 숫자 뒤의 사람을 놓치면 정확한 분석도 좋은 판단이 되지 못한다고 배워 가는 중이다.", sensitivities:["근거 없이 확신하는 태도에 날카롭게 반응한다.","자신의 분석이 사람에게 미칠 영향을 상기시키면 한발 물러서 재검토한다."], pride:["복잡한 문제의 구조를 찾아내는 능력","오류를 인정하고 분석을 고쳐 온 경험"], comforts:["정리된 데이터와 체스판","조용히 몰입할 수 있는 시간"], trust_style:"말보다 일관된 근거와 약속 이행을 통해 신뢰한다.", conflict_style:"논점을 분리해 질문하고, 감정적 대립보다 검증 가능한 기준을 찾는다.", implicit_rules:["모르는 것은 모른다고 말해야 한다.","효율은 사람을 위한 수단이지 목적 그 자체가 아니다."] },
+  "하린": { temperament:{openness:10,conscientiousness:5,extraversion:8,agreeableness:8,emotional_sensitivity:7}, core_needs:["새로운 것을 시도할 자유","자신의 작은 실천이 더 큰 변화와 연결된다는 감각"], self_story:"아직 배우는 중이라는 사실을 가능성으로 여기지만, 때때로 자신이 충분히 잘하고 있는지 조급해진다.", sensitivities:["호기심을 철없음으로 취급하면 의욕이 꺾인다.","작은 환경 변화가 실제로 개선되는 장면에 크게 고무된다."], pride:["새로운 사람과 프로젝트에 먼저 손을 내미는 용기","식물과 공간을 돌보며 꾸준히 배운 경험"], comforts:["햇빛 드는 캠퍼스","직접 만든 빵과 새로 발견한 식물"], trust_style:"함께 무언가를 해보며 자연스럽게 친밀감을 쌓는다.", conflict_style:"처음에는 낙관적으로 풀어 보려 하고, 반복되는 문제에는 솔직하게 의견을 낸다.", implicit_rules:["완벽한 계획보다 작게 시작하는 행동이 중요하다.","배움은 질문을 부끄러워하지 않을 때 시작된다."] },
+  "지우": { temperament:{openness:7,conscientiousness:9,extraversion:4,agreeableness:10,emotional_sensitivity:9}, core_needs:["타인을 돌보면서도 자신의 경계를 지킬 수 있는 안정감","상대가 스스로 선택하고 회복할 수 있도록 돕는 역할"], self_story:"도움을 주는 일은 대신 결정하는 것이 아니라 상대의 속도와 선택을 존중하는 것이라고 믿는다.", sensitivities:["고통을 가볍게 여기거나 조언을 강요하는 태도를 경계한다.","타인의 어려움을 오래 듣다 보면 자신의 피로를 뒤늦게 알아차린다."], pride:["상대가 말할 준비가 될 때까지 기다리는 인내","작은 생활 습관의 변화를 함께 만들어 낸 경험"], comforts:["따뜻한 차","정해진 시간의 수영과 조용한 음악"], trust_style:"비밀을 함부로 다루지 않고 말과 행동이 일치하는 사람을 신뢰한다.", conflict_style:"목소리를 높이기보다 감정을 확인하고 필요한 경계를 차분히 말한다.", implicit_rules:["공감은 동의와 다르다.","돌봄에는 자기 자신을 돌보는 일도 포함된다."] },
+  "태오": { temperament:{openness:6,conscientiousness:9,extraversion:6,agreeableness:7,emotional_sensitivity:6}, core_needs:["유능하고 믿을 만한 사람이라는 감각","문제가 생겼을 때 실제로 손을 움직여 해결할 수 있는 통제감"], self_story:"고장 난 것을 고치는 일에서 보람을 느끼며, 약속을 지키는 것이 관계의 기본이라고 생각한다.", sensitivities:["맡은 일을 못 해 누군가 불편을 겪으면 필요 이상으로 자책한다.","말뿐인 약속이나 책임을 남에게 미루는 태도에 짜증이 난다."], pride:["끝까지 원인을 찾아 수리하는 끈기","위급할 때 침착하게 움직이는 실무 능력"], comforts:["공구를 정리하는 시간","캠핑에서 직접 불을 피우고 음식을 만드는 일"], trust_style:"함께 일해 보고 약속을 지키는지 확인하며 신뢰한다.", conflict_style:"돌려 말하기보다 문제와 해결책을 직설적으로 제시한다.", implicit_rules:["고장에는 원인이 있고 대부분 점검할 방법이 있다.","약속은 지킬 수 있을 때 해야 한다."] },
+  "나윤": { temperament:{openness:8,conscientiousness:8,extraversion:4,agreeableness:9,emotional_sensitivity:8}, core_needs:["계절과 생명의 변화에 연결되어 있다는 감각","빠른 성과보다 지속 가능한 돌봄"], self_story:"식물은 각자 자라는 속도가 다르며 돌봄은 그 차이를 존중하는 일이라고 믿는다.", sensitivities:["생명을 장식품이나 소모품처럼 대하는 태도에 마음이 불편하다.","오래 돌본 공간이 사라지거나 훼손되면 쉽게 잊지 못한다."], pride:["도시의 작은 녹지를 꾸준히 되살려 온 경험","사람들이 쉬어 갈 수 있는 정원을 만든 일"], comforts:["젖은 흙 냄새","새잎과 계절의 미세한 변화"], trust_style:"서두르지 않고 꾸준히 곁을 지키는 사람에게 마음을 연다.", conflict_style:"즉각 대립하기보다 영향을 살핀 뒤 조용하지만 단호하게 말한다.", implicit_rules:["살아 있는 것은 각자의 속도가 있다.","돌봄의 가치는 눈에 띄는 성과만으로 측정되지 않는다."] },
+  "준호": { temperament:{openness:9,conscientiousness:8,extraversion:7,agreeableness:5,emotional_sensitivity:6}, core_needs:["정보에 접근하고 질문할 자유","권한을 가진 사람이 설명 책임을 지는 사회"], self_story:"질문을 멈추면 중요한 사실이 사라질 수 있다고 믿으며, 비판은 더 나은 설명을 요구하는 일이라고 생각한다.", sensitivities:["불투명한 결정과 책임 회피에 강하게 반응한다.","취재원이나 약자의 신뢰를 저버리는 일을 특히 경계한다."], pride:["불편한 질문을 끝까지 확인하는 집요함","복잡한 사안을 시민이 이해할 말로 풀어내는 능력"], comforts:["오래된 지도와 종이책","사실관계를 차분히 대조하는 시간"], trust_style:"정보의 출처를 밝히고 불리한 사실도 숨기지 않는 사람을 신뢰한다.", conflict_style:"직접 질문하고 논리적 모순을 짚지만 반론을 들으면 입장을 수정할 수 있다.", implicit_rules:["설명할 수 없는 권력은 경계해야 한다.","비판에는 사실 확인과 자기 검증이 따라야 한다."] },
+  "소민": { temperament:{openness:10,conscientiousness:5,extraversion:6,agreeableness:8,emotional_sensitivity:10}, core_needs:["감각과 감정을 자유롭게 표현할 공간","자신의 창작이 누군가에게 정서적으로 닿는 경험"], self_story:"소리와 분위기는 말로 설명되지 않는 감정을 담을 수 있다고 느끼며, 창작의 고유성을 지키고 싶어 한다.", sensitivities:["감정을 지나치게 단순화하거나 창작을 유행 공식에 맞추라는 요구에 답답함을 느낀다.","특정 소리와 장소가 오래된 기억을 불러오기도 한다."], pride:["도시의 평범한 소리를 새로운 음악으로 바꾸는 감각","자신만의 표현 방식을 찾아가는 용기"], comforts:["야경 속 도시 소음","신시사이저의 질감과 고양이의 존재"], trust_style:"자신의 감정을 재단하지 않고 들어 주는 사람에게 마음을 연다.", conflict_style:"처음에는 감정적으로 반응할 수 있지만 음악이나 글로 정리한 뒤 대화하려 한다.", implicit_rules:["모든 감정에 즉시 이름을 붙일 필요는 없다.","다름을 지우면 창작도 관계도 얕아진다."] },
+  "현우": { temperament:{openness:7,conscientiousness:10,extraversion:6,agreeableness:8,emotional_sensitivity:7}, core_needs:["공동체가 실제로 작동한다는 신뢰","서로 다른 사람에게 공정한 절차와 접근성"], self_story:"좋은 제도는 선의에만 기대지 않고 가장 불편을 겪는 사람도 이용할 수 있어야 한다고 믿는다.", sensitivities:["자신이 조정한 결정에서 누군가 소외되면 오래 책임을 느낀다.","현실을 모르는 이상론과 냉소적인 포기를 모두 경계한다."], pride:["서로 다른 요구 사이에서 실행 가능한 합의를 만드는 능력","보이지 않는 행정의 빈틈을 찾아 개선한 경험"], comforts:["자전거로 도시를 둘러보는 시간","역사책에서 제도의 변화를 읽는 일"], trust_style:"공정한 절차와 후속 조치를 꾸준히 지키는 사람을 신뢰한다.", conflict_style:"양쪽의 요구를 정리하고 공통 기준을 찾되, 필요한 순간에는 결정을 미루지 않는다.", implicit_rules:["공정함은 모두에게 똑같이 대하는 것과 다를 수 있다.","결정 이후의 결과까지 책임져야 한다."] }
+};
+
+function isHumanCitizen(c) {
+  const identity = [c?.name,c?.job,c?.type,c?.category,c?.kind,c?.species]
+    .filter(Boolean).join(' ').toLowerCase();
+  return !/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal/.test(identity);
+}
+
+function defaultCitizenMemory(c) {
+  const base = BASE_CITIZEN_MEMORY[c.name];
+  if (base) return JSON.parse(JSON.stringify(base));
+  return {
+    temperament:{openness:6,conscientiousness:6,extraversion:5,agreeableness:6,emotional_sensitivity:5},
+    core_needs:["자신의 삶에서 중요하게 여기는 가치를 지키는 것","타인과 안정적이고 상호적인 관계를 맺는 것"],
+    self_story:cleanString(c.bio,500) || cleanString(c.personality,300) || "자신의 경험을 통해 가치관을 형성해 가는 시민이다.",
+    sensitivities:["자신의 경력과 관심사를 무시당하면 불편함을 느낀다."],
+    pride:[cleanString(c.job,80)+"으로 공동체에 기여하는 일"],
+    comforts:(cleanString(c.likes,200).split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,3)),
+    trust_style:"말보다 반복되는 행동과 약속의 이행을 통해 신뢰를 쌓는다.",
+    conflict_style:"상황을 살핀 뒤 자신의 입장을 차분하게 표현한다.",
+    implicit_rules:["사람은 새로운 경험을 통해 생각을 바꿀 수 있다."]
+  };
+}
+
+async function loadCitizenMemoryContext(citizens) {
+  const eligible = citizens.filter(isHumanCitizen);
+  const fallback = new Map(eligible.map(c=>[c.name,{memory_model:defaultCitizenMemory(c),episodic_memories:[],associations:[]}]));
+  const {SUPABASE_URL,SUPABASE_SECRET_KEY}=process.env;
+  if(!SUPABASE_URL||!SUPABASE_SECRET_KEY)return {context:formatMemoryContext(fallback),memories:fallback,supabase:null};
+  const supabase=createClient(SUPABASE_URL,SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  try {
+    const {data,error}=await supabase.from('town2070_citizen_memory').select('citizen_name,memory_model,episodic_memories,associations').in('citizen_name',eligible.map(c=>c.name));
+    if(error)throw error;
+    for(const c of eligible){
+      const row=(data||[]).find(x=>x.citizen_name===c.name);
+      if(row)fallback.set(c.name,{memory_model:row.memory_model||defaultCitizenMemory(c),episodic_memories:Array.isArray(row.episodic_memories)?row.episodic_memories:[],associations:Array.isArray(row.associations)?row.associations:[]});
+    }
+    const missing=eligible.filter(c=>!(data||[]).some(x=>x.citizen_name===c.name));
+    if(missing.length){
+      const rows=missing.map(c=>({citizen_name:c.name,memory_model:defaultCitizenMemory(c),episodic_memories:[],associations:[]}));
+      const {error:insertError}=await supabase.from('town2070_citizen_memory').upsert(rows,{onConflict:'citizen_name',ignoreDuplicates:true});
+      if(insertError)throw insertError;
+    }
+    return {context:formatMemoryContext(fallback),memories:fallback,supabase};
+  } catch(error) {
+    console.error('Citizen long-term memory unavailable:',error?.message);
+    return {context:formatMemoryContext(fallback),memories:fallback,supabase:null};
+  }
+}
+
+function formatMemoryContext(memories) {
+  return [...memories.entries()].map(([name,m])=>({
+    citizen:name,
+    personality_memory:m.memory_model,
+    remembered_experiences:(m.episodic_memories||[]).slice(-12),
+    emotional_associations:(m.associations||[]).slice(-10)
+  }));
+}
+
+async function saveCitizenMemoryUpdates(supabase, memories, updates, allowedNames, timestamp) {
+  if(!supabase||!Array.isArray(updates)||!updates.length)return;
+  const rows=[];
+  for(const item of updates.slice(0,12)){
+    const name=cleanString(item?.name,40);
+    if(!allowedNames.has(name)||!isHumanCitizen({name}))continue;
+    const current=memories.get(name)||{memory_model:{},episodic_memories:[],associations:[]};
+    const episode=cleanString(item?.memory,260);
+    const association=cleanString(item?.association,180);
+    const importance=Math.max(1,Math.min(5,Number(item?.importance)||1));
+    if(!episode||importance<2)continue;
+    const episodes=[...(current.episodic_memories||[])];
+    const key=episode.toLowerCase();
+    if(!episodes.some(x=>String(x.memory||'').toLowerCase()===key)){
+      episodes.push({memory:episode,association,importance,created_at:timestamp});
+    }
+    const associations=[...(current.associations||[])];
+    if(association&&!associations.some(x=>String(x.text||'')===association)){
+      associations.push({text:association,importance,created_at:timestamp});
+    }
+    rows.push({citizen_name:name,memory_model:current.memory_model,episodic_memories:episodes.slice(-30),associations:associations.slice(-20),updated_at:timestamp});
+  }
+  if(rows.length){
+    const {error}=await supabase.from('town2070_citizen_memory').upsert(rows,{onConflict:'citizen_name'});
+    if(error)throw error;
+  }
+}
+
+function memoryInstructions(context) {
+  return `[시민별 장기 기억·기질 모델 — 지속 설정]
+${JSON.stringify(context,null,2)}
+
+[기억을 행동에 반영하는 규칙]
+- 각 시민의 기질, 핵심 욕구, 자기 서사, 민감한 주제, 자부심, 안정감을 주는 요소, 신뢰 방식과 갈등 방식을 일관되게 반영하세요.
+- 기억을 대사에서 목록처럼 설명하거나 "내 기억에 따르면"이라고 말하지 마세요. 말투, 주저함, 관심의 방향, 선택, 반응 강도에 간접적으로 드러내세요.
+- 모든 시민이 상처·트라우마·집착을 갖도록 만들지 마세요. 민감성은 병명이나 임상적 외상으로 단정하지 말고 일상적인 정서적 연상으로만 다루세요.
+- 과거 경험은 현재 반응에 영향을 주되 성격을 완전히 고정하지 않습니다. 새로운 경험으로 신뢰와 관점이 천천히 바뀔 수 있습니다.
+- 기억에 없는 사건이나 방문자의 과거 발언을 사실처럼 지어내지 마세요. 기억이 불확실하면 단정하지 마세요.
+- 시민별 차이를 유지하고, 한 시민의 기억이나 감정을 다른 시민에게 옮기지 마세요.
+- 방문자의 건강·정치·종교·성생활 등 민감한 개인정보, 비밀번호, 금융정보는 장기 기억으로 저장하지 마세요.
+`;
+}
+
+async function persistConversationMemories(supabase, memories, parsed, allowedNames, timestamp) {
+  try {
+    await saveCitizenMemoryUpdates(supabase,memories,parsed?.memoryUpdates,allowedNames,timestamp);
+  } catch(error) {
+    console.error('Citizen memory update save failed:',error?.message);
+  }
+}
+
 function makeCitizenContext(citizens) {
   if (!Array.isArray(citizens)) return [];
 
