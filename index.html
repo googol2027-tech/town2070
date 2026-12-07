@@ -1050,22 +1050,8 @@ async function renderPublicArchive(archive){
  const timeline=(archive&&Array.isArray(archive.timeline)?archive.timeline:[]).filter(x=>x.published!==false).sort((a,b)=>a.year-b.year);
  const years=Array.from({length:24},(_,i)=>2047+i);
  $("archiveTimeline").innerHTML=years.map(year=>{const items=timeline.filter(x=>Number(x.year)===year);return '<section class="archive-year '+(year===2070?'current':'')+'"><b>'+year+'</b><small>'+(year===2070?'현재':items.length+'개 기록')+'</small>'+(items.length?items.map(x=>'<button type="button" class="secondary archive-record" data-archive-record="'+escapeHtml(x.id)+'">'+escapeHtml(x.title)+'</button>').join(''):'<small class="muted">기록 없음</small>')+'</section>';}).join('');
- $("archiveTimelineDetail").innerHTML="";
- window.__townArchiveTimelineRecords=timeline;
- if(!window.__townArchiveTimelineClickBound){
-  window.__townArchiveTimelineClickBound=true;
-  document.addEventListener("click",event=>{
-   const button=event.target.closest?.("[data-archive-record]");
-   if(!button)return;
-   const record=(window.__townArchiveTimelineRecords||[]).find(item=>String(item.id)===String(button.dataset.archiveRecord));
-   if(!record)return;
-   event.preventDefault();
-   $("timelineDialogTitle").textContent=record.year+"년 "+(record.date||"")+" · "+record.title;
-   $("timelineDialogContent").textContent=String(record.content||"")+(record.citizens&&record.citizens.length?"\n\n관련 시민: "+record.citizens.join(", "):"");
-   const dialog=$("timelineDetailDialog");
-   if(dialog&&!dialog.open)dialog.showModal();
-  });
- }
+ $("archiveTimelineDetail").innerHTML='';
+  $("archiveTimeline").querySelectorAll("[data-archive-record]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.archiveRecord);if(!x)return;$("timelineDialogTitle").textContent=x.year+"년 "+(x.date||"")+" · "+x.title;$("timelineDialogContent").textContent=x.content+(x.citizens&&x.citizens.length?"\n\n관련 시민: "+x.citizens.join(", "):"");const dialog=$("timelineDetailDialog");if(!dialog.open)dialog.showModal();});
  const visitorId=getArchiveVisitorId();
  const publications=(archive&&Array.isArray(archive.publications)?archive.publications:[]).filter(x=>x.published!==false).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
  const configuredLibrary=(archive&&Array.isArray(archive.library)?archive.library:[]).filter(x=>x.published!==false&&!publishedBooks.some(b=>b&&b.id===x.id));
@@ -1085,7 +1071,7 @@ async function renderPublicArchive(archive){
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
-    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/·\s*\d+–\d+쪽$/.test(line)){
+    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/목차|차례|contents/i.test(buffer)&&/·\s*\d+–\d+쪽$/.test(line)){
      buffer+=(buffer?"\n":"")+line;
      continue;
     }
@@ -1165,7 +1151,7 @@ async function renderPublicArchive(archive){
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
    const firstPage=start+tocPageCount+2,lastPage=Math.max(firstPage,end+tocPageCount+1);
-   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
+   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\\s*(\\d+)\\s*[:.\\-]?\\s*/i,"제$1장. ");
    return label+" · "+firstPage+"–"+lastPage+"쪽";
   });
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
@@ -1460,7 +1446,7 @@ window.loadBookReview=async function(panel){
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
 if(!window.__townArchiveReviewBound){
  window.__townArchiveReviewBound=true;
- document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const reader=details.querySelector("[data-book-reader]");if(reader)window.goToBookPage(reader,Number(reader.dataset.currentPage)||0);const panel=details.querySelector("[data-review-panel]");if(panel)window.loadBookReview(panel);}},true);
+ document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const panel=details.querySelector("[data-review-panel]");if(panel)window.loadBookReview(panel);}},true);
  document.addEventListener("click",async event=>{
  const button=event.target.closest("[data-review-submit]");if(!button)return;
  const panel=button.closest("[data-review-panel]");if(!panel)return;
