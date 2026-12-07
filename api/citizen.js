@@ -210,7 +210,7 @@ export default async function handler(req, res) {
       const { data: latestRightsChange, error: rightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
         .select('action,previous_type,next_type,created_at')
         .eq('account_id', account.id)
-        .in('action', ['revoke_general','revoke_special'])
+        .in('action', ['grant_general','grant_special','revoke_general','revoke_special'])
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (rightsAuditError) throw rightsAuditError;
       const visitDays = visits.count || 0, conversations = talks.count || 0;
