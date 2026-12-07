@@ -586,6 +586,25 @@ body.citizen-modal-open{overflow:hidden!important}
  </form>
 </dialog>
 
+<style>
+#citizenshipCelebrationDialog{width:min(92vw,420px);max-width:92vw;border:1px solid #dce7eb;border-radius:20px;padding:0;background:#fff;color:#17232d;box-shadow:0 22px 70px #102b3b35}
+#citizenshipCelebrationDialog::backdrop{background:#10232c99;backdrop-filter:blur(4px)}
+.citizenship-celebration{padding:28px 24px 22px;text-align:center}
+.citizenship-celebration-icon{width:68px;height:68px;margin:0 auto 15px;border-radius:22px;background:linear-gradient(135deg,#e8f4f5,#dcecf0);display:grid;place-items:center;font-size:34px}
+.citizenship-celebration h2{font-size:21px;margin:0 0 10px;line-height:1.4}
+.citizenship-celebration p{font-size:13px;line-height:1.75;color:#61727b;margin:0 0 18px}
+.citizenship-celebration strong{color:#245c70}
+.citizenship-celebration button{width:100%;min-height:44px}
+</style>
+<dialog id="citizenshipCelebrationDialog">
+ <div class="citizenship-celebration">
+  <div class="citizenship-celebration-icon" aria-hidden="true">🎉</div>
+  <h2 id="citizenshipCelebrationTitle">시민권 취득을 축하합니다!</h2>
+  <p id="citizenshipCelebrationText">타운 2070의 소중한 시민이 되셨습니다.</p>
+  <button type="button" class="primary" id="citizenshipCelebrationClose">확인</button>
+ </div>
+</dialog>
+
 <dialog id="profileImageDialog">
  <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
  <img id="profileImageLarge" src="" alt="프로필 사진 크게 보기">
@@ -1551,7 +1570,15 @@ $("chatForm").addEventListener("submit",async e=>{
  input.disabled=true;
  $("sendButton").disabled=true;
 
- const visitorBubble=addChatBubble("방문자",message,true);
+ let chatSpeakerName="방문자";
+ try{
+  const accountResponse=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});
+  const accountData=await accountResponse.json();
+  if(accountResponse.ok&&accountData.authenticated&&accountData.account){
+   chatSpeakerName=String(accountData.account.nickname||accountData.account.username||"방문자");
+  }
+ }catch(error){console.warn("대화 참여자 계정 확인 실패:",error);}
+ const visitorBubble=addChatBubble(chatSpeakerName,message,true);
  input.value="";
 
  const waiting=addChatBubble("타운 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
@@ -1609,7 +1636,7 @@ $("chatForm").addEventListener("submit",async e=>{
    throw new Error("유효한 시민 답변이 없습니다.");
   }
 
-  conversationHistory.push({name:"방문자",text:message});
+  conversationHistory.push({name:chatSpeakerName,text:message});
 
   safeReplies.forEach(r=>{
    const c=citizens.find(x=>x.name===r.name);
