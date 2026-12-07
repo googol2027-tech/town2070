@@ -135,6 +135,7 @@ const BASE_CITIZEN_MEMORY = {
 };
 
 function isHumanCitizen(c) {
+  if(c?.name && Object.prototype.hasOwnProperty.call(BASE_CITIZEN_MEMORY,c.name))return true;
   const identity = JSON.stringify(c||{}).toLowerCase();
   return !/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal/.test(identity);
 }
