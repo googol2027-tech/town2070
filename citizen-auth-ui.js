@@ -2,6 +2,10 @@ const citizenAuthDialog=document.getElementById("citizenAuthDialog");
 let currentCitizenAccount=null, pendingAvatarData="";
 let nicknameCheckedValue="", profileNicknameCheckedValue="", usernameCheckedValue="";
 const $citizen=id=>document.getElementById(id);
+// Use a normal fixed overlay to avoid iOS Safari native <dialog> viewport resizing.
+Object.defineProperty(citizenAuthDialog,"open",{configurable:true,get(){return this.hasAttribute("open");}});
+citizenAuthDialog.showModal=function(){this.setAttribute("open","");document.body.classList.add("citizen-modal-open");};
+citizenAuthDialog.close=function(){this.removeAttribute("open");document.body.classList.remove("citizen-modal-open");};
 function citizenAuthSwitch(mode){
  const login=mode==="login";
  $citizen("citizenLoginForm").classList.toggle("hidden",!login);
