@@ -1060,11 +1060,6 @@ async function renderPublicArchive(archive){
   return v;
  };
  if(chunks.length>=3){
-   const v=String(value||"").trim();
-   if(/^(contents|table of contents|table\s+contents)$/i.test(v))return "목차";
-   if(/^(introduction|intro|foreword|preface)$/i.test(v))return "책 소개";
-   return v;
-  };
   const isIntro=p=>/^(책 소개|간행물 소개|소개|서문|들어가며|introduction|intro|foreword|preface)$/i.test(String(p.heading||"").trim());
   const isContents=p=>/^(목차|차례|contents|table of contents|table\s+contents)$/i.test(String(p.heading||"").trim());
   const existingIntro=chunks.find(isIntro);
