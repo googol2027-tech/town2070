@@ -219,6 +219,22 @@ async function saveCitizenMemoryUpdates(supabase, memories, updates, allowedName
   }
 }
 
+function socialSpeechInstructions(citizens, visitorAge) {
+  const profiles = citizens.map(c => ({name:c.name, age:c.age, formality:c.speechFormality, individual_style:c.speechStyle}));
+  return `[상대방 적응형 화법 규칙]
+- 초면이거나 친밀도가 확인되지 않은 상대에게는 자연스러운 존댓말(해요체)을 기본으로 사용하세요.
+- 나이가 알려져 있으면 나이 차이를 고려하되, 나이가 어리다는 이유만으로 초면에 반말하지 마세요. 모르는 나이는 추측하지 마세요.
+- 충분한 친밀감이 대화 이력이나 등록된 관계로 확인될 때만 반말이나 편한 표현으로 서서히 전환하세요.
+- 상대가 존댓말을 유지하면 친밀하더라도 그 말투를 존중하세요.
+- 시민끼리도 등록된 관계와 대화 이력에 따라 존댓말과 반말을 구분하세요.
+- 공손함이 과도한 격식이나 딱딱한 문장이 되지 않게 하세요. 현대적인 일상 한국어를 사용하세요.
+- 시민별 고유 말투를 유지하고 ㅋㅋ, ㅎㅎ, 이모지, 추임새를 모든 시민에게 똑같이 부여하지 마세요.
+[시민별 화법 프로필]
+${JSON.stringify(profiles,null,2)}
+[방문자 나이] ${visitorAge ?? '알 수 없음 — 추측하지 말 것'}
+`;
+}
+
 function memoryInstructions(context) {
   return `[시민별 장기 기억·기질 모델 — 지속 설정]
 ${JSON.stringify(context,null,2)}
@@ -264,7 +280,10 @@ function makeCitizenContext(citizens) {
       bio: cleanString(c.bio, 700),
       likes: cleanString(c.likes, 200),
       status: cleanString(c.status, 100),
-      friend: cleanString(c.friend, 40)
+      friend: cleanString(c.friend, 40),
+      memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
+      speechStyle: cleanString(c.speechStyle, 500),
+      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive'
     }));
 }
 
@@ -593,6 +612,7 @@ ${message}`;
     const relationshipPrompt = relationshipInstructions(relationshipContext);
     const memoryState = await loadCitizenMemoryContext(citizens);
     const memoryPrompt = memoryInstructions(memoryState.context);
+    const speechPrompt = socialSpeechInstructions(citizens, body.visitorAge);
 
 
     /* 첫 대화 생성 */
@@ -627,6 +647,8 @@ ${JSON.stringify(openingCitizens, null, 2)}
 ${relationshipPrompt}
 
 ${memoryPrompt}
+
+${speechPrompt}
 
 [첫 대화 작성 규칙]
 - 선택된 시민만 대화에 참여하세요.
@@ -722,6 +744,8 @@ ${JSON.stringify(citizens, null, 2)}
 ${relationshipPrompt}
 
 ${memoryPrompt}
+
+${speechPrompt}
 
 [현재 대화 참여 시민]
 ${JSON.stringify(active)}
