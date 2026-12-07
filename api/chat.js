@@ -715,59 +715,59 @@ ${message}`;
         Array.isArray(body.active) ? body.active : []
       );
 
+      const openingNames = new Set(openingCitizens.map(c => c.name));
+      const openingMemoryContext = Array.isArray(memoryState.context)
+        ? memoryState.context.filter(item => openingNames.has(item?.citizen))
+        : [];
+      const openingRelationshipContext = String(relationshipContext || '')
+        .split('\\n')
+        .filter(line => [...openingNames].some(name => line.includes(name)))
+        .join('\\n') || '선택된 시민 사이에 등록된 관계 정보가 없습니다.';
+      const openingRelationshipPrompt = relationshipInstructions(openingRelationshipContext);
+      const openingMemoryPrompt = memoryInstructions(openingMemoryContext);
+      const openingSpeechPrompt = socialSpeechInstructions(openingCitizens, body.visitorAge);
+
       const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널입니다.
 
-이곳은 AI가 운영하는 가상 미래 도시입니다.
-시민들은 각자의 직업과 성격에 따라 실제로 하루를 살아가는 것처럼 행동합니다.
+이곳은 AI가 운영하는 가상 미래 도시입니다. 시민의 직업, 성격, 기억과 현재 일상을 반영해 자연스러운 첫 대화를 만드세요.
 
 [현재 한국 날짜와 시간]
 ${currentTime.text}
 
-[시간에 따른 생활 규칙]
-- 아침에는 기상, 출근, 등교, 아침 식사, 영업 준비 등을 고려하세요.
-- 낮에는 업무, 수업, 외출, 점심 식사 등을 고려하세요.
-- 저녁에는 퇴근, 귀가, 저녁 식사, 약속 등을 고려하세요.
-- 밤에는 휴식, 귀가, 야간 작업, 잠들 준비 등을 고려하세요.
-- 시민의 직업과 실제 생활 패턴에 맞춰 활동을 판단하세요.
-- 모든 시민이 같은 시간에 같은 활동을 하지 않도록 하세요.
-- 현재 시간과 맞지 않는 일상을 묘사하지 마세요.
+[시간대 규칙]
+- 아침·낮·저녁·밤에 맞는 활동과 분위기를 반영하세요.
+- 시민의 직업과 생활 패턴을 고려하고, 현재 시간과 맞지 않는 행동은 묘사하지 마세요.
 
 [이번 첫 대화에 참여할 시민]
-${JSON.stringify(openingCitizens, null, 2)}
+${JSON.stringify(openingCitizens)}
 
-${relationshipPrompt}
+${openingRelationshipPrompt}
 
-${memoryPrompt}
+${openingMemoryPrompt}
 
-${speechPrompt}
+${openingSpeechPrompt}
 
 [첫 대화 작성 규칙]
-- 선택된 시민만 대화에 참여하세요.
-- 한 명이면 혼잣말이나 방문자에게 말을 거는 자연스러운 첫마디를 작성하세요.
-- 여러 명이면 서로 이야기하던 중인 것처럼 자연스러운 대화를 만드세요.
-- 방문자가 들어온 것을 반드시 직접 인사할 필요는 없습니다.
-- 매번 똑같은 인사말이나 상투적인 문장을 사용하지 마세요.
-- 시민의 나이, 직업, 성격, 관심사, 기분을 반영하세요.
-- 현재 시간대에 맞는 활동과 상황을 반영하세요.
-- 시민끼리의 관계도 자연스럽게 반영하세요.
-- 각 시민은 1~3문장 정도로 말하세요.
-- 선택된 시민 모두 반드시 한 번씩 말하게 하세요. 참여자가 4명 이상이어도 누락하지 마세요.
+- 선택된 시민만 참여하고 모두 한 번씩 답변하세요.
+- 한 명이면 자연스러운 혼잣말 또는 방문자에게 건네는 첫마디로 시작하세요.
+- 여러 명이면 서로 이야기하던 중인 것처럼 자연스럽게 이어가세요.
+- 시민의 나이, 직업, 성격, 관심사, 기분과 등록된 관계를 반영하세요.
+- 각 시민은 1~2문장으로 간결하게 말하고, 똑같은 인사나 상투적 표현을 반복하지 마세요.
 - 시간 자체를 대사에서 굳이 언급하지 마세요.
+- 이후 행동에 영향을 줄 만한 새 경험만 memoryUpdates에 기록하고, 없으면 빈 배열로 반환하세요.
 
-반드시 아래 JSON 형식만 출력하세요.
-코드 블록이나 설명은 붙이지 마세요.
-
+반드시 아래 JSON 형식만 출력하세요. 코드 블록이나 설명은 붙이지 마세요.
 {
   "participants": ["시민 이름"],
   "replies": [
     { "name": "시민 이름", "text": "시민의 대사" }
   ],
   "memoryUpdates": [
-    { "name": "시민 이름", "memory": "다음 대화에도 의미가 있을 중요한 경험", "association": "그 경험과 연결된 감정 또는 주제", "importance": 1 }
+    { "name": "시민 이름", "memory": "중요한 새 경험", "association": "연결된 감정 또는 주제", "importance": 3 }
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, 3600);
+      const parsed = await generateJson(ai, prompt, 1200);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
