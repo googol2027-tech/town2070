@@ -1062,29 +1062,29 @@ async function renderPublicArchive(archive){
  let lines=raw.split("\n").map(x=>x.trim()).filter(Boolean);
  // Remove a source page only when its complete content is an edition marker plus
  // a standalone TOC label. Keep real TOC pages containing chapter rows unchanged.
- const explicitPages=lines.some(line=>/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line));
+ const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
  if(explicitPages){
   const filtered=[];let pending=[],page=[];
   const flush=()=>{
    if(!page.length)return;
-   const header=page.find(line=>/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line))||"";
-   const match=header.match(/^(?:제)?\\s*(\\d+)\\s*쪽[.．]\\s*(.*)$/);
+   const header=page.find(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line))||"";
+   const match=header.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
    const pageNo=Number(match?.[1]||0);
    const heading=String(match?.[2]||"").trim();
    const body=page.filter(line=>line!==header);
    const all=[...pending,...body];
-   const hasEdition=/(?:TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(heading+"\\n"+all.join("\\n"));
+   const hasEdition=/(?:TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(heading+"\n"+all.join("\n"));
    const meaningful=[heading,...all].map(line=>String(line)
-    .replace(/TOWN2070-EDITION:[^\\s]*/gi,"")
+    .replace(/TOWN2070-EDITION:[^\s]*/gi,"")
     .replace(/TOWN2070-FRONTMATTER-V1/gi,"")
-    .replace(/^TOWN\\s*2070\\s*[·|]\\s*아카이브\\s*원고$/i,"")
+    .replace(/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고$/i,"")
     .trim()).filter(Boolean);
    const redundant=pageNo>1&&hasEdition&&meaningful.length===1&&/^(목차|차례)$/i.test(meaningful[0]);
    if(!redundant)filtered.push(...pending,...page);
    pending=[];page=[];
   };
   for(const line of lines){
-   if(/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line)){
+   if(/^(?:제)?\s*\d+\s*쪽[.．]/.test(line)){
     flush();
     page=[line];
    }else if(page.length)page.push(line);
