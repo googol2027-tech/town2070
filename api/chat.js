@@ -599,7 +599,6 @@ export default async function handler(req, res) {
     });
 
     const currentTime = getKoreaTimeContext();
-    const cityEventContext = await loadCityEventContext();
 
     /* 기존 호환 모드 */
     const legacyMode =
@@ -657,15 +656,19 @@ ${message}`;
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
-    let relationshipContext = '';
-    try {
-      relationshipContext = await loadRelationshipContext([...allowedNames]);
-    } catch (relationshipError) {
-      console.error('Chat relationship context unavailable:', relationshipError);
+    const [relationshipResult, memoryState] = await Promise.all([
+      loadRelationshipContext([...allowedNames]).then(
+        value => ({ value, error: null }),
+        error => ({ value: '', error })
+      ),
+      loadCitizenMemoryContext(citizens)
+    ]);
+    let relationshipContext = relationshipResult.value;
+    if (relationshipResult.error) {
+      console.error('Chat relationship context unavailable:', relationshipResult.error);
       relationshipContext = '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.';
     }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
-    const memoryState = await loadCitizenMemoryContext(citizens);
     const memoryPrompt = memoryInstructions(memoryState.context);
     const speechPrompt = socialSpeechInstructions(citizens, body.visitorAge);
 
