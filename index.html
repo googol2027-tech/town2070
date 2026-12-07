@@ -278,12 +278,34 @@ main{min-width:0}
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
 <link rel="apple-touch-icon" href="/town2070-icon.svg">
 <link rel="manifest" href="/manifest.json">
+
+<style>
+.citizen-account-widget{position:relative;display:flex;align-items:center}
+.citizen-auth-open{border:1px solid #cbd9de;background:#fff;color:#315b6a;border-radius:9px;padding:8px 11px;font-size:11px;font-weight:700;cursor:pointer}
+.citizen-account-summary{font-size:11px;color:#315b6a;background:#edf4f6;border:1px solid #d8e5e9;border-radius:9px;padding:7px 9px;max-width:230px}
+.citizen-account-summary button{border:0;background:transparent;color:#8a4c4c;text-decoration:underline;font-size:10px;cursor:pointer;margin-left:5px}
+.citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
+#citizenAuthDialog{width:min(92vw,410px);border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
+#citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
+.citizen-auth-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.citizen-auth-head h2{font-size:18px;margin:0}
+.citizen-auth-close{border:0;background:#f0f4f6;border-radius:8px;padding:7px 10px;cursor:pointer}
+.citizen-auth-tabs{display:flex;gap:7px;margin:12px 0 18px}
+.citizen-auth-tabs button{flex:1;border:1px solid #dce5e8;background:#f7f9fa;color:#52616b;border-radius:9px;padding:9px;font-size:12px;cursor:pointer}
+.citizen-auth-tabs button.active{background:#e9f3f6;border-color:#9bbdc7;color:#245b6e;font-weight:800}
+.citizen-auth-form label{display:block;font-size:11px;font-weight:700;margin:12px 0 6px}
+.citizen-auth-form input{width:100%;border:1px solid #dce5e8;border-radius:9px;padding:11px;font-size:13px}
+.citizen-auth-form .primary{width:100%;margin-top:16px}
+.citizen-auth-help{font-size:10px;color:#73818c;line-height:1.6;margin:12px 0 0}
+.citizen-auth-error{font-size:11px;color:#a43f3f;min-height:17px;margin-top:8px}
+@media(max-width:560px){.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+</style>
 </head>
 <body>
 <div class="shell">
 <header class="top">
  <div class="brand" role="button" tabindex="0" aria-label="타운 2070 처음 화면으로 이동" style="cursor:pointer" onclick="showPage('overview')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showPage('overview')}"><div class="mark">타</div><div><h1>타운 <span style="font-weight:400;color:#82919a">2070</span></h1><small>AI가 운영하는 도시</small></div></div>
- <div class="topright"><span class="date" id="realDate"></span><span class="live"><i class="dot"></i> 도시 시스템 정상 작동</span></div>
+ <div class="topright"><span class="date" id="realDate"></span><span class="live"><i class="dot"></i> 도시 시스템 정상 작동</span><div id="citizenAccountWidget" class="citizen-account-widget"><button type="button" id="citizenAuthOpen" class="citizen-auth-open">시민 로그인 · 가입</button><div id="citizenAccountSummary" class="citizen-account-summary hidden"></div></div></div>
 </header>
 <div class="layout">
 <aside class="side">
@@ -390,6 +412,24 @@ main{min-width:0}
 </main>
 </div>
 </div>
+
+
+<dialog id="citizenAuthDialog">
+ <div class="citizen-auth-head"><h2>타운 2070 시민 계정</h2><button type="button" class="citizen-auth-close" id="citizenAuthClose">닫기 ✕</button></div>
+ <div class="citizen-auth-tabs"><button type="button" id="citizenLoginTab" class="active">시민 로그인</button><button type="button" id="citizenRegisterTab">시민 가입</button></div>
+ <form id="citizenLoginForm" class="citizen-auth-form">
+  <label for="citizenLoginUsername">시민 아이디</label><input id="citizenLoginUsername" name="username" autocomplete="username" required maxlength="24">
+  <label for="citizenLoginPassword">시민 비밀번호</label><input id="citizenLoginPassword" name="password" type="password" autocomplete="current-password" required maxlength="128">
+  <button type="submit" class="primary">로그인</button><div id="citizenLoginError" class="citizen-auth-error" role="alert"></div>
+ </form>
+ <form id="citizenRegisterForm" class="citizen-auth-form hidden">
+  <label for="citizenRegisterUsername">시민 아이디</label><input id="citizenRegisterUsername" name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9가-힣_-]{3,24}">
+  <label for="citizenRegisterPassword">시민 비밀번호</label><input id="citizenRegisterPassword" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+  <label for="citizenRegisterPasswordConfirm">시민 비밀번호 확인</label><input id="citizenRegisterPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+  <button type="submit" class="primary">시민 계정 만들기</button><div id="citizenRegisterError" class="citizen-auth-error" role="alert"></div>
+  <p class="citizen-auth-help">실명·이메일·전화번호 등 개인정보는 받지 않습니다. 시민 비밀번호는 안전한 방식으로 암호화해 저장합니다. 비밀번호를 잊으면 복구할 수 없으니 안전하게 보관해 주세요.</p>
+ </form>
+</dialog>
 
 <dialog id="profileImageDialog">
  <button type="button" class="image-viewer-close" id="profileImageClose">✕ 닫기</button>
@@ -1597,6 +1637,7 @@ loadCityNews();
 setInterval(loadLiveFeed,120000);
 setInterval(loadCityNews,120000);
 </script>
+ <script src="./citizen-auth-ui.js"></script>
  <script src="./city-sim.js"></script>
  <script src="./gomoku.js"></script>
 </body>
