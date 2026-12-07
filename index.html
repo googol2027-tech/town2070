@@ -1089,7 +1089,8 @@ async function renderPublicArchive(archive){
     const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,22)||"주요 내용";
     return (start+j+3)+"쪽 "+heading;
    }).join(" / ");
-   return label+" · "+firstPage+"–"+lastPage+"쪽\n"+details;
+   const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,72);
+   return label+" · "+firstPage+"–"+lastPage+"쪽\n"+summary+"\n"+details;
   });
   const contentsPage={heading:"목차",body:contentsRows.join("\n")};
   chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},contentsPage,...bodyPages);
