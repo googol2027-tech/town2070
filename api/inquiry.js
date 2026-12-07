@@ -1,4 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
+import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
+import { promisify } from 'node:util';
+const scrypt = promisify(scryptCallback);
+async function hashInquiryPassword(password){const salt=randomBytes(16);const derived=await scrypt(password,salt,64);return salt.toString('hex')+':'+derived.toString('hex');}
 import { GoogleGenAI } from '@google/genai';
 import { checkCitizenAuthRate } from '../lib/citizen-auth.js';
 function db() {
@@ -37,13 +41,15 @@ export default async function handler(req,res){
  try{
   const allowed=await checkCitizenAuthRate(req,'public-inquiry',5,3600);
   if(!allowed)return res.status(429).json({error:'문의는 한 시간에 최대 5회 접수할 수 있습니다. 잠시 후 다시 시도해 주세요.'});
-  const category=clean(req.body?.category,40),displayName=clean(req.body?.displayName,60),accountUsername=clean(req.body?.accountUsername,24);
-  const title=clean(req.body?.title,120),message=clean(req.body?.message,4000);
+  const category=clean(req.body?.category,40),displayName=clean(req.body?.displayName,60);
+  const title=clean(req.body?.title,120),message=clean(req.body?.message,4000),password=String(req.body?.password||'');
+  if(password.length<8||password.length>128)return res.status(400).json({error:'비공개 열람 비밀번호는 8~128자로 설정해 주세요.'});
   const cats=['계정·로그인 문제','계정 탈퇴 요청','오류 신고','개선 제안','시민·콘텐츠 문의','개인정보·보안 문의','기타'];
   if(!cats.includes(category)||title.length<3||message.length<10)return res.status(400).json({error:'문의 항목을 선택하고 제목 3자 이상, 내용 10자 이상 입력해 주세요.'});
   if(/(비밀번호|password|인증번호|인증코드)\s*[:：=]\s*\S+/i.test(message))return res.status(400).json({error:'비밀번호나 인증정보를 문의 내용에 포함하지 마세요. 해당 정보를 지운 뒤 다시 접수해 주세요.'});
   const aiAnswer=await answerInquiry(category,title,message);
-  const {data,error}=await db().from('town2070_inquiries').insert({category,display_name:displayName||null,account_username:accountUsername||null,title,message,ai_answer:aiAnswer,status:'new'}).select('id,reference,created_at').single();
+  const passwordHash=await hashInquiryPassword(password);
+  const {data,error}=await db().from('town2070_inquiries').insert({category,display_name:displayName||null,title,message,ai_answer:aiAnswer,password_hash:passwordHash,status:'new'}).select('id,reference,created_at').single();
   if(error)throw error;
   return res.status(201).json({reference:data.reference,aiAnswer,status:'new'});
  }catch(error){console.error('Inquiry submission failed:',error?.message);return res.status(500).json({error:'문의 접수 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'});}
