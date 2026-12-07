@@ -1014,7 +1014,7 @@ async function renderPublicArchive(archive){
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
  if(explicitPages){
-  let chapterStart=false;
+  let chapterStart=false,currentPageHeading="";
   const flushExplicit=()=>{
    if(!buffer.trim())return;
    chunks.push({chapter,heading,body:buffer.trim(),pageNumber:chunks.length+1,chapterStart});
@@ -1022,13 +1022,17 @@ async function renderPublicArchive(archive){
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
+    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)){
+     buffer+=(buffer?"\n":"")+line;
+     continue;
+    }
     flushExplicit();
     chapter=line;
     chapterStart=true;
     continue;
    }
    const pm=line.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
-   if(pm){flushExplicit();heading=pm[2]||chapter;continue;}
+   if(pm){flushExplicit();heading=pm[2]||chapter;currentPageHeading=heading;continue;}
    if(!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
   }
   flushExplicit();
