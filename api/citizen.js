@@ -1,6 +1,6 @@
 import {
   citizenDb, hashCitizenPassword, verifyCitizenPassword,
-  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate
+  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate, reserveCitizenSignup, finishCitizenSignup
 } from '../lib/citizen-auth.js';
 
 function cleanUsername(value) { return String(value || '').trim().normalize('NFKC'); }
@@ -42,11 +42,6 @@ export default async function handler(req, res) {
     }
 
     if (action === 'register' && req.method === 'POST') {
-      const allowed = await checkCitizenAuthRate(req, 'register', 5, 3600);
-      if (!allowed) {
-        res.setHeader('Retry-After', '3600');
-        return res.status(429).json({ error: '가입 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. (최대 5회/1시간)' });
-      }
       const username = cleanUsername(req.body?.username);
       const nickname = cleanNickname(req.body?.nickname);
       const password = String(req.body?.password || '');
@@ -55,6 +50,22 @@ export default async function handler(req, res) {
       }
       if (!validNickname(nickname)) return res.status(400).json({ error: '닉네임은 2~16자로 입력해 주세요.' });
       if (password.length < 10 || password.length > 128) return res.status(400).json({ error: '시민 비밀번호는 10자 이상 128자 이하로 입력해 주세요.' });
+      const signupGuard = await reserveCitizenSignup(req);
+      if (signupGuard !== 'allowed') {
+        if (signupGuard === 'blocked_24h') {
+          res.setHeader('Retry-After', '86400');
+          return res.status(429).json({ error: '가입 제한 정책 위반이 반복되어 24시간 동안 이 네트워크에서 가입할 수 없습니다.' });
+        }
+        if (signupGuard === 'ip_limit') {
+          res.setHeader('Retry-After', '86400');
+          return res.status(429).json({ error: '같은 IP에서는 24시간에 시민 계정 1개만 가입할 수 있습니다. 기존 가입 후 24시간이 지나면 다시 가입할 수 있습니다.' });
+        }
+        if (signupGuard === 'rate_limited') {
+          res.setHeader('Retry-After', '3600');
+          return res.status(429).json({ error: '가입 요청은 IP당 1시간에 5회까지 가능합니다. 잠시 후 다시 시도해 주세요.' });
+        }
+        return res.status(429).json({ error: '현재 이 IP에서 가입 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.' });
+      }
       const supabase = citizenDb();
       const passwordHash = await hashCitizenPassword(password);
       const { data, error } = await supabase.from('town2070_citizen_accounts').insert({
@@ -62,9 +73,11 @@ export default async function handler(req, res) {
         nickname, nickname_key: nickname.toLocaleLowerCase('ko-KR'), password_hash: passwordHash
       }).select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at').single();
       if (error) {
+        await finishCitizenSignup(req, false);
         if (error.code === '23505') return res.status(409).json({ error: String(error.message || '').includes('nickname') ? '이미 사용 중인 닉네임입니다.' : '이미 사용 중인 시민 아이디입니다.' });
         throw error;
       }
+      await finishCitizenSignup(req, true);
       return res.status(201).json({ success: true, account: publicAccount(data) });
     }
 
