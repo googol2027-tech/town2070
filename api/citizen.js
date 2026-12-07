@@ -1,6 +1,6 @@
 import {
   citizenDb, hashCitizenPassword, verifyCitizenPassword,
-  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate, reserveCitizenSignup, finishCitizenSignup
+  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate, ensureCitizenDevice, reserveCitizenSignup, finishCitizenSignup
 } from '../lib/citizen-auth.js';
 
 function cleanUsername(value) { return String(value || '').trim().normalize('NFKC'); }
@@ -50,6 +50,17 @@ export default async function handler(req, res) {
       }
       if (!validNickname(nickname)) return res.status(400).json({ error: '닉네임은 2~16자로 입력해 주세요.' });
       if (password.length < 10 || password.length > 128) return res.status(400).json({ error: '시민 비밀번호는 10자 이상 128자 이하로 입력해 주세요.' });
+      const deviceHash = ensureCitizenDevice(req, res);
+      const ipBurstAllowed = await checkCitizenAuthRate(req, 'signup-ip-10m', 20, 600);
+      if (!ipBurstAllowed) {
+        res.setHeader('Retry-After', '600');
+        return res.status(429).json({ error: '이 네트워크에서 가입 요청이 짧은 시간에 집중되었습니다. 10분 후 다시 시도해 주세요.' });
+      }
+      const deviceAllowed = await checkCitizenAuthRate(req, 'signup-device', 10, 3600, deviceHash);
+      if (!deviceAllowed) {
+        res.setHeader('Retry-After', '3600');
+        return res.status(429).json({ error: '이 브라우저에서 가입 요청이 많습니다. 잠시 후 다시 시도해 주세요.' });
+      }
       const signupGuard = await reserveCitizenSignup(req);
       if (signupGuard !== 'allowed') {
         if (signupGuard === 'blocked_24h') {
@@ -58,11 +69,11 @@ export default async function handler(req, res) {
         }
         if (signupGuard === 'ip_limit') {
           res.setHeader('Retry-After', '86400');
-          return res.status(429).json({ error: '같은 IP에서는 24시간에 시민 계정 1개만 가입할 수 있습니다. 기존 가입 후 24시간이 지나면 다시 가입할 수 있습니다.' });
+          return res.status(429).json({ error: '이 네트워크의 가입 요청이 일시적으로 제한되었습니다. 잠시 후 다시 시도해 주세요.' });
         }
         if (signupGuard === 'rate_limited') {
           res.setHeader('Retry-After', '3600');
-          return res.status(429).json({ error: '가입 요청은 IP당 1시간에 5회까지 가능합니다. 잠시 후 다시 시도해 주세요.' });
+          return res.status(429).json({ error: '이 네트워크의 가입 요청이 시간당 허용량을 초과했습니다. 잠시 후 다시 시도해 주세요.' });
         }
         return res.status(429).json({ error: '현재 이 IP에서 가입 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.' });
       }
