@@ -17,8 +17,8 @@ function secret() {
 function sign(value) {
   return crypto.createHmac('sha256', secret()).update(value).digest('base64url');
 }
-function makeToken() {
-  const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + DAY })).toString('base64url');
+function makeToken(ttlSeconds = DAY) {
+  const payload = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + ttlSeconds })).toString('base64url');
   return `${payload}.${sign(payload)}`;
 }
 function validToken(token) {
@@ -219,8 +219,10 @@ export default async function handler(req, res) {
       if (!safeEqual(username, process.env.ADMIN_USERNAME) || !safeEqual(password, process.env.ADMIN_PASSWORD)) {
         return res.status(401).json({ error: '아이디 또는 비밀번호가 올바르지 않습니다.' });
       }
-      setCookie(res, makeToken());
-      return res.status(200).json({ success: true });
+      const rememberMe = req.body?.rememberMe === true;
+      const sessionTtl = rememberMe ? 30 * DAY : DAY;
+      setCookie(res, makeToken(sessionTtl), sessionTtl);
+      return res.status(200).json({ success: true, rememberMe });
     }
 
     if (action === 'logout' && req.method === 'POST') {
