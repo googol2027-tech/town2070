@@ -94,7 +94,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 </section>
 <section id="eventsPanel" class="hidden">
 <div class="card">
- <div class="row"><h2>도시 사건·뉴스 관리</h2><button type="button" class="secondary" data-back>처음으로</button></div>
+ <div class="row"><div><h2>도시 사건·뉴스 관리</h2><div class="muted">특별시민 등록 사건과 자동 심사 결과는 별도 관리 화면에서 확인할 수 있습니다.</div><a href="/admin/events.html" target="_blank" rel="noopener" class="admin-home-link">특별시민 사건 심사·기록 열기 ↗</a></div><button type="button" class="secondary" data-back>처음으로</button></div>
  <input type="hidden" id="eventId">
  <label>제목</label><input id="eventTitle" maxlength="120" placeholder="예: 중앙광장 시민 음악회">
  <div class="row"><div><label>분류</label><select id="eventCategory"><option value="공지">공지</option><option value="사건">사건</option><option value="행사">행사</option><option value="뉴스">뉴스</option><option value="교통">교통</option><option value="경제">경제</option><option value="환경">환경</option><option value="안전">안전</option><option value="문화">문화</option><option value="정책">정책</option><option value="기술">기술</option><option value="기타">기타</option></select></div><div><label>자동 선택 아이콘</label><input id="eventIcon" value="ⓘ" readonly aria-label="분류에 따라 자동 선택되는 아이콘"><div class="muted" id="eventIconHint">분류를 선택하면 아이콘이 자동으로 바뀝니다.</div></div></div>
