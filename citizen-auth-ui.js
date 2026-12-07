@@ -61,9 +61,38 @@ function renderCitizenAccount(account){
  $citizen("citizenProfileOpen").addEventListener("click",openCitizenProfile);
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
+const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_notice_v1:";
+function showCitizenshipCelebration(account,previousType){
+ const type=account.citizenshipType;
+ const upgraded=(previousType==="none"&&type==="general")||
+  ((previousType==="none"||previousType==="general")&&type==="special");
+ if(!upgraded)return;
+ const special=type==="special";
+ $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득을 축하합니다!";
+ $citizen("citizenshipCelebrationText").innerHTML=special
+  ?"축하합니다, <strong>"+escapeHtml(account.nickname||account.username)+"</strong>님! 타운 2070의 특별시민으로 인정되었습니다. 이제 특별시민 전용 권한을 이용하실 수 있습니다."
+  :"축하합니다, <strong>"+escapeHtml(account.nickname||account.username)+"</strong>님! 타운 2070의 정식 시민이 되셨습니다. 시민권과 함께 더 많은 참여 기회가 열렸습니다.";
+ const dialog=$citizen("citizenshipCelebrationDialog");
+ if(!dialog.open)dialog.showModal();
+}
 async function refreshCitizenAccount(){
- try{const response=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"시민 계정 정보를 확인하지 못했습니다.");renderCitizenAccount(data.authenticated?data.account:null);}
- catch(error){console.warn("시민 계정 확인 실패:",error);}
+ try{
+  const response=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"시민 계정 정보를 확인하지 못했습니다.");
+  if(data.authenticated&&data.account){
+   const account=data.account,key=CITIZENSHIP_NOTICE_PREFIX+account.id;
+   let previousType="";
+   try{previousType=localStorage.getItem(key)||"";}catch{}
+   if(!previousType){
+    try{localStorage.setItem(key,account.citizenshipType||"none");}catch{}
+   }else if(previousType!==(account.citizenshipType||"none")){
+    showCitizenshipCelebration(account,previousType);
+    try{localStorage.setItem(key,account.citizenshipType||"none");}catch{}
+   }
+   renderCitizenAccount(account);
+  }else renderCitizenAccount(null);
+ }catch(error){console.warn("시민 계정 확인 실패:",error);}
 }
 async function citizenAuthRequest(action,body,method="POST"){
  const response=await fetch("/api/citizen?action="+encodeURIComponent(action)+(method==="GET"?"&"+new URLSearchParams(body||{}):""),{
@@ -225,7 +254,7 @@ $citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citi
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
  persistCitizenUsername();
- try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";renderCitizenAccount(data.account);citizenAuthDialog.close();}
+ try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";renderCitizenAccount(data.account);try{localStorage.setItem(CITIZENSHIP_NOTICE_PREFIX+data.account.id,data.account.citizenshipType||"none");}catch{}citizenAuthDialog.close();}
  catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
 $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
@@ -247,3 +276,7 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
  }catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
 refreshCitizenAccount();
+
+$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();});
+$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog"))$citizen("citizenshipCelebrationDialog").close();});
+setInterval(refreshCitizenAccount,20000);
