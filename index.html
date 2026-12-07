@@ -1095,7 +1095,7 @@ async function renderPublicArchive(archive){
   lines=[...filtered,...pending];
  }
  if(explicitPages){
-  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false,currentSourcePageNumber=null;
+  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",currentSourcePageNumber=null;
   const chapterRanges=[];
   const flushExplicit=()=>{
    if(!buffer.trim())return;
@@ -1124,12 +1124,10 @@ async function renderPublicArchive(archive){
     currentSourcePageNumber=Number(pm[1]);
     heading=pm[2]||chapter;
     currentPageHeading=heading;
-    skipArchiveTocPage=/^아카이브\s*원고\s*목차$/.test(String(heading).trim());
     if(pendingChapterStart){chapterStart=true;pendingChapterStart=false;}
     continue;
    }
-   if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고$/i.test(line)){skipArchiveTocPage=true;continue;}
-   if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1|TOWN\s*2070\s*[·|]\s*아카이브\s*원고)$/i.test(line))buffer+=(buffer?"\n":"")+line;
+   if(!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1|TOWN\s*2070\s*[·|]\s*아카이브\s*원고)$/i.test(line))buffer+=(buffer?"\n":"")+line;
   }
   flushExplicit();
   if(chapterRanges.length){
