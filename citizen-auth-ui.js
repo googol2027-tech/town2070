@@ -1,6 +1,6 @@
 const citizenAuthDialog=document.getElementById("citizenAuthDialog");
 let currentCitizenAccount=null, pendingAvatarData="";
-let nicknameCheckedValue="", profileNicknameCheckedValue="";
+let nicknameCheckedValue="", profileNicknameCheckedValue="", usernameCheckedValue="";
 const $citizen=id=>document.getElementById(id);
 function citizenAuthSwitch(mode){
  const login=mode==="login";
@@ -46,6 +46,12 @@ async function citizenAuthRequest(action,body,method="POST"){
  });
  const raw=await response.text();let data={};try{data=raw?JSON.parse(raw):{};}catch{throw new Error("서버 응답을 확인할 수 없습니다 (HTTP "+response.status+").");}
  if(!response.ok)throw new Error(data.error||"시민 계정 요청에 실패했습니다.");return data;
+}
+async function checkCitizenUsername(value){
+ const username=String(value||"").trim();$citizen("citizenUsernameStatus").textContent="확인 중…";usernameCheckedValue="";
+ try{const data=await citizenAuthRequest("username-check",{username},"GET");if(data.available){$citizen("citizenUsernameStatus").textContent="사용할 수 있는 시민 아이디입니다.";usernameCheckedValue=username;}
+ else{$citizen("citizenUsernameStatus").textContent="이미 사용 중인 시민 아이디입니다.";}}
+ catch(error){$citizen("citizenUsernameStatus").textContent=error.message;}
 }
 async function checkCitizenNickname(value,statusId,remember){
  const nickname=String(value||"").trim();$citizen(statusId).textContent="확인 중…";
@@ -116,6 +122,8 @@ $citizen("citizenAuthClose").addEventListener("click",()=>citizenAuthDialog.clos
 $citizen("citizenLoginTab").addEventListener("click",()=>citizenAuthSwitch("login"));
 $citizen("citizenRegisterTab").addEventListener("click",()=>citizenAuthSwitch("register"));
 citizenAuthDialog.addEventListener("click",event=>{if(event.target===citizenAuthDialog)citizenAuthDialog.close();});
+$citizen("citizenUsernameCheck").addEventListener("click",()=>checkCitizenUsername($citizen("citizenRegisterUsername").value));
+$citizen("citizenRegisterUsername").addEventListener("input",()=>{usernameCheckedValue="";$citizen("citizenUsernameStatus").textContent="아이디 입력 후 중복 확인을 눌러 주세요.";});
 $citizen("citizenNicknameCheck").addEventListener("click",()=>checkCitizenNickname($citizen("citizenRegisterNickname").value,"citizenNicknameStatus","register"));
 $citizen("citizenRegisterNickname").addEventListener("input",()=>{nicknameCheckedValue="";$citizen("citizenNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
 $citizen("citizenProfileNicknameCheck").addEventListener("click",()=>checkCitizenNickname($citizen("citizenProfileNickname").value,"citizenProfileNicknameStatus","profile"));
@@ -144,6 +152,7 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenRegisterError");button.disabled=true;error.textContent="";
  try{
   const nickname=form.nickname.value.trim();
+  if(usernameCheckedValue!==form.username.value.trim())throw new Error("시민 아이디 중복 확인을 먼저 해 주세요.");
   if(nicknameCheckedValue!==nickname)throw new Error("닉네임 중복 확인을 먼저 해 주세요.");
   if(form.password.value!==form.passwordConfirm.value)throw new Error("시민 비밀번호가 서로 일치하지 않습니다.");
   await citizenAuthRequest("register",{username:form.username.value,nickname,password:form.password.value});
@@ -153,7 +162,7 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
   $citizen("citizenWelcomeTitle").textContent="타운 2070 시민 가입을 축하합니다!";
   $citizen("citizenWelcomeText").textContent="시민 계정이 만들어졌습니다. 로그인 후 시민증을 확인하고 프로필을 설정할 수 있습니다.";
   $citizen("citizenCardPreview").innerHTML=renderCitizenCard(registered);
-  form.reset();nicknameCheckedValue="";
+  form.reset();usernameCheckedValue="";nicknameCheckedValue="";$citizen("citizenUsernameStatus").textContent="";$citizen("citizenNicknameStatus").textContent="";
   $citizen("citizenWelcomePanel").classList.remove("hidden");$citizen("citizenLoginForm").classList.add("hidden");$citizen("citizenLoginTab").classList.remove("active");
  }catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
