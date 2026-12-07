@@ -287,7 +287,7 @@ main{min-width:0}
 .citizen-account-summary button:hover{color:#315b6a}
 .citizen-account-summary button:focus-visible{outline:2px solid #315b6a;outline-offset:2px;border-radius:3px}
 .citizen-account-summary small{display:block;color:#70828a;margin-top:3px}
-#citizenAuthDialog{width:min(92vw,410px);border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
+#citizenAuthDialog{width:min(92vw,410px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;margin:auto;border:1px solid #dce5e8;border-radius:17px;padding:22px;background:#fff;color:#17232d;box-shadow:0 20px 70px #17232d33}
 #citizenAuthDialog::backdrop{background:#10232c88;backdrop-filter:blur(3px)}
 /* 시민 로그인 상태에 따라 상단 계정 버튼을 확실히 전환 */
 #citizenAuthOpen.hidden,#citizenAccountSummary.hidden{display:none!important}
@@ -310,7 +310,7 @@ main{min-width:0}
 .citizen-auth-form.hidden{display:none!important}
 .citizen-auth-form.hidden{display:none!important}
 .citizen-auth-form label{display:block;font-size:11px;font-weight:700;margin:12px 0 6px}
-.citizen-auth-form input{width:100%;border:1px solid #dce5e8;border-radius:9px;padding:11px;font-size:13px}
+.citizen-auth-form input{width:100%;min-width:0;border:1px solid #dce5e8;border-radius:9px;padding:11px;font-size:16px}
 .citizen-auth-form .primary{width:100%;margin-top:16px}
 .citizen-auth-help{font-size:10px;color:#73818c;line-height:1.6;margin:12px 0 0}
 .citizen-auth-error{font-size:11px;color:#a43f3f;min-height:17px;margin-top:8px}
@@ -337,7 +337,7 @@ main{min-width:0}
 .citizen-profile-actions #citizenProfileSave:active{background:#d9e2e7}
 .citizen-profile-actions #citizenProfileSave:focus-visible{outline:2px solid #647d8a;outline-offset:2px}
 .citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
-@media(max-width:560px){.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:560px){#citizenAuthDialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 20px);padding:18px;margin:auto}#citizenAuthDialog .citizen-auth-form input{font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
 </style>
 </head>
 <body>
