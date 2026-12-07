@@ -177,7 +177,10 @@ function cleanConfig(value) {
       likes: clean(c.likes, 200),
       status: clean(c.status, 100),
       friend: clean(c.friend, 40),
-       visible: c.visible !== false
+       visible: c.visible !== false,
+      memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
+      speechStyle: clean(c.speechStyle, 500),
+      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive'
     }))
   };
 }
