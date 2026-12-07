@@ -914,7 +914,7 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-chapter-visual svg{display:block;width:100%;height:auto;max-height:240px;border-radius:12px}
 .book-chapter-visual figcaption{margin-top:5px;color:#758078;font-size:10px;text-align:center}
 @media(max-width:700px){
- .book-page-toc .book-page-copy{font-size:10px;line-height:1.4;column-count:1}
+ .book-page-toc .book-page-copy{font-size:8px;line-height:1.28;column-count:2;column-gap:10px}
  .book-chapter-opener{padding:14px 13px 12px;margin-bottom:9px}
  .book-chapter-opener strong{font-size:23px}
  .book-chapter-visual svg{max-height:185px}
@@ -1053,8 +1053,13 @@ async function renderPublicArchive(archive){
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
  // Older archive entries may have body pages but no dedicated introduction or contents page.
  // Add concise front matter only when a manuscript is long enough to function as a book.
+ const normalizeBookHeading=value=>{
+  const v=String(value||"").trim();
+  if(/^(contents|table of contents|table\\s+contents)$/i.test(v))return "목차";
+  if(/^(introduction|intro|foreword|preface)$/i.test(v))return "책 소개";
+  return v;
+ };
  if(chunks.length>=3){
-  const normalizeHeading=value=>{
    const v=String(value||"").trim();
    if(/^(contents|table of contents|table\s+contents)$/i.test(v))return "목차";
    if(/^(introduction|intro|foreword|preface)$/i.test(v))return "책 소개";
@@ -1086,7 +1091,7 @@ async function renderPublicArchive(archive){
    const firstPage=start+3,lastPage=Math.max(firstPage,end+2);
    const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
    const details=bodyPages.slice(start,end).map((entry,j)=>{
-    const heading=normalizeHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,22)||"주요 내용";
+    const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,22)||"주요 내용";
     return (start+j+3)+"쪽 "+heading;
    }).join(" / ");
    return label+" · "+firstPage+"–"+lastPage+"쪽\n"+details;
@@ -1292,7 +1297,7 @@ async function renderPublicArchive(archive){
   const chapterTitle=String(p.chapter||"").replace(/^제\s*\d+\s*장[.．]?\s*/,"");
   const opener=p.chapterStart?'<header class="book-chapter-opener"><small>제 '+(chapterMatch?.[1]||"")+' 장 · 장 시작</small><strong>'+esc(chapterTitle||p.chapter)+'</strong><span>이 장의 핵심 주제를 따라 페이지별 내용을 살펴봅니다</span></header>':'';
   const pageClass='book-page'+(p.heading==="목차"?' book-page-toc':'');
-  const heading=p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':(p.heading?'<h3 class="book-page-title">'+esc(normalizeHeading(p.heading))+'</h3>':'');
+  const heading=p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':(p.heading?'<h3 class="book-page-title">'+esc(normalizeBookHeading(p.heading))+'</h3>':'');
   const visual=p.chapterStart?chapterVisual(p):"";
   return '<article class="'+pageClass+'" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'':opener+'<div class="book-page-kicker">TOWN 2070</div>')+heading+visual+renderMathSymbolNotes(p.body)+'<div class="book-page-copy'+(p.heading==="목차"?' book-toc-copy':'')+'">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>';
  }).join("");
