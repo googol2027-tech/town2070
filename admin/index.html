@@ -620,3 +620,73 @@ async function loadCitizenAccounts(){
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
 
+
+async function initializeAdminAccess(){
+ const login=$("login"),editor=$("editor"),form=$("loginForm"),button=$("loginBtn");
+ const username=$("username"),password=$("password"),rememberUsername=$("rememberUsername"),rememberSession=$("rememberSession");
+ if(!login||!editor||!form||!button)return;
+ try{
+  const savedUsername=localStorage.getItem("town2070_admin_username")||"";
+  if(savedUsername){username.value=savedUsername;rememberUsername.checked=true;}
+ }catch{}
+ async function enterEditor(){
+  login.classList.add("hidden");
+  editor.classList.remove("hidden");
+  try{
+   await load();
+   if(typeof loadServiceUsage==="function")loadServiceUsage();
+  }catch(error){
+   status("관리자 화면을 불러오지 못했습니다: "+error.message,true);
+  }
+ }
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(button.disabled)return;
+  button.disabled=true;
+  button.textContent="로그인 중…";
+  status("");
+  try{
+   await request("/api/admin?action=login",{
+    method:"POST",
+    body:JSON.stringify({
+     username:username.value,
+     password:password.value,
+     rememberMe:rememberSession.checked
+    })
+   });
+   try{
+    if(rememberUsername.checked)localStorage.setItem("town2070_admin_username",username.value);
+    else localStorage.removeItem("town2070_admin_username");
+   }catch{}
+   password.value="";
+   await enterEditor();
+  }catch(error){
+   status(error.message||"로그인에 실패했습니다.",true);
+  }finally{
+   button.disabled=false;
+   button.textContent="로그인";
+  }
+ });
+ const logout=$("logoutBtn");
+ if(logout)logout.addEventListener("click",async()=>{
+  logout.disabled=true;
+  try{await request("/api/admin?action=logout",{method:"POST",body:"{}"});}
+  catch(error){status(error.message,true);}
+  finally{
+   editor.classList.add("hidden");
+   login.classList.remove("hidden");
+   password.value="";
+   logout.disabled=false;
+  }
+ });
+ try{
+  const session=await request("/api/admin?action=me");
+  if(session.authenticated)await enterEditor();
+ }catch(error){
+  status("로그인 상태를 확인하지 못했습니다. 아이디와 비밀번호로 다시 로그인해 주세요.",true);
+ }
+}
+initializeAdminAccess();
+</script>
+</body>
+</html>
