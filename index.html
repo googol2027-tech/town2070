@@ -1060,54 +1060,38 @@ async function renderPublicArchive(archive){
  const renderBookContent=(value,item,type)=>{
  const raw=String(value||"").replace(/\\n/g,"\n").replace(/\r/g,"");
  let lines=raw.split("\n").map(x=>x.trim()).filter(Boolean);
- // Remove only the redundant manuscript page whose own heading is "목차"
- // and whose body is the archive manuscript masthead followed by a bare "목차".
- // Keep the real table-of-contents pages and their chapter rows untouched.
- if(lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line))){
-  const rebuilt=[];let pageBlock=null;
-  const flushPageBlock=()=>{
-   if(!pageBlock)return;
-   const pageMatch=pageBlock[0].match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
-   const pageHeading=String(pageMatch?.[2]||"").trim();
-   const masthead=pageBlock.some(line=>/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고$/i.test(line));
-   const hasBareToc=pageBlock.some((line,index)=>index>0&&/^목차$/.test(line));
-   const redundant= /^(목차|아카이브\s*원고\s*목차)$/i.test(pageHeading)&&masthead&&hasBareToc;
-   if(!redundant)rebuilt.push(...pageBlock);
-   pageBlock=null;
-  };
-  for(const line of lines){
-   if(/^(?:제)?\s*\d+\s*쪽[.．]/.test(line)){flushPageBlock();pageBlock=[line];}
-   else if(pageBlock)pageBlock.push(line);
-   else rebuilt.push(line);
-  }
-  flushPageBlock();
-  lines=rebuilt;
- }
- const chunks=[];let chapter="",heading="",buffer="";
- const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
- // Remove the entire redundant source page before parsing. Its edition marker may be
- // in the page heading or in the body; the only meaningful body line is "목차".
+ // Remove a source page only when its complete content is an edition marker plus
+ // a standalone TOC label. Keep real TOC pages containing chapter rows unchanged.
+ const explicitPages=lines.some(line=>/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line));
  if(explicitPages){
-  const filteredLines=[];let sourcePage=[];
-  const flushSourcePage=()=>{
-   if(!sourcePage.length)return;
-   const header=sourcePage[0].match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
-   const pageHeading=String(header?.[2]||"").trim();
-   const pageBody=sourcePage.slice(1).map(line=>line.trim()).filter(Boolean);
-   const hasEditionMarker=/TOWN2070-EDITION:/i.test(pageHeading)||pageBody.some(line=>/^TOWN2070-EDITION:/i.test(line));
-   const hasArchiveMarker=/TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(pageHeading)||pageBody.some(line=>/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line));
-   const onlyTocLabel=pageBody.filter(line=>!/^TOWN2070-EDITION:/i.test(line)&&!/^TOWN2070-FRONTMATTER-V1/i.test(line)&&!/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line)).every(line=>/^(목차|차례)$/i.test(line));
-   const redundant=(hasEditionMarker||hasArchiveMarker)&&onlyTocLabel&&pageBody.length>0;
-   if(!redundant)filteredLines.push(...sourcePage);
-   sourcePage=[];
+  const filtered=[];let pending=[],page=[];
+  const flush=()=>{
+   if(!page.length)return;
+   const header=page.find(line=>/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line))||"";
+   const match=header.match(/^(?:제)?\\s*(\\d+)\\s*쪽[.．]\\s*(.*)$/);
+   const pageNo=Number(match?.[1]||0);
+   const heading=String(match?.[2]||"").trim();
+   const body=page.filter(line=>line!==header);
+   const all=[...pending,...body];
+   const hasEdition=/(?:TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(heading+"\\n"+all.join("\\n"));
+   const meaningful=[heading,...all].map(line=>String(line)
+    .replace(/TOWN2070-EDITION:[^\\s]*/gi,"")
+    .replace(/TOWN2070-FRONTMATTER-V1/gi,"")
+    .replace(/^TOWN\\s*2070\\s*[·|]\\s*아카이브\\s*원고$/i,"")
+    .trim()).filter(Boolean);
+   const redundant=pageNo>1&&hasEdition&&meaningful.length===1&&/^(목차|차례)$/i.test(meaningful[0]);
+   if(!redundant)filtered.push(...pending,...page);
+   pending=[];page=[];
   };
   for(const line of lines){
-   if(/^(?:제)?\s*\d+\s*쪽[.．]/.test(line)){flushSourcePage();sourcePage=[line];}
-   else if(sourcePage.length)sourcePage.push(line);
-   else filteredLines.push(line);
+   if(/^(?:제)?\\s*\\d+\\s*쪽[.．]/.test(line)){
+    flush();
+    page=[line];
+   }else if(page.length)page.push(line);
+   else pending.push(line);
   }
-  flushSourcePage();
-  lines=filteredLines;
+  flush();
+  lines=[...filtered,...pending];
  }
  if(explicitPages){
   let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false,currentSourcePageNumber=null;
