@@ -493,6 +493,16 @@ main{min-width:0}
   <div id="citizenProfileCard" class="citizen-profile-card-preview"></div>
   <div style="display:flex;align-items:center;gap:12px"><img id="citizenProfilePreview" class="citizen-profile-avatar" alt="시민 프로필"><div style="flex:1"><label for="citizenProfileNickname">시민 닉네임</label><div style="display:flex;gap:6px"><input id="citizenProfileNickname" maxlength="16" style="min-width:0;flex:1"><button type="button" id="citizenProfileNicknameCheck" class="secondary">중복 확인</button></div><div id="citizenProfileNicknameStatus" class="citizen-auth-note"></div></div></div>
   <label for="citizenProfileImage">프로필 이미지 등록</label><input id="citizenProfileImage" type="file" accept="image/png,image/jpeg,image/webp">
+  <section style="margin-top:16px;padding:12px;border:1px solid #e2e9ec;border-radius:10px">
+   <button type="button" id="citizenPasswordChangeToggle" class="secondary">비밀번호 변경하기</button>
+   <form id="citizenPasswordChangeForm" class="citizen-auth-form hidden" style="margin-top:10px">
+    <label for="citizenCurrentPassword">현재 비밀번호</label><input id="citizenCurrentPassword" type="password" autocomplete="current-password" required maxlength="128">
+    <label for="citizenNewPassword">새 비밀번호 (10~128자)</label><input id="citizenNewPassword" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+    <label for="citizenNewPasswordConfirm">새 비밀번호 확인</label><input id="citizenNewPasswordConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+    <button type="submit" id="citizenPasswordChangeSubmit" class="primary">새 비밀번호 저장</button>
+    <div id="citizenPasswordChangeStatus" class="citizen-auth-error" role="status"></div>
+   </form>
+  </section>
   <div class="citizen-profile-actions"><button type="button" id="citizenProfileSave">변경사항 저장</button><button type="button" id="citizenAccountDelete" class="secondary citizen-danger">탈퇴하기</button></div>
   <div id="citizenProfileError" class="citizen-auth-error" role="alert"></div>
  </section>
