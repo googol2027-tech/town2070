@@ -1106,7 +1106,7 @@ async function renderPublicArchive(archive){
   }
   flush();
  }
- if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
+ chunks.splice(0,chunks.length,...chunks.filter(p=>!/^아카이브\\s*원고\\s*목차$/i.test(String(p.heading||"").trim())));\n if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
@@ -1153,8 +1153,7 @@ async function renderPublicArchive(archive){
     const heading=normalizeBookHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,16)||"주요 내용";
     return (start+j+3)+"쪽 "+heading;
    }).join(" · ");
-   const summary=String(bodyPages[start]?.body||"").replace(/\s+/g," ").slice(0,48);
-   return label+" · "+firstPage+"–"+lastPage+"쪽\n"+summary+"\n"+details;
+   return label+" · "+firstPage+"–"+lastPage+"쪽\\n"+details;
   });
   const tocPageCount=Math.max(1,contentsRows.length);
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
@@ -2304,7 +2303,7 @@ async function loadLiveFeed(){
  }
 }
 
-(()=>{const openZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML="";content.scrollLeft=0;content.scrollTop=0;});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});};document.addEventListener("click",e=>{const figure=e.target.closest(".book-big-history-zoom");if(!figure)return;e.preventDefault();e.stopImmediatePropagation();openZoom(figure);},true);document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".book-big-history-zoom")){e.preventDefault();openZoom(e.target.closest(".book-big-history-zoom"));}});})();
+(()=>{const openZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML="";content.scrollLeft=0;content.scrollTop=0;});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;if(!dialog.open)dialog.showModal();requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});};window.addEventListener("click",e=>{const figure=e.target.closest?.(".book-big-history-zoom");if(!figure)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();},true);document.addEventListener("click",e=>{const figure=e.target.closest(".book-big-history-zoom");if(!figure)return;e.preventDefault();e.stopImmediatePropagation();openZoom(figure);},true);document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".book-big-history-zoom")){e.preventDefault();openZoom(e.target.closest(".book-big-history-zoom"));}});})();
 /* 프로필 이미지 확대 기능 */
 (()=>{
  const dialog=$("profileImageDialog");
