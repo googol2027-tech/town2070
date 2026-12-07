@@ -65,7 +65,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
 <button type="button" class="secondary" id="openArchive">시민의 아카이브 관리</button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
-<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openCitizenAccounts">시민 계정·시민권 관리</button><button type="button" class="secondary" id="openSignupPolicy">타운 2070 가입 정책</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button><button type="button" class="secondary" id="openModeratedMessages">블라인드 메시지 보관함</button>
+<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openCitizenAccounts">시민 계정·시민권 관리</button><button type="button" class="secondary" id="openSignupPolicy">가입 및 보안 정책</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button><button type="button" class="secondary" id="openModeratedMessages">블라인드 메시지 보관함</button><button type="button" class="secondary" id="openInquiries">문의하기 관리</button>
 </div>
 <section id="statsPanel" class="hidden">
 <div class="card"><div class="row"><div><h2>도시 운영 통계</h2><div class="muted">저장된 시민 게시물과 좋아요 기록을 집계합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -112,15 +112,15 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 </section>
 <section id="signupPolicyPanel" class="hidden">
 <div class="card">
- <div class="row"><div><h2>타운 2070 가입 정책</h2><div class="muted">시민 가입·로그인 제한 기준과 최근 집계입니다. IP 원문이나 해시값은 표시하지 않습니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
- <h3>가입 정책 핵심</h3>
+ <div class="row"><div><h2>가입 및 보안 정책</h2><div class="muted">시민 가입·로그인 제한 기준과 최근 집계입니다. IP 원문이나 해시값은 표시하지 않습니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
+ <h3>가입 및 보안 정책 핵심</h3>
  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
   <article class="citizen"><strong>IP당 성공 가입 수</strong><div style="font-size:24px;font-weight:750;margin:8px 0">일일 고정 상한 없음</div><div class="muted">가족·회사·학교처럼 공인 IP를 공유하는 사람들의 정상 가입을 허용합니다.</div></article>
   <article class="citizen"><strong>IP별 가입 요청</strong><div style="font-size:24px;font-weight:750;margin:8px 0">10분 20회 / 시간당 60회</div><div class="muted">회사에서 여러 직원이 동시에 가입할 수 있도록 여유를 두고, 과도한 요청만 제한합니다.</div></article>
   <article class="citizen"><strong>반복 위반 차단</strong><div style="font-size:24px;font-weight:750;margin:8px 0">24시간 차단</div><div class="muted">24시간 내 시간당 한도 초과가 3회 누적되면 해당 IP의 가입을 24시간 차단합니다.</div></article>
   <article class="citizen"><strong>로그인 시도</strong><div style="font-size:24px;font-weight:750;margin:8px 0">IP 20회 / 아이디 10회</div><div class="muted">각각 15분 기준입니다. 비밀번호 자체는 저장하지 않습니다.</div></article>
  </div>
- <h3>제한 적용 방식</h3>
+ <h3>가입 제한·개인정보 보호 방식</h3>
  <ul>
   <li>IP별 가입 요청은 10분에 20회, 1시간에 60회까지 허용합니다.</li>
   <li>동일 브라우저의 기기 토큰은 시간당 가입 요청 10회까지 허용합니다. 기기 토큰은 HttpOnly 쿠키로 보관하며 서버에는 해시값만 사용합니다.</li>
@@ -128,12 +128,34 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
   <li>IP당 하루 성공 가입 계정 수에는 고정 상한을 두지 않습니다. IP만으로 사람을 구별하지 않기 때문입니다.</li>
   <li>IP·기기 제한은 정상적인 여러 사람의 가입을 보장하는 절대 신원 확인이 아니라 자동화·대량 요청을 완화하는 속도 제한입니다.</li>
  </ul>
+ <h3>개인정보 보호 및 식별 원칙</h3>
+ <ul>
+  <li>IP 주소는 접속 요청의 속도 제한과 비정상 트래픽 탐지에만 사용합니다. IP 하나를 한 사람 또는 한 가정으로 간주하지 않습니다.</li>
+  <li>가정·회사·학교·공공 와이파이처럼 여러 사람이 하나의 공인 IP를 공유할 수 있으므로 IP당 하루 성공 가입 계정 수에는 고정 상한을 두지 않습니다.</li>
+  <li>브라우저에는 서버가 암호학적으로 무작위 생성한 기기 토큰을 HttpOnly·Secure·SameSite 쿠키로 보관합니다. 자바스크립트에서 읽을 수 없으며, 서버에는 토큰 원문 대신 비밀키 기반 해시값을 사용합니다.</li>
+  <li>기기 토큰은 실명이나 실제 기기 고유번호가 아닙니다. 쿠키 삭제·브라우저 변경·기기 변경 시 새 기기로 인식될 수 있고, 같은 기기를 여러 사람이 함께 쓸 수도 있습니다.</li>
+  <li>브라우저 지문을 이용해 폰트·화면 크기·하드웨어 특성 등을 조합해 개인을 추적하는 방식은 사용하지 않습니다.</li>
+  <li>IP·기기 토큰만으로 계정 소유자를 확정하거나 정상 이용자를 영구 차단하지 않습니다. 자동화·대량 요청 완화 목적의 보조 신호로 사용합니다.</li>
+  <li>비밀번호는 평문으로 저장하지 않고 단방향 비밀번호 해시로 보관합니다. 문의 양식에는 비밀번호나 인증정보를 입력하지 마세요.</li>
+  <li>문의 처리에 필요한 최소 정보만 수집하며, 문의 내용은 관리자 인증을 거친 서버에서만 조회할 수 있습니다.</li>
+ </ul>
+ <h3>가정·회사 등 공용 네트워크 이용 예시</h3>
+ <ul>
+  <li>같은 집의 가족 여러 명이 같은 와이파이를 사용해도 각자 다른 브라우저·기기에서 정상 가입할 수 있습니다.</li>
+  <li>회사 직원 10명 이상이 같은 사내 네트워크에서 동시에 가입해도 IP당 계정 수 제한으로 차단하지 않습니다.</li>
+  <li>IP별 가입 요청은 10분 20회, 1시간 60회까지 허용하며, 기기 토큰별 가입 요청은 시간당 10회까지 허용합니다.</li>
+  <li>IP별 시간당 한도 초과가 24시간 안에 3회 누적되면 해당 IP 가입을 24시간 일시 제한합니다. 공용 네트워크에서 오탐이 발생하면 관리자가 문의를 확인해 조치할 수 있습니다.</li>
+ </ul>
  <h3>최근 정책 집계</h3>
  <div id="signupPolicyMetrics" class="row" style="flex-wrap:wrap;gap:10px"><p class="muted">집계 정보를 불러오는 중…</p></div>
  <div class="row"><span id="signupPolicyUpdated" class="muted"></span><button type="button" class="secondary" id="refreshSignupPolicy">집계 새로고침</button></div>
 </div>
 </section>
-<section id="citizenAccountsPanel" class="hidden">
+<section id="inquiriesPanel" class="hidden"><div class="card">
+ <div class="row"><div><h2>문의하기 관리</h2><div class="muted">방문자·시민의 문의와 AI 챗 답변을 확인하고 처리 상태를 관리합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
+ <div class="row"><button type="button" class="secondary" id="refreshInquiries">문의 새로고침</button><span id="inquiryAdminStatus" class="muted"></span></div>
+ <div id="adminInquiryList"><p class="muted">문의를 불러오는 중…</p></div>
+</div></section><section id="citizenAccountsPanel" class="hidden">
 <div class="card">
  <div class="row"><div><h2>시민 계정 및 시민권 관리</h2><div class="muted">일반시민권·특별시민권 발급과 회수. 특별시민권은 관리자가 직접 부여합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
  <div class="row"><button type="button" class="secondary" id="refreshCitizenAccounts">계정 목록 새로고침</button><span id="citizenAccountsCount" class="muted"></span></div>
@@ -662,12 +684,12 @@ async function loadCitizenAccounts(){
 
 
 function showAdminSection(section){
- const panels=["statsPanel","eventsPanel","archivePanel","displaySettingsPanel","citizenManagementPanel","citizenAccountsPanel","signupPolicyPanel","moderatedMessagesPanel","relationshipManagementPanel"];
+ const panels=["statsPanel","eventsPanel","archivePanel","displaySettingsPanel","citizenManagementPanel","citizenAccountsPanel","signupPolicyPanel","moderatedMessagesPanel","relationshipManagementPanel","inquiriesPanel"];
  const home=$("adminSections");
  home.classList.toggle("hidden",!!section);
  panels.forEach(id=>{const panel=$(id);if(panel)panel.classList.toggle("hidden",true);});
  if(!section)return;
- const panelMap={stats:"statsPanel",events:"eventsPanel",archive:"archivePanel",display:"displaySettingsPanel",citizens:"citizenManagementPanel",citizenAccounts:"citizenAccountsPanel",signupPolicy:"signupPolicyPanel",moderatedMessages:"moderatedMessagesPanel",relationships:"relationshipManagementPanel"};
+ const panelMap={stats:"statsPanel",events:"eventsPanel",archive:"archivePanel",display:"displaySettingsPanel",citizens:"citizenManagementPanel",citizenAccounts:"citizenAccountsPanel",signupPolicy:"signupPolicyPanel",moderatedMessages:"moderatedMessagesPanel",relationships:"relationshipManagementPanel",inquiries:"inquiriesPanel"};
  const target=$(panelMap[section]||"");
  if(target)target.classList.remove("hidden");
  if(section==="events")loadManagedEvents().catch(e=>status(e.message,true));
@@ -678,6 +700,7 @@ function showAdminSection(section){
  if(section==="citizenAccounts")loadCitizenAccounts();
  if(section==="signupPolicy")loadSignupPolicy();
  if(section==="moderatedMessages")loadModeratedMessages();
+ if(section==="inquiries")loadAdminInquiries();
  if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
 }
 let managedEvents=[];
@@ -807,6 +830,26 @@ document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener
 
 $("openCitizenAccounts").addEventListener("click",()=>showAdminSection("citizenAccounts"));
 $("openSignupPolicy").addEventListener("click",()=>showAdminSection("signupPolicy"));
+$("openInquiries").addEventListener("click",()=>showAdminSection("inquiries"));
+$("refreshInquiries").addEventListener("click",()=>loadAdminInquiries());
+async function loadAdminInquiries(){
+ const host=$("adminInquiryList"),note=$("inquiryAdminStatus");host.innerHTML='<p class="muted">문의를 불러오는 중…</p>';
+ try{
+  const data=await request("/api/admin?action=inquiries"),rows=Array.isArray(data.inquiries)?data.inquiries:[];
+  note.textContent="총 "+rows.length+"건";
+  host.innerHTML=rows.map(item=>{
+   const labels={new:"신규",in_review:"검토 중",resolved:"처리 완료",rejected:"종결"};
+   const opts=["new","in_review","resolved","rejected"].map(v=>'<option value="'+v+'" '+(item.status===v?'selected':'')+'>'+labels[v]+'</option>').join("");
+   return '<article class="citizen" style="padding:14px;margin:12px 0"><div class="row"><strong>'+usageEscape(item.reference||"문의")+' · '+usageEscape(item.category)+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><h3>'+usageEscape(item.title)+'</h3><p class="muted">작성자: '+usageEscape(item.display_name||"익명 방문자")+' · 관련 아이디: '+usageEscape(item.account_username||"미기재")+'</p><p style="white-space:pre-wrap">'+usageEscape(item.message)+'</p><div style="background:#f3f7f8;border-radius:10px;padding:12px"><strong>AI 챗 답변</strong><p style="white-space:pre-wrap;margin-bottom:0">'+usageEscape(item.ai_answer||"AI 답변 없음")+'</p></div><div class="row" style="margin-top:10px"><select data-inquiry-status="'+usageEscape(item.id)+'">'+opts+'</select><button type="button" data-save-inquiry="'+usageEscape(item.id)+'">상태 저장</button></div></article>';
+  }).join("")||'<p class="muted">접수된 문의가 없습니다.</p>';
+  host.querySelectorAll("[data-save-inquiry]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.saveInquiry,select=host.querySelector('[data-inquiry-status="'+CSS.escape(id)+'"]');button.disabled=true;
+   try{await request("/api/admin?action=inquiry-status",{method:"POST",body:JSON.stringify({id,status:select.value})});note.textContent="문의 상태를 저장했습니다.";await loadAdminInquiries();}
+   catch(error){note.textContent=error.message;button.disabled=false;}
+  }));
+ }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+}
+
 $("refreshSignupPolicy").addEventListener("click",()=>loadSignupPolicy());
 $("openModeratedMessages").addEventListener("click",()=>showAdminSection("moderatedMessages"));
 $("refreshCitizenAccounts").addEventListener("click",()=>loadCitizenAccounts());
