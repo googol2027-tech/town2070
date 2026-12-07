@@ -365,24 +365,38 @@ html,body{max-width:100%;overflow-x:hidden}
 #citizenAuthDialog .citizen-auth-dialog-panel input{font-size:16px;max-width:100%;box-sizing:border-box}
 body.citizen-modal-open{overflow:hidden!important}
 @media(max-width:560px){#citizenAuthDialog{padding:12px!important}#citizenAuthDialog .citizen-auth-dialog-panel{width:100%;max-width:410px;padding:15px}}
-/* 시민 아이디 저장 체크박스는 일반 텍스트 입력란과 분리해 기본 크기로 표시 */
- #citizenAuthDialog .citizen-auth-form label.citizen-remember-row{
-  display:flex!important;flex-direction:row!important;align-items:center!important;
-  justify-content:flex-start!important;gap:8px!important;width:100%!important;
-  margin:10px 0 18px!important;padding:0!important;
-  font-size:12px!important;font-weight:500!important;line-height:1.5!important;
-  text-align:left!important;box-sizing:border-box!important;
- }
- #citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]{
-  appearance:auto!important;-webkit-appearance:checkbox!important;
-  display:inline-block!important;position:static!important;flex:0 0 18px!important;
-  width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;
-  min-height:18px!important;max-height:18px!important;margin:0!important;padding:0!important;
-  border:initial!important;border-radius:initial!important;opacity:1!important;
-  clip:auto!important;clip-path:none!important;overflow:visible!important;
-  accent-color:#263b49!important;box-sizing:border-box!important;
- }
- #citizenAuthDialog .citizen-remember-text{display:inline!important;min-height:0!important}
+/* Samsung Internet: render the remember checkbox with a fixed custom box */
+#citizenAuthDialog .citizen-auth-form label.citizen-remember-row{
+ display:flex!important;flex-direction:row!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;width:100%!important;
+ margin:8px 0 12px!important;padding:0!important;
+ font-size:12px!important;font-weight:500!important;line-height:1.5!important;
+ text-align:left!important;box-sizing:border-box!important;
+}
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]{
+ -webkit-appearance:none!important;appearance:none!important;
+ display:inline-grid!important;place-content:center!important;
+ position:static!important;flex:0 0 18px!important;
+ width:18px!important;height:18px!important;
+ min-width:18px!important;max-width:18px!important;
+ min-height:18px!important;max-height:18px!important;
+ margin:0!important;padding:0!important;
+ border:1px solid #82939b!important;border-radius:4px!important;
+ background:#fff!important;box-shadow:none!important;opacity:1!important;
+ clip:auto!important;clip-path:none!important;overflow:hidden!important;
+ accent-color:#263b49!important;box-sizing:border-box!important;
+}
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]:checked{
+ background:#263b49!important;border-color:#263b49!important;
+}
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]:checked::after{
+ content:"";width:8px;height:4px;border-left:2px solid #fff;
+ border-bottom:2px solid #fff;transform:rotate(-45deg);margin-top:-2px;
+}
+#citizenAuthDialog .citizen-auth-form .citizen-remember-row input[type="checkbox"]:focus-visible{
+ outline:2px solid #527481!important;outline-offset:2px!important;
+}
+#citizenAuthDialog .citizen-remember-text{display:inline!important;min-height:0!important}
 </style>
 </head>
 <body>
