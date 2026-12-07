@@ -894,9 +894,30 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-page-strip button.book-chapter-start{
  border-color:#b58b54!important;box-shadow:inset 0 2px 0 #b58b54;
 }
+.book-page-strip button.book-chapter-start{position:relative;overflow:visible}
 .book-page-strip button.book-chapter-start::after{
- content:"·";display:block;position:absolute;transform:translate(11px,-5px);
- color:#b58b54;font-size:12px;pointer-events:none;
+ content:"장";position:absolute;top:-7px;right:-4px;z-index:2;
+ display:grid;place-items:center;min-width:13px;height:13px;padding:0 2px;
+ border:1px solid #fff;border-radius:5px;background:#b58b54;color:#fff;
+ font-size:8px;font-weight:800;line-height:1;pointer-events:none;
+}
+.book-page-chapter-legend{flex:0 0 auto;align-self:center;padding:0 5px;color:#8b704c;font-size:10px;white-space:nowrap}
+.book-page-toc .book-page-inner{padding-top:12px;padding-bottom:12px}
+.book-page-toc .book-page-title{margin:2px 0 8px;font-size:1.2em}
+.book-page-toc .book-page-copy{font-size:clamp(9px,.78vw,11px);line-height:1.42;column-count:2;column-gap:18px}
+.book-page-toc .book-page-copy p{margin:2px 0;break-inside:avoid}
+.book-chapter-opener{margin:0 0 12px;padding:18px 18px 16px;border-radius:13px;background:linear-gradient(125deg,#edf1ed,#f4eee3);border:1px solid #ded9ce}
+.book-chapter-opener small{display:block;margin-bottom:7px;color:#8b704c;font-size:11px;font-weight:800;letter-spacing:.08em}
+.book-chapter-opener strong{display:block;color:#253e3b;font-size:clamp(22px,3vw,34px);line-height:1.28;letter-spacing:-.035em}
+.book-chapter-opener span{display:block;margin-top:7px;color:#69756e;font-size:11px}
+.book-chapter-visual{margin:8px 0 12px}
+.book-chapter-visual svg{display:block;width:100%;height:auto;max-height:240px;border-radius:12px}
+.book-chapter-visual figcaption{margin-top:5px;color:#758078;font-size:10px;text-align:center}
+@media(max-width:700px){
+ .book-page-toc .book-page-copy{font-size:10px;line-height:1.4;column-count:1}
+ .book-chapter-opener{padding:14px 13px 12px;margin-bottom:9px}
+ .book-chapter-opener strong{font-size:23px}
+ .book-chapter-visual svg{max-height:185px}
 }
 .book-reader.is-fullscreen.book-controls-open .book-reader-controls{display:flex!important}
 @media(max-width:700px){
@@ -1033,34 +1054,45 @@ async function renderPublicArchive(archive){
  // Older archive entries may have body pages but no dedicated introduction or contents page.
  // Add concise front matter only when a manuscript is long enough to function as a book.
  if(chunks.length>=3){
-  const isIntro=p=>/^(책 소개|간행물 소개|소개|서문|들어가며)$/.test(String(p.heading||"").trim());
-  const isContents=p=>/^(목차|차례)$/.test(String(p.heading||"").trim());
+  const normalizeHeading=value=>{
+   const v=String(value||"").trim();
+   if(/^(contents|table of contents|table\s+contents)$/i.test(v))return "목차";
+   if(/^(introduction|intro|foreword|preface)$/i.test(v))return "책 소개";
+   return v;
+  };
+  const isIntro=p=>/^(책 소개|간행물 소개|소개|서문|들어가며|introduction|intro|foreword|preface)$/i.test(String(p.heading||"").trim());
+  const isContents=p=>/^(목차|차례|contents|table of contents|table\s+contents)$/i.test(String(p.heading||"").trim());
   const existingIntro=chunks.find(isIntro);
   const existingContents=chunks.find(isContents);
   const bodyPages=chunks.filter(p=>p!==existingIntro&&p!==existingContents);
   if(type==="publication"&&(!existingIntro||!existingContents))bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-2));
   const introPage=existingIntro||{
    heading:"책 소개",
-   body:String(item?.description||((item?.title||"이 책")+"의 주요 개념과 배경, 사례를 정리한 자료입니다. 각 장의 핵심 내용을 살펴보고 근거와 한계를 함께 확인해 보세요."))
+   body:String(item?.description||((item?.title||"이 간행물")+"은(는) 시민들의 경험과 관점을 기록한 간행물입니다. 본문은 각 장의 주제와 페이지별 소제목을 따라 읽을 수 있으며, 서로 다른 기록이 도시의 일상과 공동체를 어떻게 보여 주는지 살펴봅니다."))
   };
-  if(!existingContents){
-   let chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
-   if(!chapterEntries.length){
-    for(let i=0;i<bodyPages.length;i+=10){
-     const p=bodyPages[i];
-     p.chapterStart=true;
-     p.chapter="제"+(Math.floor(i/10)+1)+"부 · "+String(p.heading||"주요 내용").slice(0,60);
-    }
-    chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
+  let chapterEntries=bodyPages.filter(p=>p.chapterStart&&p.chapter);
+  if(!chapterEntries.length){
+   const step=Math.max(5,Math.ceil(bodyPages.length/Math.min(6,Math.max(1,Math.ceil(bodyPages.length/8)))));
+   for(let i=0;i<bodyPages.length;i+=step){
+    const p=bodyPages[i];
+    p.chapterStart=true;
+    p.chapter="제"+(chapterEntries.length+1)+"부 · "+String(p.heading||"주요 내용").slice(0,50);
+    chapterEntries.push(p);
    }
-   const contentsBody=chapterEntries.map((p,i)=>{
-    const pageNo=bodyPages.indexOf(p)+3;
-    return (p.chapter||("제"+(i+1)+"부"))+" · "+pageNo+"쪽";
-   }).join("\n");
-   chunks.splice(0,chunks.length,introPage,{heading:"목차",body:contentsBody},...bodyPages);
-  }else{
-   chunks.splice(0,chunks.length,introPage,existingContents,...bodyPages);
   }
+  const contentsRows=chapterEntries.map((p,i)=>{
+   const start=bodyPages.indexOf(p);
+   const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
+   const firstPage=start+3,lastPage=Math.max(firstPage,end+2);
+   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
+   const details=bodyPages.slice(start,end).map((entry,j)=>{
+    const heading=normalizeHeading(entry.heading)||String(entry.body||"").split(/[。.!?\n]/)[0].slice(0,22)||"주요 내용";
+    return (start+j+3)+"쪽 "+heading;
+   }).join(" / ");
+   return label+" · "+firstPage+"–"+lastPage+"쪽\n"+details;
+  });
+  const contentsPage={heading:"목차",body:contentsRows.join("\n")};
+  chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},contentsPage,...bodyPages);
  }
  chunks.forEach((p,i)=>{p.pageNumber=i+1;});
  const bookKind=type==="library"?(item?.category||item?.genre||""):"";
@@ -1240,8 +1272,31 @@ async function renderPublicArchive(archive){
   }).join("");
  };
  const hideInteriorImages=type==="publication"||/특이점/.test(String(item?.title||"")+" "+String(item?.id||""));
- const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapterStart?p.chapter:"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+(hideInteriorImages?"":bookVisual(p))+renderMathSymbolNotes(p.body)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
- const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(p.chapterStart?'class="book-chapter-start" title="'+esc(p.chapter)+'" data-book-chapter-start':'')+' '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
+ const chapterVisualSeen=new Set();
+ const chapterVisual=p=>{
+  const bookTitle=String(item?.title||"");
+  if(/빅히스토리/.test(bookTitle)){
+   const match=String(p.chapter||"").match(/제\s*(\d+)\s*장/),active=Math.max(0,Math.min(9,(Number(match?.[1]||1)-1)));
+   const events=[["우주 시작","138억 년 전"],["별과 은하","초기 우주"],["태양계","46억 년 전"],["생명","약 38억 년 전"],["진화","생물 다양성"],["인류","수백만 년 전"],["농경","약 1만 년 전"],["문명","역사 시대"],["산업화","수백 년 전"],["현재","오늘"]];
+   const nodes=events.map((e,i)=>{const x=48+i*89,hot=i===active;return '<circle cx="'+x+'" cy="105" r="'+(hot?13:7)+'" fill="'+(hot?"#d18b45":"#8aa6a0")+'" stroke="'+(hot?"#8d5728":"#fff")+'" stroke-width="3"/><text x="'+x+'" y="'+(i%2?55:153)+'" text-anchor="middle" font-size="11" font-weight="'+(hot?800:500)+'" fill="'+(hot?"#70451f":"#405b57")+'">'+e[0]+'</text><text x="'+x+'" y="'+(i%2?69:168)+'" text-anchor="middle" font-size="8" fill="#6f7c75">'+e[1]+'</text>';}).join("");
+   const svg='<figure class="book-chapter-visual" role="img" aria-label="빅히스토리 시간축과 현재 장의 위치"><svg viewBox="0 0 900 205" xmlns="http://www.w3.org/2000/svg"><rect width="900" height="205" rx="14" fill="#eef2ef"/><path d="M48 105H850" stroke="#718f89" stroke-width="4" stroke-linecap="round"/>'+nodes+'<path d="M'+(48+active*89)+' 120Q'+(48+active*89)+' 188 820 188" fill="none" stroke="#d18b45" stroke-width="2" stroke-dasharray="5 5"/><rect x="690" y="12" width="190" height="35" rx="9" fill="#fff" stroke="#d8c6a9"/><text x="785" y="34" text-anchor="middle" font-size="12" fill="#70451f">현재 장 확대 · '+esc(String(p.chapter||"").replace(/^제\s*\d+\s*장[.．]?\s*/,""))+'</text></svg><figcaption>우주의 시작부터 현재까지 이어지는 시간축 · 강조된 지점이 이 장의 위치입니다</figcaption></figure>';
+   if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg;}
+  }
+  if(hideInteriorImages)return "";
+  const candidate=bookVisual(p);
+  if(candidate&&!chapterVisualSeen.has(candidate)){chapterVisualSeen.add(candidate);return '<div class="book-chapter-visual">'+candidate+'</div>';}
+  return "";
+ };
+ const pageHtml=chunks.map((p,i)=>{
+  const chapterMatch=String(p.chapter||"").match(/제\s*(\d+)\s*장/);
+  const chapterTitle=String(p.chapter||"").replace(/^제\s*\d+\s*장[.．]?\s*/,"");
+  const opener=p.chapterStart?'<header class="book-chapter-opener"><small>제 '+(chapterMatch?.[1]||"")+' 장 · 장 시작</small><strong>'+esc(chapterTitle||p.chapter)+'</strong><span>이 장의 핵심 주제를 따라 페이지별 내용을 살펴봅니다</span></header>':'';
+  const pageClass='book-page'+(p.heading==="목차"?' book-page-toc':'');
+  const heading=p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':(p.heading?'<h3 class="book-page-title">'+esc(normalizeHeading(p.heading))+'</h3>':'');
+  const visual=p.chapterStart?chapterVisual(p):"";
+  return '<article class="'+pageClass+'" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'':opener+'<div class="book-page-kicker">TOWN 2070</div>')+heading+visual+renderMathSymbolNotes(p.body)+'<div class="book-page-copy'+(p.heading==="목차"?' book-toc-copy':'')+'">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>';
+ }).join("");
+ const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(p.chapterStart?'class="book-chapter-start" title="'+esc(p.chapter)+'" aria-label="장 시작 페이지 '+(i+1)+'쪽" data-book-chapter-start':'aria-label="페이지 '+(i+1)+'쪽"')+' '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("")+'<span class="book-page-chapter-legend">장 시작</span>';
  return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div></div>';
 };
 if(!window.__townBookNavigationBound){
