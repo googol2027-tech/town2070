@@ -491,8 +491,8 @@ async function generateJson(ai, prompt, maxTokens = 1200) {
     store: false,
     input: prompt,
     generation_config: {
-      max_output_tokens: maxTokens,
-      thinking_level: 'medium'
+      max_output_tokens: Math.min(maxTokens, 1600),
+      thinking_level: 'low'
     }
   });
 
@@ -734,7 +734,7 @@ ${speechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, 3600);
+      const parsed = await generateJson(ai, prompt, 1600);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
