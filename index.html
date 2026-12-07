@@ -491,6 +491,49 @@ main{min-width:0}
 }
 
 @media(max-width:700px){.book-reader.is-fullscreen .book-reader-toolbar .book-spread-picker{display:none!important}}
+
+/* Archive reader final layout and legibility corrections */
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-reader-pages,
+.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ align-items:stretch!important;
+}
+.book-reader[data-book-spread="two"] .book-page{
+ width:auto!important;min-width:0!important;max-width:none!important;
+ box-sizing:border-box!important;
+}
+.book-reader[data-book-spread="two"] .book-page-inner{
+ width:100%!important;max-width:none!important;min-width:0!important;
+ box-sizing:border-box!important;
+}
+.book-page-copy p{ text-indent:0!important; }
+.book-page-copy[data-book-font="serif"],
+.book-page-copy[data-book-font="gothic"]{
+ font-weight:500!important;
+ -webkit-font-smoothing:auto!important;
+ -webkit-text-stroke:.12px currentColor;
+}
+.book-page-copy[data-book-font="sans"]{
+ font-weight:400!important;
+ -webkit-font-smoothing:auto!important;
+ -webkit-text-stroke:0;
+}
+@media(max-width:700px){
+ .book-reader-toolbar .book-spread-picker{display:none!important}
+ .book-reader.is-fullscreen .book-reader-toolbar{
+  display:flex!important;gap:3px!important;flex-wrap:wrap!important;
+  max-width:calc(100% - 40px)!important;
+ }
+ .book-reader.is-fullscreen .book-reader-toolbar button,
+ .book-reader.is-fullscreen .book-reader-toolbar select{
+  min-height:28px!important;padding:3px 6px!important;
+  font-size:10px!important;line-height:1.2!important;
+ }
+ .book-reader.is-fullscreen .book-reader-toolbar label{font-size:10px!important}
+ .book-reader.is-fullscreen .book-reader-pages{grid-template-columns:1fr!important}
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -1100,7 +1143,7 @@ async function renderPublicArchive(archive){
    const safe=esc(line);
    if(/[∫∑√≤≥≠≈∞]|(?:[a-zA-Z]\s*[=+−×÷])|(?:\d\s*[=+−×÷])/.test(line))
     return '<div class="book-math-expression" style="margin:14px auto;padding:14px 12px;max-width:620px;overflow-wrap:anywhere;text-align:center;background:#f1f6f8;border:1px solid #d5e2e7;border-radius:12px;color:#173b50;font-size:1.12em;font-weight:650;line-height:1.8">'+safe+'</div>';
-   return '<p style="margin:10px 0;line-height:1.9">'+safe+'</p>';
+   return '<p style="margin:10px 0;line-height:1.9;text-indent:0!important">'+safe+'</p>';
   }).join("");
  };
  const hideInteriorImages=type==="publication"||/특이점/.test(String(item?.title||"")+" "+String(item?.id||""));
