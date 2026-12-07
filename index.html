@@ -1063,15 +1063,18 @@ async function renderPublicArchive(archive){
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
  if(explicitPages){
-  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false;
+  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false,currentSourcePageNumber=null;
+  const chapterRanges=[];
   const flushExplicit=()=>{
    if(!buffer.trim())return;
-   chunks.push({chapter,heading,body:buffer.trim(),pageNumber:chunks.length+1,chapterStart});
+   chunks.push({chapter,heading,body:buffer.trim(),pageNumber:chunks.length+1,sourcePageNumber:currentSourcePageNumber,chapterStart});
    buffer="";chapterStart=false;
   };
   for(let line of lines){
    if(/^제\s*\d+\s*장[.．]/.test(line)){
-    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)&&/목차|차례|contents/i.test(buffer)&&/·\s*\d+–\d+쪽$/.test(line)){
+    if(/^(목차|차례|contents|table\s+of\s+contents)$/i.test(currentPageHeading)){
+     const tocMatch=line.match(/^제\s*(\d+)\s*장[.．]\s*(.*?)\s*[·|]\s*(\d+)\s*[–—-]\s*(\d+)\s*쪽$/);
+     if(tocMatch)chapterRanges.push({label:"제"+tocMatch[1]+"장. "+tocMatch[2].trim(),start:Number(tocMatch[3]),end:Number(tocMatch[4])});
      buffer+=(buffer?"\n":"")+line;
      continue;
     }
@@ -1083,6 +1086,7 @@ async function renderPublicArchive(archive){
    const pm=line.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
    if(pm){
     flushExplicit();
+    currentSourcePageNumber=Number(pm[1]);
     heading=pm[2]||chapter;
     currentPageHeading=heading;
     skipArchiveTocPage=/^아카이브\s*원고\s*목차$/.test(String(heading).trim());
@@ -1092,6 +1096,12 @@ async function renderPublicArchive(archive){
    if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
   }
   flushExplicit();
+  if(chapterRanges.length){
+   chunks.forEach(page=>{
+    const range=chapterRanges.find(item=>Number.isFinite(page.sourcePageNumber)&&page.sourcePageNumber>=item.start&&page.sourcePageNumber<=item.end);
+    if(range){page.chapter=range.label;page.chapterStart=page.sourcePageNumber===range.start;}
+   });
+  }
  }else{
   let chapterStart=false;
   const flush=()=>{if(buffer.trim()){chunks.push({chapter,heading,body:buffer.trim(),chapterStart});buffer="";heading="";chapterStart=false;}};
