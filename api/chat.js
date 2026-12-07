@@ -80,6 +80,28 @@ function getKoreaTimeContext() {
   };
 }
 
+async function loadCityEventContext() {
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return '현재 공개된 도시 사건 정보가 없습니다.';
+  try {
+    const client = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await client.from('town2070_events')
+      .select('title,category,content,created_at')
+      .eq('published', true).order('created_at', { ascending: false }).limit(10);
+    if (error) throw error;
+    if (!data?.length) return '현재 공개된 도시 사건 정보가 없습니다.';
+    return data.map(event => ({
+      title: String(event.title || '').slice(0,120),
+      category: String(event.category || '').slice(0,30),
+      content: String(event.content || '').slice(0,900),
+      createdAt: event.created_at
+    }));
+  } catch (error) {
+    console.error('City event context unavailable:', error?.message);
+    return '도시 사건 정보를 일시적으로 불러오지 못했습니다. 확인되지 않은 사건을 만들어 말하지 마세요.';
+  }
+}
+
 const BLOCKED_TERMS = [
   "씨발","시발","ㅅㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병",
   "fuck","shit","bitch","asshole","섹스","성교","자위","오르가즘","보지","자지",
@@ -577,6 +599,7 @@ export default async function handler(req, res) {
     });
 
     const currentTime = getKoreaTimeContext();
+    const cityEventContext = await loadCityEventContext();
 
     /* 기존 호환 모드 */
     const legacyMode =
