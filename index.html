@@ -1012,8 +1012,9 @@ function renderCityNews(){
   }
   el.innerHTML=cards.join("");
  }
- render("eventPreview",cityNews.slice(0,4));
- render("allEvents",cityNews);
+ var displayEvents=(liveCityEvent?[liveCityEvent]:[]).concat(cityNews);
+ render("eventPreview",displayEvents.slice(0,4));
+ render("allEvents",displayEvents);
  var allEvents=$("allEvents");
  if(allEvents&&cityNews.length){
   var selector=document.createElement("label");
@@ -1518,8 +1519,10 @@ async function loadLiveFeed(){
     String(data.event.text),
     formatTime(data.generatedAt)
    ]];
+   liveCityEvent={title:String(data.event.title),content:String(data.event.text),category:"중앙 AI 알림",icon:typeof data.event.icon==="string"?data.event.icon:"city",created_at:data.generatedAt||new Date().toISOString()};
   }else{
    events=[];
+   liveCityEvent=null;
   }
 
   renderCityNews();
