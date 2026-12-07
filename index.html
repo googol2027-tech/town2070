@@ -1062,6 +1062,10 @@ async function renderPublicArchive(archive){
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
+ chunks.forEach(p=>{
+  if(/^(contents|table of contents|table\s+contents)$/i.test(String(p.heading||"").trim()))p.heading="목차";
+  if(/^(introduction|intro|foreword|preface)$/i.test(String(p.heading||"").trim()))p.heading="책 소개";
+ });
  // Older archive entries may have body pages but no dedicated introduction or contents page.
  // Add concise front matter only when a manuscript is long enough to function as a book.
  const normalizeBookHeading=value=>{
