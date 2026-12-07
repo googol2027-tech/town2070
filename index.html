@@ -1156,7 +1156,7 @@ async function renderPublicArchive(archive){
   });
   const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
    heading:"목차",
-   body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).join("\\n")
+   body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).join("\n")
   }));
   chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},...tocPages,...bodyPages);
  }
