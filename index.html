@@ -2355,7 +2355,33 @@ async function loadLiveFeed(){
 
 /* 프로필 이미지 확대 기능 */
 (()=>{
-window.openBookTimelineZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.querySelector(".book-image-zoom-content").innerHTML="";});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;const zoomSvg=content.querySelector("svg");dialog.style.setProperty("height","auto","important");dialog.style.setProperty("min-height","0","important");content.style.setProperty("height","auto","important");content.style.setProperty("min-height","0","important");if(zoomSvg){zoomSvg.style.setProperty("display","block");zoomSvg.style.setProperty("width","1700px","important");zoomSvg.style.setProperty("min-width","1700px","important");zoomSvg.style.setProperty("max-width","none","important");zoomSvg.style.setProperty("height","auto","important");zoomSvg.style.setProperty("max-height","none","important");}if(!dialog.open)dialog.showModal();};
+window.openBookTimelineZoom=figure=>{
+ if(!figure||!figure.classList.contains("book-big-history-zoom"))return;
+ let dialog=document.getElementById("bookImageZoomDialog");
+ if(!dialog){
+  dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";
+  dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';
+  document.body.appendChild(dialog);
+  dialog.querySelector("button").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
+  dialog.addEventListener("close",()=>{dialog.querySelector(".book-image-zoom-content").innerHTML="";});
+ }
+ const content=dialog.querySelector(".book-image-zoom-content");
+ content.innerHTML=figure.querySelector("svg").outerHTML;
+ const zoomSvg=content.querySelector("svg");
+ if(zoomSvg){
+  // Trim the unused top band of the timeline and scale to the available dialog width.
+  zoomSvg.setAttribute("viewBox","0 34 900 201");
+  zoomSvg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  zoomSvg.style.setProperty("display","block","important");
+  zoomSvg.style.setProperty("width","min(96vw,1600px)","important");
+  zoomSvg.style.setProperty("min-width","0","important");
+  zoomSvg.style.setProperty("max-width","96vw","important");
+  zoomSvg.style.setProperty("height","auto","important");
+  zoomSvg.style.setProperty("max-height","none","important");
+ }
+ if(!dialog.open)dialog.showModal();
+};
  const dialog=$("profileImageDialog");
  const largeImage=$("profileImageLarge");
  const closeButton=$("profileImageClose");
