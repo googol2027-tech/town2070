@@ -190,7 +190,7 @@ main{min-width:0}
 .archive-cover strong{font-size:13px;line-height:1.4;z-index:1;overflow-wrap:anywhere}
 .archive-work-info{min-width:0}.archive-work-info>b{display:block;font-size:13px;margin:5px 0}
 .archive-work-info details{margin-top:9px}.archive-work-info details p{white-space:normal}
-.book-reader{width:100%;max-width:900px;margin:18px auto 6px;background:#f3f0e8;border:1px solid #e2ddd1;border-radius:12px;padding:clamp(12px,2vw,22px);box-shadow:inset 0 0 18px #8b795015}
+.town-inquiry-form{display:grid;gap:10px}.town-inquiry-form>label,.town-inquiry-row label{display:block;font-size:12px;font-weight:700;margin:4px 0 6px}.town-inquiry-form input,.town-inquiry-form select,.town-inquiry-form textarea{width:100%;min-width:0}.town-inquiry-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.town-inquiry-form textarea{min-height:190px;resize:vertical}.town-inquiry-form button{justify-self:start}.book-reader-toolbar{display:flex;justify-content:flex-end;gap:7px;margin-bottom:8px}.book-reader-toolbar button{border:1px solid #d8d2c6;border-radius:8px;background:#fffdf8;color:#35423e;padding:8px 11px;cursor:pointer;font-size:12px}.book-reader.is-fullscreen{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:clamp(10px,2vw,24px)!important;border:0!important;border-radius:0!important;overflow:auto!important;background:#e9e6df!important;display:flex;flex-direction:column}.book-reader.is-fullscreen .book-reader-pages{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:14px;align-content:stretch}.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr))}.book-reader.is-fullscreen .book-page{height:100%;min-height:0;overflow:auto}.book-reader.is-fullscreen .book-page-inner{min-height:100%;max-width:1100px;padding:clamp(20px,3vw,52px)}.book-reader.is-fullscreen .book-page-copy{font-size:clamp(13px,1.2vw,17px);line-height:1.85}@media(max-width:700px){.town-inquiry-row{grid-template-columns:1fr}.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-inner{padding:16px 9px}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{font-size:11px;line-height:1.65}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-title{font-size:15px}}.book-reader{width:100%;max-width:900px;margin:18px auto 6px;background:#f3f0e8;border:1px solid #e2ddd1;border-radius:12px;padding:clamp(12px,2vw,22px);box-shadow:inset 0 0 18px #8b795015}
 .book-reader-pages{perspective:1200px}
 .book-page{min-height:560px;background:#fffdf8;border:1px solid #e8e1d4;border-radius:5px;box-shadow:0 5px 18px #44351a12;position:relative;cursor:pointer;overflow:hidden}
 .book-page[hidden]{display:none!important}
@@ -465,14 +465,14 @@ body.citizen-modal-open{overflow:hidden!important}
   <h3 style="font-size:clamp(20px,3vw,29px);line-height:1.45;letter-spacing:-.7px;margin:12px 0 8px">미래는 기록되는 것이 아니라,<br>살아가는 시민들에 의해 만들어진다.</h3>
   <p style="font-size:12px;line-height:1.8;opacity:.8;margin:0;max-width:720px">2060년, 인간과 인공지능이 함께 도시의 새로운 질서를 세우기 시작했다. TOWN 2070은 기술의 진보만이 아닌, 그 안에서 살아가는 시민들의 선택과 관계, 기억이 쌓여 하나의 사회가 되는 가상도시다.</p>
  </div>
- <p class="page-desc">도시의 시간과 시민들의 기록을 보존하는 공간입니다. 시민 간행물은 AI가 각 시민의 성격과 관점을 바탕으로 생성한 가상 창작물이며, 전문 서적은 시민과 방문자의 페이지별 검수 의견을 통해 함께 보완합니다.</p>
+ <p class="page-desc">도시의 시간과 시민들의 기록을 보존하는 공간입니다. 시민 간행물은 AI가 각 시민의 성격과 관점을 바탕으로 생성한 가상 창작물이며, 일반 서적은 시민과 방문자의 페이지별 검수 의견을 통해 함께 보완합니다.</p>
  <div class="relationship-panel"><div class="section-head"><div><h3>타임라인</h3><p>2060년부터 2070년까지, 도시의 시간</p></div><span class="tiny">2060 — 2070</span></div>
  <div class="archive-years" id="archiveTimeline"></div><div id="archiveTimelineDetail"></div></div>
  <div class="relationship-panel">
   <div class="section-head"><div><h3>디지털 도서관</h3><p>철학·수학·과학·공학·의학의 핵심 지식을 모으는 지식 아카이브</p></div></div>
-  <p class="tiny" style="margin:-2px 0 16px">시민 간행물과 전문 서적을 통해 다양한 관점과 지식을 보존합니다. 매주 월요일 시민 간행물 1권과 전문 서적 1권이 새롭게 발행됩니다.</p>
+  <p class="tiny" style="margin:-2px 0 16px">시민 간행물은 도시의 기록과 창작을, 일반 서적은 폭넓은 분야의 지식과 읽을거리를 보존합니다.</p>
   <div class="relationship-panel" style="margin:0 0 14px;background:#f8fafb"><div class="section-head"><div><h3>시민 간행물</h3><p>타운 시민들의 창작과 기록</p></div></div><div class="archive-library" id="archivePublications"></div></div>
-  <div class="relationship-panel" style="margin:0;background:#f8fafb"><div class="section-head"><div><h3>전문 서적</h3><p>철학·수학·과학·공학·의학 분야의 기초와 핵심 지식</p></div></div><div class="archive-library" id="archiveLibrary"></div></div>
+  <div class="relationship-panel" style="margin:0;background:#f8fafb"><div class="section-head"><div><h3>일반 서적</h3><p>철학·수학·과학·공학·의학 분야의 기초와 핵심 지식</p></div></div><div class="archive-library" id="archiveLibrary"></div></div>
  </div>
 </section>
 <section class="page" id="relationships">
@@ -488,19 +488,17 @@ body.citizen-modal-open{overflow:hidden!important}
 <section class="page" id="inquiry">
  <h2 class="page-title">문의하기</h2>
  <p class="page-desc">방문자와 시민 누구나 계정 문제, 오류, 개선 의견 등을 문의할 수 있습니다. 입력한 내용은 관리자에게 전달되며 AI 챗 답변도 함께 제공됩니다.</p>
- <div class="relationship-panel"><form id="townInquiryForm">
+ <div class="relationship-panel"><form id="townInquiryForm" class="town-inquiry-form">
   <label for="inquiryCategory">문의 항목</label>
-  <select id="inquiryCategory" required>
-   <option value="계정·로그인 문제">계정·로그인 문제 (아이디 분실·계정 탈취 의심)</option><option value="계정 탈퇴 요청">계정 탈퇴 요청</option><option value="오류 신고">홈페이지 오류 신고</option><option value="개선 제안">기능·서비스 개선 제안</option><option value="시민·콘텐츠 문의">시민·콘텐츠 관련 문의</option><option value="개인정보·보안 문의">개인정보·보안 문의</option><option value="기타">기타 문의</option>
-  </select>
-  <label for="inquiryName">이름 또는 시민 닉네임 (선택)</label><input id="inquiryName" maxlength="60" autocomplete="nickname" placeholder="방문자는 비워 두셔도 됩니다">
-  <label for="inquiryAccount">관련 시민 아이디 (선택)</label><input id="inquiryAccount" maxlength="24" autocomplete="off" placeholder="계정 문의일 때만 입력">
+  <select id="inquiryCategory" required><option value="계정·로그인 문제">계정·로그인 문제 (아이디 분실·계정 탈취 의심)</option><option value="계정 탈퇴 요청">계정 탈퇴 요청</option><option value="오류 신고">홈페이지 오류 신고</option><option value="개선 제안">기능·서비스 개선 제안</option><option value="시민·콘텐츠 문의">시민·콘텐츠 관련 문의</option><option value="개인정보·보안 문의">개인정보·보안 문의</option><option value="기타">기타 문의</option></select>
+  <div class="town-inquiry-row"><div><label for="inquiryName">닉네임 또는 이름</label><input id="inquiryName" maxlength="60" autocomplete="nickname" placeholder="표시할 이름"></div><div><label for="inquiryPassword">비공개 열람 비밀번호</label><input id="inquiryPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required placeholder="8자 이상 · 문의 조회에 사용"></div></div>
   <label for="inquiryTitle">문의 제목</label><input id="inquiryTitle" maxlength="120" required placeholder="문의 내용을 간단히 요약해 주세요">
-  <label for="inquiryMessage">문의 내용</label><textarea id="inquiryMessage" maxlength="4000" required rows="7" placeholder="상황과 발생한 문제를 구체적으로 적어 주세요. 비밀번호나 인증정보는 절대 입력하지 마세요."></textarea>
-  <p class="tiny">비밀번호, 주민등록번호, 전화번호, 이메일 인증정보, 결제정보 등 민감한 정보는 적지 마세요. 계정 탈취·탈퇴 요청은 접수되지만 본인 확인 전에는 계정 정보를 공개하거나 탈퇴를 처리하지 않습니다.</p>
+  <label for="inquiryMessage">문의 내용</label><textarea id="inquiryMessage" maxlength="4000" required rows="9" placeholder="상황과 발생한 문제를 구체적으로 적어 주세요. 비밀번호나 인증정보는 절대 입력하지 마세요."></textarea>
+  <p class="tiny">접수 후 발급되는 문의 번호와 이 비밀번호로 본인의 문의 내용 및 답변을 다시 조회할 수 있습니다. 비밀번호는 해시 처리되며 분실 시 복구할 수 없습니다. 문의 내용에는 비밀번호·인증번호 등 민감정보를 적지 마세요.</p>
   <button class="primary" type="submit" id="submitTownInquiry">문의 접수 및 AI 챗 답변 받기</button><p id="townInquiryStatus" class="tiny" role="status" aria-live="polite"></p>
  </form></div>
- <div class="relationship-panel" id="townInquiryAnswer" hidden><h3>AI 챗 답변</h3><p class="tiny">아래 내용은 AI가 작성한 안내이며, 관리자 또는 담당자의 확인·승인 답변이 아닙니다.</p><div id="townInquiryAnswerText" style="white-space:pre-wrap;line-height:1.7"></div><p class="tiny" id="townInquiryReference"></p></div>
+ <div class="relationship-panel" id="townInquiryAnswer" hidden><h3>AI 챗 답변</h3><p class="tiny">아래 내용은 AI가 작성한 자동 안내이며, 관리자 또는 담당자의 확인·승인 답변이 아닙니다.</p><div id="townInquiryAnswerText" style="white-space:pre-wrap;line-height:1.7"></div><p class="tiny" id="townInquiryReference"></p></div>
+ <div class="relationship-panel"><h3 style="margin:0 0 8px">접수한 문의 조회</h3><p class="tiny">문의 번호와 접수 시 설정한 비밀번호로 본인의 문의와 답변을 확인할 수 있습니다.</p><form id="townInquiryLookupForm" class="town-inquiry-form"><div class="town-inquiry-row"><div><label for="inquiryLookupReference">문의 번호</label><input id="inquiryLookupReference" required maxlength="80" autocomplete="off" placeholder="문의 접수 시 발급된 번호"></div><div><label for="inquiryLookupPassword">비밀번호</label><input id="inquiryLookupPassword" type="password" required maxlength="128" autocomplete="current-password" placeholder="접수할 때 설정한 비밀번호"></div></div><button class="secondary" type="submit" id="lookupTownInquiry">내 문의 조회</button><p id="townInquiryLookupStatus" class="tiny" role="status" aria-live="polite"></p></form><div id="townInquiryLookupResult" hidden><h4 id="townInquiryLookupTitle"></h4><p class="tiny" id="townInquiryLookupMeta"></p><div id="townInquiryLookupMessage" style="white-space:pre-wrap;line-height:1.8"></div><h4>AI 챗 답변</h4><div id="townInquiryLookupAnswer" style="white-space:pre-wrap;line-height:1.8"></div></div></div>
 </section>
 <section class="page" id="simulation">
  <h2 class="page-title">도시 운영 시뮬레이션</h2>
@@ -890,11 +888,13 @@ async function renderPublicArchive(archive){
  const hideInteriorImages=type==="publication"||/특이점/.test(String(item?.title||"")+" "+String(item?.id||""));
  const pageHtml=chunks.map((p,i)=>'<article class="book-page" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'<h3 class="book-page-title">목차</h3>':'<div class="book-page-kicker">'+esc(p.chapter||"TOWN 2070")+'</div>'+(p.heading?'<h3 class="book-page-title">'+esc(p.heading)+'</h3>':''))+(hideInteriorImages?"":bookVisual(p))+renderMathSymbolNotes(p.body)+'<div class="book-page-copy">'+renderBookBody(p.body)+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>').join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("");
- return '<div class="book-reader" data-book-reader><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></div>';
+ return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-spread-toggle aria-pressed="false">두 쪽 펼쳐 보기</button><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음 페이지</button><button type="button" data-book-prev disabled>← 이전</button><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div><div class="book-page-strip" data-book-page-strip aria-label="페이지 바로가기">'+pageNav+'</div></div>';
 };
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
+  const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");r.classList.add("is-fullscreen");fs.textContent="×";fs.setAttribute("aria-label","전체 화면 닫기");fs.title="전체 화면 닫기";return;}
+  const spread=event.target.closest("[data-book-spread-toggle]");if(spread){const r=spread.closest("[data-book-reader]");const two=r.dataset.bookSpread!=="two";r.dataset.bookSpread=two?"two":"one";spread.textContent=two?"한 쪽씩 보기":"두 쪽 펼쳐 보기";spread.setAttribute("aria-pressed",String(two));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const jump=event.target.closest("[data-book-jump]");
   if(jump){const reader=jump.closest("[data-book-reader]");if(reader)window.goToBookPage(reader,Number(jump.dataset.bookJump));return;}
   const first=event.target.closest("[data-book-first]");
@@ -909,7 +909,7 @@ if(!window.__townBookNavigationBound){
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
  });
 }
-window.turnBookPage=function(reader,delta){
+window.turnBookPage=function(reader,delta){if(!reader||!reader.matches("[data-book-reader]"))return;const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;const current=Number(reader.dataset.currentPage)||0;window.goToBookPage(reader,current+delta*step);};
  if(!reader||!reader.matches("[data-book-reader]"))return;
  const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
  let current=Number(reader.dataset.currentPage||0);if(!Number.isInteger(current)||current<0||current>=pages.length)current=pages.findIndex(p=>!p.hidden);if(current<0)current=0;
@@ -941,14 +941,13 @@ if(!window.__townArchiveReviewBound){
  });
 }
 window.goToBookPage=function(reader,index){
- if(!reader||!reader.matches("[data-book-reader]"))return;
- const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
- const next=Math.max(0,Math.min(pages.length-1,Number(index)||0));reader.dataset.currentPage=String(next);
- pages.forEach((p,i)=>p.hidden=i!==next);
+ if(!reader||!reader.matches("[data-book-reader]"))return;const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
+ const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;let next=Math.max(0,Math.min(pages.length-1,Number(index)||0));if(step===2&&next%2)next--;reader.dataset.currentPage=String(next);
+ pages.forEach((p,i)=>p.hidden=!(i>=next&&i<next+step));
  const prev=reader.querySelector("[data-book-prev]"),forward=reader.querySelector("[data-book-next]"),first=reader.querySelector("[data-book-first]"),label=reader.querySelector("[data-book-current]");
- if(prev)prev.disabled=next===0;if(first)first.disabled=next===0;if(forward)forward.disabled=next===pages.length-1;if(label)label.textContent=(next+1)+" / "+pages.length+"쪽";
- const strip=reader.querySelector("[data-book-page-strip]");
- if(strip){const buttons=strip.querySelectorAll("[data-book-jump]");buttons.forEach((b,i)=>{if(i===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const active=buttons[next];if(active)strip.scrollTo({left:Math.max(0,active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2),behavior:"smooth"});}const review=pages[next].querySelector("[data-review-panel]");if(review)window.loadBookReview(review);
+ if(prev)prev.disabled=next===0;if(first)first.disabled=next===0;if(forward)forward.disabled=next+step>=pages.length;if(label)label.textContent=step===2?(next+1)+"–"+Math.min(next+2,pages.length)+" / "+pages.length+"쪽":(next+1)+" / "+pages.length+"쪽";
+ const strip=reader.querySelector("[data-book-page-strip]");if(strip){const bs=strip.querySelectorAll("[data-book-jump]");bs.forEach((b,i)=>{if(i>=next&&i<next+step)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});const active=bs[next];if(active)strip.scrollTo({left:Math.max(0,active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2),behavior:"smooth"});}
+ for(let i=next;i<Math.min(next+step,pages.length);i++){const review=pages[i].querySelector("[data-review-panel]");if(review)window.loadBookReview(review);}
 };
  const cover=(item,type)=>{
   const n=type==="publication"?(item.issueNo||"시민 간행물"):(item.author||"TOWN 2070");
@@ -1835,14 +1834,21 @@ if(inquiryForm) inquiryForm.addEventListener("submit",async event=>{
  const answer=document.getElementById("townInquiryAnswer"),answerText=document.getElementById("townInquiryAnswerText"),reference=document.getElementById("townInquiryReference");
  button.disabled=true;button.textContent="문의 접수 중…";status.textContent="";
  try{
-  const payload={category:document.getElementById("inquiryCategory").value,displayName:document.getElementById("inquiryName").value,accountUsername:document.getElementById("inquiryAccount").value,title:document.getElementById("inquiryTitle").value,message:document.getElementById("inquiryMessage").value};
+  const payload={category:document.getElementById("inquiryCategory").value,displayName:document.getElementById("inquiryName").value,password:document.getElementById("inquiryPassword").value,title:document.getElementById("inquiryTitle").value,message:document.getElementById("inquiryMessage").value};
   const response=await fetch("/api/inquiry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"문의 접수에 실패했습니다.");
   answer.hidden=false;answerText.textContent=data.aiAnswer||"문의가 접수되었습니다. 관리자가 확인할 수 있도록 전달했습니다.";
   reference.textContent="문의 번호: "+data.reference+" · 상태: 관리자 확인 대기";status.textContent="문의가 접수되었습니다. 문의 번호를 보관해 주세요.";
-  document.getElementById("inquiryTitle").value="";document.getElementById("inquiryMessage").value="";
+  document.getElementById("inquiryTitle").value="";document.getElementById("inquiryMessage").value="";document.getElementById("inquiryPassword").value="";document.getElementById("inquiryName").value="";
  }catch(error){status.textContent=error.message;status.style.color="#a43f3f";}
  finally{button.disabled=false;button.textContent="문의 접수 및 AI 챗 답변 받기";}
+});
+const inquiryLookupForm=document.getElementById("townInquiryLookupForm");
+if(inquiryLookupForm)inquiryLookupForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=document.getElementById("lookupTownInquiry"),status=document.getElementById("townInquiryLookupStatus"),result=document.getElementById("townInquiryLookupResult");button.disabled=true;status.textContent="문의 확인 중…";result.hidden=true;
+ try{const response=await fetch("/api/inquiry-lookup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:document.getElementById("inquiryLookupReference").value,password:document.getElementById("inquiryLookupPassword").value})});const data=await response.json();if(!response.ok)throw new Error(data.error||"문의 조회에 실패했습니다.");
+ document.getElementById("townInquiryLookupTitle").textContent=data.title;document.getElementById("townInquiryLookupMeta").textContent="문의 번호: "+data.reference+" · 접수일: "+new Date(data.createdAt).toLocaleString("ko-KR")+" · 상태: "+(data.status==="new"?"관리자 확인 대기":data.status);document.getElementById("townInquiryLookupMessage").textContent=data.message;document.getElementById("townInquiryLookupAnswer").textContent=data.aiAnswer||"아직 등록된 답변이 없습니다.";result.hidden=false;status.textContent="본인 문의를 확인했습니다.";
+ }catch(error){status.textContent=error.message;status.style.color="#a43f3f";}finally{button.disabled=false;}
 });
 </script>
  <script>
