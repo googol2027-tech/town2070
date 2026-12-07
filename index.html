@@ -1105,6 +1105,15 @@ async function renderPublicArchive(archive){
   const isMath=/수학/.test(bookKind+" "+title),isScience=/과학|빅히스토리/.test(bookKind+" "+title),isPhilosophy=/철학/.test(bookKind+" "+title);
   const escSvg=v=>esc(String(v));
   const frame=(inner,caption)=>'<figure class="book-visual" role="img" aria-label="'+esc(caption)+'"><svg viewBox="0 0 360 190" width="100%" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
+  if(isPhilosophy){
+   const thinkers=[["소크라테스","소크라테스","질문과 문답"],["플라톤","플라톤","이데아와 정의"],["아리스토텔레스","아리스토텔레스","논리와 자연 탐구"],["공자","공자","인과 예"],["맹자","맹자","성선과 정치"],["순자","순자","예와 질서"],["노자","노자","도와 무위"],["장자","장자","자유와 자연"],["붓다","붓다","연기와 해탈"],["아우구스티누스","아우구스티누스","신앙과 이성"],["토마스 아퀴나스","아퀴나스","신학과 철학"],["데카르트","데카르트","방법적 회의"],["스피노자","스피노자","실체와 자연"],["칸트","칸트","이성과 도덕"],["헤겔","헤겔","변증법과 역사"],["니체","니체","가치의 재평가"],["마르크스","마르크스","노동과 사회"],["키르케고르","키르케고르","실존과 선택"],["하이데거","하이데거","존재 물음"],["비트겐슈타인","비트겐슈타인","언어와 의미"]];
+   const thinker=thinkers.find(t=>topic.includes(t[0])||String(p.chapter||"").includes(t[0]));
+   if(thinker){
+    const hair=thinker[0]==="소크라테스"||thinker[0]==="플라톤"||thinker[0]==="아리스토텔레스"||thinker[0]==="공자"||thinker[0]==="노자"?"#75604e":"#4f6270";
+    const portrait='<rect width="360" height="190" rx="14" fill="#f1eee7"/><circle cx="180" cy="80" r="57" fill="#e4d8c4"/><path d="M128 74Q124 22 180 23Q236 22 232 74Q218 47 180 47Q145 47 128 74Z" fill="'+hair+'"/><ellipse cx="180" cy="83" rx="36" ry="43" fill="#d5a982"/><path d="M145 78Q155 65 166 77M194 77Q207 65 216 78" stroke="#54483e" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="165" cy="85" r="3" fill="#403a35"/><circle cx="198" cy="85" r="3" fill="#403a35"/><path d="M169 105Q180 113 192 105" stroke="#805b4d" stroke-width="2" fill="none"/><path d="M118 180Q122 131 180 129Q238 131 242 180Z" fill="#607b78"/><path d="M149 138L180 164L211 138" fill="none" stroke="#e9dfce" stroke-width="4"/><text x="180" y="18" text-anchor="middle" fill="#75634e" font-size="10" letter-spacing="2">PHILOSOPHER PROFILE</text><text x="180" y="177" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">'+thinker[1]+'</text>';
+    return frame(portrait,thinker[1]+'의 사상을 소개하는 미니멀 그래픽 초상 · '+thinker[2]);
+   }
+  }
   if(isMath){
    if(/자연수|정수|유리수|소수|무리수|실수|수의 확장|분수|순환소수|완비성|절댓값|구간과 부등식/.test(topic))return frame('<rect width="360" height="190" rx="14" fill="#eef3f6"/><path d="M35 105H325" stroke="#52677a" stroke-width="3"/><g fill="#fff" stroke="#5284a1" stroke-width="2"><circle cx="65" cy="105" r="17"/><circle cx="125" cy="105" r="17"/><circle cx="185" cy="105" r="17"/><circle cx="245" cy="105" r="17"/><circle cx="305" cy="105" r="17"/></g><g fill="#24465a" font-size="13" text-anchor="middle"><text x="65" y="110">ℕ</text><text x="125" y="110">ℤ</text><text x="185" y="110">ℚ</text><text x="245" y="110">ℝ</text><text x="305" y="110">ℂ</text></g><text x="180" y="45" text-anchor="middle" fill="#36536c" font-size="14">수의 체계는 필요에 따라 확장됩니다</text><text x="180" y="155" text-anchor="middle" fill="#36536c" font-size="11">자연수 ⊂ 정수 ⊂ 유리수 ⊂ 실수 ⊂ 복소수</text>','수 체계는 뺄셈·나눗셈·제곱근 등의 연산을 가능하게 하도록 확장됩니다.');
    if(/방정식|부등식|연립|판별식|근과 계수|문장제|인수분해|다항식|복소수|나머지정리|인수정리/.test(topic))return frame('<rect width="360" height="190" rx="14" fill="#f1f5f8"/><path d="M40 145H325M55 160V25" stroke="#52677a" stroke-width="2"/><path d="M75 135L290 35" stroke="#287b9b" stroke-width="3" fill="none"/><path d="M75 45Q180 205 290 45" stroke="#d18a4e" stroke-width="3" fill="none"/><circle cx="115" cy="117" r="5" fill="#287b9b"/><circle cx="250" cy="54" r="5" fill="#287b9b"/><text x="180" y="178" text-anchor="middle" fill="#36536c" font-size="12">식의 해는 그래프와 조건의 교점</text>','방정식의 해는 등식이 참이 되게 하는 값이며 그래프에서는 두 관계가 만나는 지점으로 볼 수 있습니다.');
@@ -1284,7 +1293,7 @@ async function renderPublicArchive(archive){
    if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg;}
   }
   if(hideInteriorImages)return "";
-  const candidate=bookVisual(p);
+  const candidate=bookVisual({...p,heading:String(p.chapter||"")+" "+String(p.heading||"")});
   if(candidate&&!chapterVisualSeen.has(candidate)){chapterVisualSeen.add(candidate);return '<div class="book-chapter-visual">'+candidate+'</div>';}
   return "";
  };
