@@ -1145,18 +1145,18 @@ async function renderPublicArchive(archive){
    }
   }
   if(type==="publication")bodyPages.length=Math.min(bodyPages.length,Math.max(0,maxBookPages-1-chapterEntries.length));
+  const tocRowsPerPage=5;
+  const tocPageCount=Math.max(1,Math.ceil(chapterEntries.length/tocRowsPerPage));
   const contentsRows=chapterEntries.map((p,i)=>{
    const start=bodyPages.indexOf(p);
    const end=i+1<chapterEntries.length?bodyPages.indexOf(chapterEntries[i+1]):bodyPages.length;
    const firstPage=start+tocPageCount+2,lastPage=Math.max(firstPage,end+tocPageCount+1);
-   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\s*(\d+)\s*[:.\-]?\s*/i,"제$1장. ");
+   const label=String(p.chapter||("제"+(i+1)+"부")).replace(/^Chapter\\s*(\\d+)\\s*[:.\\-]?\\s*/i,"제$1장. ");
    return label+" · "+firstPage+"–"+lastPage+"쪽";
   });
-   const tocRowsPerPage=5;
-   const tocPageCount=Math.max(1,Math.ceil(contentsRows.length/tocRowsPerPage));
+  const tocPages=Array.from({length:tocPageCount},(_,pageIndex)=>({
    heading:"목차",
-    body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).join("\n")
-      .replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ")
+   body:contentsRows.slice(pageIndex*tocRowsPerPage,(pageIndex+1)*tocRowsPerPage).join("\\n")
   }));
   chunks.splice(0,chunks.length,{...introPage,heading:"책 소개"},...tocPages,...bodyPages);
  }
