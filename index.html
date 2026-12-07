@@ -340,6 +340,29 @@ main{min-width:0}
 .citizen-profile-actions #citizenProfileSave:focus-visible{outline:2px solid #647d8a;outline-offset:2px}
 .citizen-profile-actions #citizenAccountDelete{background:#fff0ef!important;color:#a12626!important;border:1px solid #e5b9b6!important}
 @media(max-width:560px){#citizenAuthDialog{inset:12px;width:auto;max-width:none;max-height:none;height:auto;min-height:0;margin:auto;padding:16px;transform:none}#citizenAuthDialog .citizen-auth-form input{width:100%;max-width:100%;box-sizing:border-box;font-size:16px;min-height:44px}.citizen-account-widget{width:100%;justify-content:flex-end}.citizen-account-summary{max-width:190px}.topright{flex-wrap:wrap;justify-content:flex-end}}
+/* Final mobile auth-dialog viewport lock: override earlier dialog sizing rules */
+html,body{max-width:100%;overflow-x:hidden}
+#citizenAuthDialog{
+ position:fixed!important;
+ top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+ inset:auto!important;
+ transform:translate3d(-50%,-50%,0)!important;
+ width:min(410px,calc(100vw - 24px))!important;
+ min-width:0!important;max-width:calc(100vw - 24px)!important;
+ height:auto!important;max-height:calc(100dvh - 24px)!important;
+ margin:0!important;padding:18px!important;
+ box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+#citizenAuthDialog *{min-width:0;max-width:100%;box-sizing:border-box}
+#citizenAuthDialog .citizen-auth-form input{width:100%;font-size:16px}
+@media(max-width:560px){
+ #citizenAuthDialog{
+  top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;padding:15px!important;
+  transform:translate3d(-50%,-50%,0)!important;
+ }
+}
 </style>
 </head>
 <body>
