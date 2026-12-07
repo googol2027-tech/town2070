@@ -137,7 +137,7 @@ main{min-width:0}
 .notice{font-size:10px;color:#75848d;line-height:1.6;margin-top:12px}
 .footer{text-align:center;color:#9aa6ae;font-size:10px;padding:24px}
 .avatar img,.portrait img,#participantStatus img,#chatPeople img{cursor:zoom-in}
-.book-image-zoom-dialog{width:min(96vw,1400px);max-width:96vw;height:min(92dvh,900px);max-height:92dvh;padding:14px;background:#101820;border:1px solid #475569;border-radius:14px;overflow:hidden}.book-image-zoom-dialog::backdrop{background:rgba(0,0,0,.88)}.book-image-zoom-content{width:100%;height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}.book-image-zoom-content svg{display:block;width:max(100%,1100px);height:auto;max-width:none}.book-image-zoom-close{display:block;margin:0 0 10px auto;padding:8px 13px;border:0;border-radius:8px;background:#374151;color:#fff}
+.book-image-zoom-dialog{width:min(98vw,1840px);max-width:98vw;height:auto!important;min-height:0;max-height:94dvh;padding:10px;background:#101820;border:1px solid #475569;border-radius:14px;overflow:auto}.book-image-zoom-dialog::backdrop{background:rgba(0,0,0,.88)}.book-image-zoom-content{width:max-content;min-width:100%;height:auto!important;max-height:none;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}.book-image-zoom-content svg{display:block;width:1700px!important;max-width:none!important;height:auto!important;max-height:none!important}.book-image-zoom-close{display:block;margin:0 0 8px auto;padding:8px 13px;border:0;border-radius:8px;background:#374151;color:#fff}
 #profileImageDialog{width:min(92vw,760px);max-width:92vw;max-height:92vh;padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:#111827;color:white;overflow:auto}
 #profileImageDialog::backdrop{background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}
 #profileImageDialog img{display:block;width:100%;max-width:100%;max-height:82vh;object-fit:contain;border-radius:12px}
@@ -1085,6 +1085,30 @@ async function renderPublicArchive(archive){
  }
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
+ // Remove the entire redundant source page before parsing. Its edition marker may be
+ // in the page heading or in the body; the only meaningful body line is "목차".
+ if(explicitPages){
+  const filteredLines=[];let sourcePage=[];
+  const flushSourcePage=()=>{
+   if(!sourcePage.length)return;
+   const header=sourcePage[0].match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
+   const pageHeading=String(header?.[2]||"").trim();
+   const pageBody=sourcePage.slice(1).map(line=>line.trim()).filter(Boolean);
+   const hasEditionMarker=/TOWN2070-EDITION:/i.test(pageHeading)||pageBody.some(line=>/^TOWN2070-EDITION:/i.test(line));
+   const hasArchiveMarker=/TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(pageHeading)||pageBody.some(line=>/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line));
+   const onlyTocLabel=pageBody.filter(line=>!/^TOWN2070-EDITION:/i.test(line)&&!/^TOWN2070-FRONTMATTER-V1/i.test(line)&&!/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(line)).every(line=>/^(목차|차례)$/i.test(line));
+   const redundant=(hasEditionMarker||hasArchiveMarker)&&onlyTocLabel&&pageBody.length>0;
+   if(!redundant)filteredLines.push(...sourcePage);
+   sourcePage=[];
+  };
+  for(const line of lines){
+   if(/^(?:제)?\s*\d+\s*쪽[.．]/.test(line)){flushSourcePage();sourcePage=[line];}
+   else if(sourcePage.length)sourcePage.push(line);
+   else filteredLines.push(line);
+  }
+  flushSourcePage();
+  lines=filteredLines;
+ }
  if(explicitPages){
   let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false,currentSourcePageNumber=null;
   const chapterRanges=[];
@@ -2347,7 +2371,7 @@ async function loadLiveFeed(){
 
 /* 프로필 이미지 확대 기능 */
 (()=>{
-window.openBookTimelineZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.querySelector(".book-image-zoom-content").innerHTML="";});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;const zoomSvg=content.querySelector("svg");dialog.style.setProperty("height","auto","important");dialog.style.setProperty("min-height","0","important");content.style.setProperty("height","auto","important");content.style.setProperty("min-height","0","important");if(zoomSvg){zoomSvg.style.setProperty("display","block");zoomSvg.style.setProperty("width","min(1500px, 94vw)","important");zoomSvg.style.setProperty("max-width","none","important");zoomSvg.style.setProperty("height","auto","important");zoomSvg.style.setProperty("max-height","none","important");}if(!dialog.open)dialog.showModal();};
+window.openBookTimelineZoom=figure=>{if(!figure||!figure.classList.contains("book-big-history-zoom"))return;let dialog=document.getElementById("bookImageZoomDialog");if(!dialog){dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});dialog.addEventListener("close",()=>{dialog.querySelector(".book-image-zoom-content").innerHTML="";});}const content=dialog.querySelector(".book-image-zoom-content");content.innerHTML=figure.querySelector("svg").outerHTML;const zoomSvg=content.querySelector("svg");dialog.style.setProperty("height","auto","important");dialog.style.setProperty("min-height","0","important");content.style.setProperty("height","auto","important");content.style.setProperty("min-height","0","important");if(zoomSvg){zoomSvg.style.setProperty("display","block");zoomSvg.style.setProperty("width","1700px","important");zoomSvg.style.setProperty("min-width","1700px","important");zoomSvg.style.setProperty("max-width","none","important");zoomSvg.style.setProperty("height","auto","important");zoomSvg.style.setProperty("max-height","none","important");}if(!dialog.open)dialog.showModal();};
  const dialog=$("profileImageDialog");
  const largeImage=$("profileImageLarge");
  const closeButton=$("profileImageClose");
