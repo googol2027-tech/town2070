@@ -135,8 +135,7 @@ const BASE_CITIZEN_MEMORY = {
 };
 
 function isHumanCitizen(c) {
-  const identity = [c?.name,c?.job,c?.type,c?.category,c?.kind,c?.species]
-    .filter(Boolean).join(' ').toLowerCase();
+  const identity = JSON.stringify(c||{}).toLowerCase();
   return !/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal/.test(identity);
 }
 
@@ -196,7 +195,7 @@ async function saveCitizenMemoryUpdates(supabase, memories, updates, allowedName
   const rows=[];
   for(const item of updates.slice(0,12)){
     const name=cleanString(item?.name,40);
-    if(!allowedNames.has(name)||!isHumanCitizen({name}))continue;
+    if(!allowedNames.has(name)||!memories.has(name))continue;
     const current=memories.get(name)||{memory_model:{},episodic_memories:[],associations:[]};
     const episode=cleanString(item?.memory,260);
     const association=cleanString(item?.association,180);
@@ -231,6 +230,10 @@ ${JSON.stringify(context,null,2)}
 - 기억에 없는 사건이나 방문자의 과거 발언을 사실처럼 지어내지 마세요. 기억이 불확실하면 단정하지 마세요.
 - 시민별 차이를 유지하고, 한 시민의 기억이나 감정을 다른 시민에게 옮기지 마세요.
 - 방문자의 건강·정치·종교·성생활 등 민감한 개인정보, 비밀번호, 금융정보는 장기 기억으로 저장하지 마세요.
+- 대화가 끝나면 memoryUpdates 배열에 이후 행동에도 영향을 줄 만한 시민 자신의 새로운 경험만 기록하세요. 중요하지 않은 잡담은 저장하지 말고, 중요도는 1~5로 평가하되 3 이상인 기억만 제안하세요.
+- 기억은 짧고 구체적으로 작성하고, 실제 대화에서 확인된 사실만 기록하세요. 방문자에 관한 민감정보나 추측, 진단, 낙인 표현은 저장하지 마세요.
+- 새 경험이 기존 기억과 연결될 때만 association에 감정·주제 연상을 짧게 기록하세요. 중요 기억이 없다면 memoryUpdates는 빈 배열로 반환하세요.
+- 첫 대화에서도 시민이 실제로 나눈 의미 있는 경험이 있을 때만 기억을 제안하세요.
 `;
 }
 
@@ -671,6 +674,7 @@ ${memoryPrompt}
         throw new Error("첫 대화에 유효한 시민 대사가 없습니다.");
       }
       const participants = safeReplies.map(reply => reply.name);
+      await persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
 
       return res.status(200).json({
         participants,
