@@ -3,43 +3,49 @@ import {
   setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey
 } from '../lib/citizen-auth.js';
 
-function cleanUsername(value) {
-  return String(value || '').trim().normalize('NFKC');
-}
+function cleanUsername(value) { return String(value || '').trim().normalize('NFKC'); }
+function cleanNickname(value) { return String(value || '').trim().normalize('NFKC'); }
 function publicAccount(account, visitDays = 0, conversations = 0) {
   return {
-    id: account.id,
-    username: account.username,
-    status: account.status,
-    citizenshipType: account.citizenship_type,
-    citizenshipIssuedAt: account.citizenship_issued_at,
-    visitDays,
-    conversations,
-    requirements: { visitDays: 14, conversations: 14 }
+    id: account.id, username: account.username, nickname: account.nickname || account.username,
+    avatarDataUrl: account.avatar_data_url || '', status: account.status,
+    citizenshipType: account.citizenship_type, citizenshipIssuedAt: account.citizenship_issued_at,
+    visitDays, conversations, requirements: { visitDays: 14, conversations: 14 }
   };
 }
+function validNickname(value) { return /^[A-Za-z0-9가-힣_ -]{2,16}$/u.test(value); }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const action = String(req.query?.action || req.body?.action || '');
   try {
+    if (action === 'nickname-check' && req.method === 'GET') {
+      const nickname = cleanNickname(req.query?.nickname);
+      if (!validNickname(nickname)) return res.status(400).json({ available: false, error: '닉네임은 한글·영문·숫자·밑줄·하이픈·공백으로 2~16자 입력해 주세요.' });
+      const key = nickname.toLocaleLowerCase('ko-KR');
+      const { data, error } = await citizenDb().from('town2070_citizen_accounts')
+        .select('id').eq('nickname_key', key).maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ available: !data });
+    }
+
     if (action === 'register' && req.method === 'POST') {
       const username = cleanUsername(req.body?.username);
+      const nickname = cleanNickname(req.body?.nickname);
       const password = String(req.body?.password || '');
       if (!/^[A-Za-z0-9가-힣_-]{3,24}$/u.test(username)) {
         return res.status(400).json({ error: '시민 아이디는 한글·영문·숫자·밑줄·하이픈으로 3~24자 입력해 주세요.' });
       }
-      if (password.length < 10 || password.length > 128) {
-        return res.status(400).json({ error: '시민 비밀번호는 10자 이상 128자 이하로 입력해 주세요.' });
-      }
+      if (!validNickname(nickname)) return res.status(400).json({ error: '닉네임은 2~16자로 입력해 주세요.' });
+      if (password.length < 10 || password.length > 128) return res.status(400).json({ error: '시민 비밀번호는 10자 이상 128자 이하로 입력해 주세요.' });
       const supabase = citizenDb();
-      const usernameKey = username.toLocaleLowerCase('ko-KR');
       const passwordHash = await hashCitizenPassword(password);
       const { data, error } = await supabase.from('town2070_citizen_accounts').insert({
-        username, username_key: usernameKey, password_hash: passwordHash
-      }).select('id,username,status,citizenship_type,citizenship_issued_at,token_version,created_at').single();
+        username, username_key: username.toLocaleLowerCase('ko-KR'),
+        nickname, nickname_key: nickname.toLocaleLowerCase('ko-KR'), password_hash: passwordHash
+      }).select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at').single();
       if (error) {
-        if (error.code === '23505') return res.status(409).json({ error: '이미 사용 중인 시민 아이디입니다.' });
+        if (error.code === '23505') return res.status(409).json({ error: String(error.message || '').includes('nickname') ? '이미 사용 중인 닉네임입니다.' : '이미 사용 중인 시민 아이디입니다.' });
         throw error;
       }
       return res.status(201).json({ success: true, account: publicAccount(data) });
@@ -50,7 +56,7 @@ export default async function handler(req, res) {
       const password = String(req.body?.password || '');
       if (!username || !password) return res.status(400).json({ error: '시민 아이디와 시민 비밀번호를 입력해 주세요.' });
       const { data, error } = await citizenDb().from('town2070_citizen_accounts')
-        .select('id,username,status,citizenship_type,citizenship_issued_at,token_version,created_at,password_hash')
+        .select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at,password_hash')
         .eq('username_key', username.toLocaleLowerCase('ko-KR')).maybeSingle();
       if (error) throw error;
       if (!data || data.status !== 'active' || !(await verifyCitizenPassword(password, data.password_hash))) {
@@ -68,13 +74,49 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
 
+    if (action === 'profile' && req.method === 'POST') {
+      const account = await readCitizenSession(req);
+      if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
+      const nickname = cleanNickname(req.body?.nickname);
+      const avatarDataUrl = String(req.body?.avatarDataUrl || '');
+      if (!validNickname(nickname)) return res.status(400).json({ error: '닉네임은 2~16자로 입력해 주세요.' });
+      if (avatarDataUrl && (!/^data:image\/(jpeg|png|webp);base64,/.test(avatarDataUrl) || avatarDataUrl.length > 450000)) {
+        return res.status(400).json({ error: '프로필 이미지는 JPG·PNG·WebP 형식, 압축 후 330KB 이하로 등록해 주세요.' });
+      }
+      const supabase = citizenDb();
+      const { data: updated, error } = await supabase.from('town2070_citizen_accounts').update({
+        nickname, nickname_key: nickname.toLocaleLowerCase('ko-KR'),
+        avatar_data_url: avatarDataUrl || null, updated_at: new Date().toISOString()
+      }).eq('id', account.id)
+        .select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at').single();
+      if (error) {
+        if (error.code === '23505') return res.status(409).json({ error: '이미 사용 중인 닉네임입니다.' });
+        throw error;
+      }
+      return res.status(200).json({ success: true, account: publicAccount(updated) });
+    }
+
+    if (action === 'delete-account' && req.method === 'POST') {
+      const account = await readCitizenSession(req);
+      if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
+      const password = String(req.body?.password || '');
+      if (!password) return res.status(400).json({ error: '탈퇴 확인을 위해 시민 비밀번호를 입력해 주세요.' });
+      const { data, error: readError } = await citizenDb().from('town2070_citizen_accounts')
+        .select('id,password_hash').eq('id', account.id).maybeSingle();
+      if (readError) throw readError;
+      if (!data || !(await verifyCitizenPassword(password, data.password_hash))) return res.status(401).json({ error: '시민 비밀번호가 올바르지 않습니다.' });
+      const { error } = await citizenDb().from('town2070_citizen_accounts').delete().eq('id', account.id);
+      if (error) throw error;
+      clearCitizenCookie(res);
+      return res.status(200).json({ success: true });
+    }
+
     if (action === 'me' && req.method === 'GET') {
       const account = await readCitizenSession(req);
       if (!account) return res.status(200).json({ authenticated: false });
       const supabase = citizenDb();
       const { error: visitError } = await supabase.from('town2070_citizen_attendance')
-        .upsert({ account_id: account.id, visit_date: koreaDateKey() },
-          { onConflict: 'account_id,visit_date', ignoreDuplicates: true });
+        .upsert({ account_id: account.id, visit_date: koreaDateKey() }, { onConflict: 'account_id,visit_date', ignoreDuplicates: true });
       if (visitError) throw visitError;
       const [visits, talks] = await Promise.all([
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id),
@@ -82,20 +124,18 @@ export default async function handler(req, res) {
       ]);
       if (visits.error) throw visits.error;
       if (talks.error) throw talks.error;
-      const visitDays = visits.count || 0;
-      const conversations = talks.count || 0;
+      const visitDays = visits.count || 0, conversations = talks.count || 0;
       let current = account;
       if (account.citizenship_type === 'none' && visitDays >= 14 && conversations >= 14) {
         const { data, error } = await supabase.from('town2070_citizen_accounts')
           .update({ citizenship_type: 'general', citizenship_issued_at: new Date().toISOString(), updated_at: new Date().toISOString() })
           .eq('id', account.id).eq('citizenship_type', 'none')
-          .select('id,username,status,citizenship_type,citizenship_issued_at,token_version,created_at').maybeSingle();
+          .select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at').maybeSingle();
         if (error) throw error;
         if (data) current = data;
       }
       return res.status(200).json({ authenticated: true, account: publicAccount(current, visitDays, conversations) });
     }
-
     return res.status(404).json({ error: '요청한 시민 계정 기능을 찾을 수 없습니다.' });
   } catch (error) {
     console.error('Citizen auth API error:', error?.message);
