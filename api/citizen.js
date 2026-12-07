@@ -1,6 +1,6 @@
 import {
   citizenDb, hashCitizenPassword, verifyCitizenPassword,
-  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey
+  setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate
 } from '../lib/citizen-auth.js';
 
 function cleanUsername(value) { return String(value || '').trim().normalize('NFKC'); }
@@ -42,6 +42,11 @@ export default async function handler(req, res) {
     }
 
     if (action === 'register' && req.method === 'POST') {
+      const allowed = await checkCitizenAuthRate(req, 'register', 5, 3600);
+      if (!allowed) {
+        res.setHeader('Retry-After', '3600');
+        return res.status(429).json({ error: '가입 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. (최대 5회/1시간)' });
+      }
       const username = cleanUsername(req.body?.username);
       const nickname = cleanNickname(req.body?.nickname);
       const password = String(req.body?.password || '');
@@ -64,7 +69,19 @@ export default async function handler(req, res) {
     }
 
     if (action === 'login' && req.method === 'POST') {
+      const ipAllowed = await checkCitizenAuthRate(req, 'login-ip', 20, 900);
+      if (!ipAllowed) {
+        res.setHeader('Retry-After', '900');
+        return res.status(429).json({ error: '로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.' });
+      }
       const username = cleanUsername(req.body?.username);
+      if (username) {
+        const accountAllowed = await checkCitizenAuthRate(req, 'login-account', 10, 900, username.toLocaleLowerCase('ko-KR'));
+        if (!accountAllowed) {
+          res.setHeader('Retry-After', '900');
+          return res.status(429).json({ error: '이 아이디의 로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.' });
+        }
+      }
       const password = String(req.body?.password || '');
       if (!username || !password) return res.status(400).json({ error: '시민 아이디와 시민 비밀번호를 입력해 주세요.' });
       const { data, error } = await citizenDb().from('town2070_citizen_accounts')
