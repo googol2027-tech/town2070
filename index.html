@@ -984,6 +984,7 @@ function renderEvents(id){
 
 let cityNews=[];
 let cityNewsReactions=[];
+let liveCityEvent=null;
 async function loadCityNews(){
  try{
   const response=await fetch("/api/admin?action=public-events",{cache:"no-store"});
@@ -1000,14 +1001,14 @@ function renderCityNews(){
   var cards=[];
   for(var i=0;i<items.length;i++){
    var ev=items[i];
-   var reactions=cityNewsReactions.filter(function(r){return r.event_id===ev.id;});
+   var reactions=ev.id?cityNewsReactions.filter(function(r){return r.event_id===ev.id;}):[];
    var counts={};
    for(var j=0;j<reactions.length;j++){var reaction=reactions[j].reaction;counts[reaction]=(counts[reaction]||0)+1;}
    var own=reactions.find(function(r){return r.citizen_name===selected;});
    var choices=["기대돼요","걱정돼요","좋아요","관심 있어요"];
    var buttons=[];
-   for(var k=0;k<choices.length;k++){var choice=choices[k];buttons.push('<button type="button" data-news-reaction="'+ev.id+'" data-reaction="'+choice+'">'+choice+' '+(counts[choice]||0)+'</button>');}
-   cards.push('<div class="city-news-card"><div><b>'+town2070Icon(ev.icon||ev.category||"notice")+' '+escapeHtml(ev.title)+'</b><span class="tag">'+escapeHtml(ev.category||"소식")+'</span></div><div class="city-news-meta">'+new Date(ev.created_at).toLocaleString("ko-KR")+'</div><p style="font-size:11px;line-height:1.65;color:var(--muted);white-space:pre-wrap">'+escapeHtml(ev.content)+'</p><div class="city-news-actions">'+buttons.join("")+'</div><div class="city-news-meta">반응 시민 '+reactions.length+'명'+(own?' · '+escapeHtml(selected)+'의 반응: '+escapeHtml(own.reaction):'')+'</div></div>');
+   if(ev.id){for(var k=0;k<choices.length;k++){var choice=choices[k];buttons.push('<button type="button" data-news-reaction="'+ev.id+'" data-reaction="'+choice+'">'+choice+' '+(counts[choice]||0)+'</button>');}}
+   cards.push('<div class="city-news-card"><div><b>'+town2070Icon(ev.icon||ev.category||"notice")+' '+escapeHtml(ev.title)+'</b><span class="tag">'+escapeHtml(ev.category||"소식")+'</span></div><div class="city-news-meta">'+(ev.created_at?new Date(ev.created_at).toLocaleString("ko-KR"):"방금 전")+'</div><p style="font-size:11px;line-height:1.65;color:var(--muted);white-space:pre-wrap">'+escapeHtml(ev.content)+'</p><div class="city-news-actions">'+buttons.join("")+'</div><div class="city-news-meta">'+(ev.id?('반응 시민 '+reactions.length+'명'+(own?' · '+escapeHtml(selected)+'의 반응: '+escapeHtml(own.reaction):'')):'중앙 AI 실시간 알림')+'</div></div>');
   }
   el.innerHTML=cards.join("");
  }
