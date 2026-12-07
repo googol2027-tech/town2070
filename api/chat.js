@@ -342,6 +342,11 @@ function makeCitizenContext(citizens) {
 }
 
 
+const preparedChatContexts = new Map();
+function chatContextKey(citizens) {
+  return citizens.map(c => c.name).sort().join("|").slice(0, 3000);
+}
+
 async function loadRelationshipContext(citizenNames) {
   const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) return '';
@@ -491,8 +496,8 @@ async function generateJson(ai, prompt, maxTokens = 1200) {
     store: false,
     input: prompt,
     generation_config: {
-      max_output_tokens: Math.min(maxTokens, 1600),
-      thinking_level: 'low'
+      max_output_tokens: maxTokens,
+      thinking_level: 'medium'
     }
   });
 
@@ -527,6 +532,7 @@ export default async function handler(req, res) {
 
   if (
     action !== 'opening' &&
+    action !== 'prepare' &&
     (typeof body.message !== 'string' || body.message.length > 2000)
   ) {
     return res.status(400).json({
@@ -535,6 +541,26 @@ export default async function handler(req, res) {
   }
 
   const message = cleanString(body.message, 2000);
+  if (action === 'prepare') {
+    const citizens = makeCitizenContext(body.citizens);
+    if (!citizens.length) return res.status(400).json({ error: '시민 정보를 확인할 수 없습니다.' });
+    try {
+      const key = chatContextKey(citizens);
+      const [relationshipResult, memoryState] = await Promise.all([
+        loadRelationshipContext(citizens.map(c => c.name)).then(value => ({ value, error: null }), error => ({ value: '', error })),
+        loadCitizenMemoryContext(citizens)
+      ]);
+      preparedChatContexts.set(key, {
+        expiresAt: Date.now() + 90_000,
+        relationshipContext: relationshipResult.error ? '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.' : relationshipResult.value,
+        memoryState
+      });
+      return res.status(204).end();
+    } catch (error) {
+      console.error('Chat preparation failed:', error?.message);
+      return res.status(204).end();
+    }
+  }
 
   if (action !== 'opening') {
     const violation = isModerationViolation(message);
@@ -656,17 +682,30 @@ ${message}`;
     }
 
     const allowedNames = new Set(citizens.map(c => c.name));
-    const [relationshipResult, memoryState] = await Promise.all([
-      loadRelationshipContext([...allowedNames]).then(
-        value => ({ value, error: null }),
-        error => ({ value: '', error })
-      ),
-      loadCitizenMemoryContext(citizens)
-    ]);
-    let relationshipContext = relationshipResult.value;
-    if (relationshipResult.error) {
-      console.error('Chat relationship context unavailable:', relationshipResult.error);
-      relationshipContext = '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.';
+    const contextKey = chatContextKey(citizens);
+    let prepared = preparedChatContexts.get(contextKey);
+    if (prepared && prepared.expiresAt <= Date.now()) {
+      preparedChatContexts.delete(contextKey);
+      prepared = null;
+    }
+    let relationshipContext, memoryState;
+    if (prepared) {
+      relationshipContext = prepared.relationshipContext;
+      memoryState = prepared.memoryState;
+      preparedChatContexts.delete(contextKey);
+    } else {
+      const [relationshipResult, loadedMemoryState] = await Promise.all([
+        loadRelationshipContext([...allowedNames]).then(
+          value => ({ value, error: null }),
+          error => ({ value: '', error })
+        ),
+        loadCitizenMemoryContext(citizens)
+      ]);
+      relationshipContext = relationshipResult.error
+        ? '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.'
+        : relationshipResult.value;
+      memoryState = loadedMemoryState;
+      if (relationshipResult.error) console.error('Chat relationship context unavailable:', relationshipResult.error);
     }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
     const memoryPrompt = memoryInstructions(memoryState.context);
@@ -734,7 +773,7 @@ ${speechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, 1600);
+      const parsed = await generateJson(ai, prompt, 3600);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -755,7 +794,7 @@ ${speechPrompt}
         throw new Error("첫 대화에 유효한 시민 대사가 없습니다.");
       }
       const participants = safeReplies.map(reply => reply.name);
-      await persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
+      void persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
 
       return res.status(200).json({
         participants,
