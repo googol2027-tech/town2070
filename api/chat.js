@@ -192,12 +192,6 @@ async function loadCitizenMemoryContext(citizens) {
       const row=(data||[]).find(x=>x.citizen_name===c.name);
       if(row)fallback.set(c.name,{memory_model:row.memory_model||defaultCitizenMemory(c),episodic_memories:Array.isArray(row.episodic_memories)?row.episodic_memories:[],associations:Array.isArray(row.associations)?row.associations:[]});
     }
-    const missing=eligible.filter(c=>!(data||[]).some(x=>x.citizen_name===c.name));
-    if(missing.length){
-      const rows=missing.map(c=>({citizen_name:c.name,memory_model:defaultCitizenMemory(c),episodic_memories:[],associations:[]}));
-      const {error:insertError}=await supabase.from('town2070_citizen_memory').upsert(rows,{onConflict:'citizen_name',ignoreDuplicates:true});
-      if(insertError)throw insertError;
-    }
     return {context:formatMemoryContext(fallback),memories:fallback,supabase};
   } catch(error) {
     console.error('Citizen long-term memory unavailable:',error?.message);
