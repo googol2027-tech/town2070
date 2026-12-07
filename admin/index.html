@@ -331,12 +331,11 @@ function buildPagedBook(chapters,introduction){
  let page=3;
  chapters.forEach((c,i)=>{
   const first=page,last=page+c.pages.length-1;
+  const pageTopics=c.pages.map(p=>{const [heading]=p.split("::");return page+++"쪽 "+heading;}).join(" · ");
+  const summary=String(c.pages[0]||"").split("::")[1]||"";
   toc.push("제"+(i+1)+"장. "+c.title+"  ·  "+first+"–"+last+"쪽");
-  c.pages.forEach(p=>{
-   const [heading,body]=p.split("::");
-   toc.push(page+"쪽 "+heading+" — "+String(body||"").slice(0,64));
-   page++;
-  });
+  toc.push(summary.slice(0,68));
+  toc.push(pageTopics);
  });
  const blocks=["TOWN2070-FRONTMATTER-V1","제 1쪽. 책 소개",introduction||"이 책은 TOWN 2070의 시민과 독자를 위해 주제를 체계적으로 정리한 교양 자료입니다. 각 장의 핵심 내용을 살펴보고, 설명과 사례를 통해 자신의 관점으로 생각을 확장해 보세요.","","제 2쪽. 목차",...toc,""];
  page=3;
