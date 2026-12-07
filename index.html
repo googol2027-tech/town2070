@@ -375,6 +375,29 @@ main{min-width:0}
 .book-reader.is-fullscreen .book-page{overflow:auto}
 .book-reader.is-fullscreen .book-page-inner{overflow:visible}
 
+
+/* 책 탐색 버튼 정렬 및 삽화 표시 보정 */
+.book-reader-controls{display:grid!important;grid-template-columns:auto auto 1fr auto!important;align-items:center!important;justify-content:initial!important;gap:8px!important}
+.book-reader-controls [data-book-first]{margin:0!important;justify-self:start}
+.book-reader-controls [data-book-prev]{justify-self:start}
+.book-reader-controls [data-book-next]{justify-self:end}
+.book-reader-controls [data-book-current]{justify-self:center}
+.book-reader.is-fullscreen .book-reader-controls{display:none!important}
+.book-reader.is-fullscreen .book-reader-toolbar [data-book-fullscreen]{order:2}
+.book-reader.is-fullscreen .book-reader-toolbar [data-book-controls-toggle]{order:1}
+.book-reader.is-fullscreen .book-page-inner{height:auto!important;min-height:100%!important}
+.book-reader.is-fullscreen .book-visual{flex:0 0 auto!important;width:100%!important;max-height:42vh!important;min-height:0!important;overflow:visible!important}
+.book-reader.is-fullscreen .book-visual img,.book-reader.is-fullscreen .book-visual svg{max-height:38vh!important;width:auto!important;max-width:100%!important;object-fit:contain!important}
+.book-reader.is-fullscreen .book-page-copy{flex:0 0 auto!important}
+.book-reader.is-fullscreen .book-review{flex:0 0 auto!important}
+.book-reader.is-fullscreen .book-page{overflow:auto!important}
+.book-reader.is-fullscreen .book-reader-pages{overflow:hidden!important}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{display:grid!important}
+@media(max-width:700px){
+ .book-reader-controls{grid-template-columns:auto auto 1fr auto!important;gap:5px!important}
+ .book-reader-controls button{padding:7px 8px!important;font-size:11px!important}
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -1008,7 +1031,8 @@ if(!window.__townBookNavigationBound){
   const page=event.target.closest("[data-book-page]");
   if(page&&!event.target.closest("button,a")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
  });
- document.addEventListener("keydown",event=>{
+ document.addEventListener("change",event=>{const fontSelect=event.target.closest?.("[data-book-font-select]");if(!fontSelect)return;const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);});
+document.addEventListener("keydown",event=>{
   const reader=event.target.closest?.("[data-book-reader]");
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
  });
