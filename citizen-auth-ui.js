@@ -62,6 +62,7 @@ function openCitizenProfile(){
  $citizen("citizenProfilePanel").classList.remove("hidden");
  $citizen("citizenLoginTab").classList.remove("active");$citizen("citizenRegisterTab").classList.remove("active");
  $citizen("citizenProfileNickname").value=currentCitizenAccount.nickname||currentCitizenAccount.username;
+ $citizen("citizenProfileCard").innerHTML=renderCitizenCard(currentCitizenAccount);
  $citizen("citizenProfilePreview").src=currentCitizenAccount.avatarDataUrl||"";
  pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";profileNicknameCheckedValue="";
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
@@ -90,7 +91,7 @@ $citizen("citizenProfileBack").addEventListener("click",()=>{ $citizen("citizenP
 $citizen("citizenProfileSave").addEventListener("click",async()=>{
  const nickname=$citizen("citizenProfileNickname").value.trim(),error=$citizen("citizenProfileError");
  if(nickname!==currentCitizenAccount.nickname&&nickname!==currentCitizenAccount.username&&profileNicknameCheckedValue!==nickname){error.textContent="닉네임 중복 확인을 먼저 해 주세요.";return;}
- try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});renderCitizenAccount({...currentCitizenAccount,...data.account});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");}
+ try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});$citizen("citizenProfileCard").innerHTML=renderCitizenCard({...currentCitizenAccount,...data.account});renderCitizenAccount({...currentCitizenAccount,...data.account,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");}
  catch(e){error.textContent=e.message;}
 });
 $citizen("citizenAccountDelete").addEventListener("click",async()=>{
@@ -99,7 +100,7 @@ $citizen("citizenAccountDelete").addEventListener("click",async()=>{
  try{await citizenAuthRequest("delete-account",{password});renderCitizenAccount(null);citizenAuthSwitch("login");alert("시민 계정 탈퇴가 완료되었습니다.");citizenAuthDialog.close();}
  catch(e){$citizen("citizenProfileError").textContent=e.message;}
 });
-$citizen("citizenWelcomeClose").addEventListener("click",()=>{$citizen("citizenWelcomePanel").classList.add("hidden");citizenAuthDialog.close();});
+$citizen("citizenWelcomeClose").addEventListener("click",()=>{$citizen("citizenWelcomePanel").classList.add("hidden");$citizen("citizenLoginForm").classList.remove("hidden");$citizen("citizenLoginTab").classList.add("active");$citizen("citizenRegisterTab").classList.remove("active");$citizen("citizenLoginError").textContent="가입이 완료되었습니다. 시민 비밀번호를 입력해 로그인해 주세요.";});
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
  try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";renderCitizenAccount(data.account);citizenAuthDialog.close();}
