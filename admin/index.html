@@ -599,217 +599,24 @@ async function loadCitizenAccounts(){
   count.textContent="총 "+accounts.length+"개 계정";
   host.innerHTML=accounts.map(account=>{
    const type=account.citizenship_type==="special"?"특별시민권":account.citizenship_type==="general"?"일반시민권":"미취득";
-   const suspended=account.status!=="active";
-   const action=account.citizenship_type==="special"
-    ?'<button type="button" class="secondary" data-citizen-rights="revoke_special" data-account-id="'+usageEscape(account.id)+'">특별시민권 회수</button>'
-    :'<button type="button" data-citizen-rights="grant_special" data-account-id="'+usageEscape(account.id)+'" '+(suspended?'disabled':'')+'>특별시민권 발급</button>';
-   return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.username)+'</strong><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+action+'</div></div></article>';
+   const suspended=account.status!=="active",id=usageEscape(account.id);
+   let actions="";
+   if(!suspended){
+    if(account.citizenship_type==="none")actions+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
+    if(account.citizenship_type==="general")actions+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
+    if(account.citizenship_type!=="special")actions+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
+    if(account.citizenship_type==="special")actions+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
+   }
+   return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">시민 아이디: '+usageEscape(account.username)+'</div><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+actions+'</div></div></article>';
   }).join("")||'<p class="muted">가입한 시민 계정이 없습니다.</p>';
   host.querySelectorAll("[data-citizen-rights]").forEach(button=>button.addEventListener("click",async()=>{
-   const isGrant=button.dataset.citizenRights==="grant_special";
-   const promptText=isGrant?"이 계정에 특별시민권을 발급할까요?":"특별시민권을 회수하고 일반시민권으로 변경할까요?";
-   if(!confirm(promptText))return;
+   const labels={grant_general:"일반시민권 발급",revoke_general:"일반시민권 회수",grant_special:"특별시민권 발급",revoke_special:"특별시민권 회수"};
+   const operation=button.dataset.citizenRights;
+   if(!confirm("이 계정에 "+labels[operation]+" 작업을 진행할까요?"))return;
    button.disabled=true;
-   try{
-    await request("/api/admin?action=citizen-rights",{method:"POST",body:JSON.stringify({accountId:button.dataset.accountId,operation:button.dataset.citizenRights})});
-    status(isGrant?"특별시민권을 발급했습니다.":"특별시민권을 회수했습니다.");
-    await loadCitizenAccounts();
-   }catch(error){status(error.message,true);button.disabled=false;}
+   try{await request("/api/admin?action=citizen-rights",{method:"POST",body:JSON.stringify({accountId:button.dataset.accountId,operation})});status(labels[operation]+"을 완료했습니다.");await loadCitizenAccounts();}
+   catch(error){status(error.message,true);button.disabled=false;}
   }));
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
-$("openCitizenAccounts").addEventListener("click",()=>showAdminSection("citizenAccounts"));
-$("refreshCitizenAccounts").addEventListener("click",loadCitizenAccounts);
 
-function showAdminSection(section){
- const home=$("adminSections"), display=$("displaySettingsPanel"), citizens=$("citizenManagementPanel"), citizenAccounts=$("citizenAccountsPanel"), stats=$("statsPanel"), events=$("eventsPanel"), relationships=$("relationshipManagementPanel"), archive=$("archivePanel"), moderated=$("moderatedMessagesPanel");
- home.hidden=!!section; archive.hidden=section!=="archive"; display.hidden=section!=="display"; citizens.hidden=section!=="citizens"; citizenAccounts.hidden=section!=="citizenAccounts"; stats.hidden=section!=="stats"; events.hidden=section!=="events";
- home.classList.toggle("hidden",!!section); archive.classList.toggle("hidden",section!=="archive"); display.classList.toggle("hidden",section!=="display"); citizens.classList.toggle("hidden",section!=="citizens"); citizenAccounts.classList.toggle("hidden",section!=="citizenAccounts"); stats.classList.toggle("hidden",section!=="stats"); events.classList.toggle("hidden",section!=="events"); relationships.classList.toggle("hidden",section!=="relationships"); moderated.classList.toggle("hidden",section!=="moderated");
- if(section==="events"){
-  events.hidden=false; events.classList.remove("hidden"); loadManagedEvents().catch(e=>status(e.message,true)); events.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="stats"){
-  stats.hidden=false;stats.classList.remove("hidden");loadStats().catch(e=>status(e.message,true));stats.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="display"){
-  if(!Array.isArray(config.menu)||!config.menu.length) config.menu=structuredClone(defaults.menu);
-  if(!Array.isArray(config.citizens)) config.citizens=structuredClone(defaults.citizens);
-  render();
-  display.hidden=false; display.classList.remove("hidden");
-  display.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="citizens"){
-  render();
-  citizens.hidden=false; citizens.classList.remove("hidden");
-  citizens.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="archive"){
-  renderArchiveManager();loadArchiveComments().catch(e=>status(e.message,true));archive.hidden=false;archive.classList.remove("hidden");archive.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="moderated"){
-  moderated.hidden=false;moderated.classList.remove("hidden");loadModeratedMessages().catch(e=>status(e.message,true));moderated.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="citizenAccounts"){
-  citizenAccounts.hidden=false;citizenAccounts.classList.remove("hidden");loadCitizenAccounts();citizenAccounts.scrollIntoView({behavior:"smooth",block:"start"});
- } else if(section==="relationships"){
-  renderRelationshipManager();relationships.hidden=false;relationships.classList.remove("hidden");relationships.scrollIntoView({behavior:"smooth",block:"start"});
- } else {
-  home.hidden=false; home.classList.remove("hidden");
- }
-}
-
-let managedEvents=[];
-const eventCategoryIcons={공지:"ⓘ",사건:"⚑",행사:"✳",뉴스:"▤",교통:"⇄",경제:"₩",환경:"♧",안전:"△",문화:"◉",정책:"§",기술:"⌘",기타:"◇"};
-const eventCategoryColors={공지:"#64748b",사건:"#c2413b",행사:"#b7791f",뉴스:"#2563a6",교통:"#0f766e",경제:"#15803d",환경:"#4d7c0f",안전:"#d97706",문화:"#7c3aed",정책:"#475569",기술:"#0e7490",기타:"#64748b"};
-function syncEventIcon(){const category=$("eventCategory").value; $("eventIcon").value=eventCategoryIcons[category]||eventCategoryIcons.기타; $("eventIcon").style.color=eventCategoryColors[category]||eventCategoryColors.기타; $("eventIconHint").textContent=category+" 분류 아이콘 · 단색";}
-function resetEventForm(){
- $("eventId").value=""; $("eventTitle").value=""; $("eventCategory").value="공지"; syncEventIcon();
- $("eventContent").value=""; $("eventPublished").checked=true;
- $("saveEvent").textContent="소식 등록";
-}
-async function loadManagedEvents(){
- const d=await request("/api/admin?action=events"); managedEvents=d.events||[];
- const reactions=d.reactions||[];
- $("managedEvents").innerHTML=managedEvents.map(ev=>{
-  const rows=reactions.filter(r=>r.event_id===ev.id);
-  return '<div class="citizen"><div class="row"><div><strong>'+escapeHtml(ev.icon||"📢")+' '+escapeHtml(ev.title)+'</strong><div class="muted">'+escapeHtml(ev.category)+' · '+(ev.published?'홈페이지 공개':'비공개')+' · '+new Date(ev.created_at).toLocaleString("ko-KR")+'</div></div><div class="citizen-actions"><button type="button" class="secondary" data-edit-event="'+ev.id+'">수정</button><button type="button" class="secondary" data-delete-event="'+ev.id+'">삭제</button></div></div><p>'+escapeHtml(ev.content)+'</p><strong>시민 반응 '+rows.length+'건</strong>'+ (rows.map(r=>'<div style="padding:7px 0;border-top:1px solid #edf1f3"><b>'+escapeHtml(r.citizen_name)+'</b> · '+escapeHtml(r.reaction)+'<div class="muted">'+escapeHtml(r.comment||"의견 없음")+'</div><button type="button" class="secondary" data-delete-reaction="'+r.id+'">반응 삭제</button></div>').join("")||'<p class="muted">아직 시민 반응이 없습니다.</p>')+'</div>';
- }).join("")||'<p class="muted">등록된 소식이 없습니다.</p>';
- $("managedEvents").querySelectorAll("[data-edit-event]").forEach(b=>b.onclick=()=>{const ev=managedEvents.find(x=>x.id===b.dataset.editEvent);if(!ev)return;$("eventId").value=ev.id;$("eventTitle").value=ev.title;$("eventCategory").value=eventCategoryIcons[ev.category]?ev.category:"기타";syncEventIcon();$("eventContent").value=ev.content;$("eventPublished").checked=ev.published;$("saveEvent").textContent="수정 내용 저장";$("eventsPanel").scrollIntoView({behavior:"smooth"});});
- $("managedEvents").querySelectorAll("[data-delete-event]").forEach(b=>b.onclick=async()=>{if(!confirm("이 소식과 시민 반응 기록을 모두 삭제할까요?"))return;try{await request("/api/admin?action=event-delete",{method:"POST",body:JSON.stringify({id:b.dataset.deleteEvent})});await loadManagedEvents();status("소식이 삭제되었습니다.");}catch(e){status(e.message,true);}});
- $("managedEvents").querySelectorAll("[data-delete-reaction]").forEach(b=>b.onclick=async()=>{if(!confirm("이 시민 반응을 삭제할까요?"))return;try{await request("/api/admin?action=event-reaction-delete",{method:"POST",body:JSON.stringify({id:b.dataset.deleteReaction})});await loadManagedEvents();status("시민 반응이 삭제되었습니다.");}catch(e){status(e.message,true);}});
-}
-$("resetEvent").addEventListener("click",resetEventForm);
-$("eventCategory").addEventListener("change",syncEventIcon);
-syncEventIcon();
-$("saveEvent").addEventListener("click",async()=>{try{const event={id:$("eventId").value||undefined,title:$("eventTitle").value,category:$("eventCategory").value,icon:$("eventIcon").value,content:$("eventContent").value,published:$("eventPublished").checked};await request("/api/admin?action=event-save",{method:"POST",body:JSON.stringify({event})});resetEventForm();await loadManagedEvents();status("도시 소식이 저장되었습니다.");}catch(e){status(e.message,true);}});
-
-$("openDisplaySettings").addEventListener("click",()=>showAdminSection("display"));
-$("openStats").addEventListener("click",()=>showAdminSection("stats"));
-$("openEvents").addEventListener("click",()=>showAdminSection("events"));
-$("openArchive").addEventListener("click",()=>showAdminSection("archive"));
-$("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통계를 새로 불러왔습니다.")).catch(e=>status(e.message,true)));
-$("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
-$("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
-$("openModeratedMessages").addEventListener("click",()=>showAdminSection("moderated"));
-$("refreshModeratedMessages").addEventListener("click",()=>loadModeratedMessages().catch(e=>status(e.message,true)));
-$("moderatedSource").addEventListener("change",()=>loadModeratedMessages().catch(e=>status(e.message,true)));
-async function loadModeratedMessages(){
- const source=$("moderatedSource").value;
- const result=await request("/api/admin?action=moderated-messages&limit=200"+(source?"&source="+encodeURIComponent(source):""));
- const rows=result.messages||[];
- $("moderatedMessagesList").innerHTML=rows.length?rows.map(item=>'<article class="citizen"><div class="row"><strong>'+escapeHtml(item.source_type==="citizen"?"시민 · "+(item.citizen_name||"이름 미상"):"방문자")+'</strong><span class="muted">'+new Date(item.created_at).toLocaleString("ko-KR")+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+escapeHtml(item.original_text)+'</p></article>').join(""):'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
-}
-
-
-async function loadArchiveComments(){
- const filter=$("archiveCommentFilter").value;
- const d=await request("/api/admin?action=archive-comments-admin&status="+encodeURIComponent(filter));
- const comments=d.comments||[];
- $("managedArchiveComments").innerHTML=comments.map(c=>{const book=(c.item_type==="library"?config.archive.library:config.archive.publications).find(x=>x.id===c.item_id);return '<article class="citizen"><b>'+escapeHtml(book?.title||"삭제된 도서")+' · '+c.page_number+'쪽</b><div class="muted">'+escapeHtml(c.author_name)+' · '+(c.author_type==="citizen"?"시민":"방문자")+' · '+escapeHtml(new Date(c.created_at).toLocaleString("ko-KR"))+' · '+escapeHtml(c.status)+'</div><p>'+escapeHtml(c.comment)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-comment-status="resolved" data-comment-id="'+escapeHtml(c.id)+'">처리 완료</button><button type="button" class="secondary" data-comment-status="hidden" data-comment-id="'+escapeHtml(c.id)+'">숨김</button><button type="button" class="secondary" data-comment-status="visible" data-comment-id="'+escapeHtml(c.id)+'">공개</button></div></article>';}).join("")||'<p class="muted">해당 상태의 댓글이 없습니다.</p>';
- $("managedArchiveComments").querySelectorAll("[data-comment-status]").forEach(b=>b.onclick=async()=>{try{await request("/api/admin?action=archive-comment-status",{method:"POST",body:JSON.stringify({id:b.dataset.commentId,status:b.dataset.commentStatus})});await loadArchiveComments();status("댓글 상태를 변경했습니다.");}catch(e){status(e.message,true);}});
-}
-if($("refreshArchiveComments"))$("refreshArchiveComments").addEventListener("click",()=>loadArchiveComments().catch(e=>status(e.message,true)));
-if($("archiveCommentFilter"))$("archiveCommentFilter").addEventListener("change",()=>loadArchiveComments().catch(e=>status(e.message,true)));
-let standaloneBookCatalog=[];
-let standaloneBookCatalogLoaded=false;
-let standaloneBookCatalogLoading=false;
-async function loadStandaloneBookCatalog(){
- if(standaloneBookCatalogLoaded||standaloneBookCatalogLoading)return;
- standaloneBookCatalogLoading=true;
- try{
-  const response=await fetch("/books/catalog.json",{cache:"no-cache"});
-  if(!response.ok)throw new Error("전문 서적 목록을 불러오지 못했습니다.");
-  const data=await response.json();
-  standaloneBookCatalog=Array.isArray(data.books)?data.books:[];
-  standaloneBookCatalogLoaded=true;
-  renderArchiveManager();
- }catch(error){status(error.message,true);}
- finally{standaloneBookCatalogLoading=false;}
-}
-function renderArchiveManager(){
- const timeline=config.archive.timeline||[],library=config.archive.library||[],publications=config.archive.publications||[];
- const managedLibrary=[...standaloneBookCatalog.map(book=>({...book,...(library.find(item=>item.id===book.id)||{}),sourceBookId:book.id})),...library.filter(item=>!standaloneBookCatalog.some(book=>book.id===item.id))];
- if(!standaloneBookCatalogLoaded&&!standaloneBookCatalogLoading)loadStandaloneBookCatalog();
- $("publicationAuthor").innerHTML=(config.citizens||[]).map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
- $("managedTimeline").innerHTML=timeline.map(x=>'<div class="citizen"><b>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</b><div class="muted">'+(x.published?'공개':'비공개')+' · '+escapeHtml((x.citizens||[]).join(', '))+'</div><p>'+escapeHtml(x.content)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-timeline="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-timeline="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 타임라인 기록이 없습니다.</p>';
- $("managedLibrary").innerHTML=managedLibrary.map(x=>'<div class="citizen"><b>'+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.author||"저자 미상")+' · '+escapeHtml(x.category||x.genre||"전문 서적")+' · '+(x.published!==false?'공개':'비공개')+(x.sourceBookId?' · 전문 서적 원본 파일':'')+'</div><p>'+escapeHtml(x.description||"")+(x.pageCount?' · '+escapeHtml(String(x.pageCount))+'쪽':'')+'</p><div class="citizen-actions"><button type="button" class="secondary" data-toggle-library="'+escapeHtml(x.id)+'">'+(x.published!==false?'비공개로 전환':'공개로 전환')+'</button>'+(x.sourceBookId?'<span class="muted">본문·제목은 원본 JSON 파일에서 관리</span>':'<button type="button" class="secondary" data-edit-library="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-library="'+escapeHtml(x.id)+'">삭제</button>')+'</div></div>').join('')||'<p class="muted">등록된 자료가 없습니다.</p>';
- $("managedTimeline").querySelectorAll("[data-edit-timeline]").forEach(b=>b.onclick=()=>{const x=timeline.find(v=>v.id===b.dataset.editTimeline);if(!x)return;$("timelineEditId").value=x.id;$("timelineYear").value=x.year;$("timelineDate").value=x.date||"";$("timelineTitle").value=x.title;$("timelineContent").value=x.content;$("timelineCitizens").value=(x.citizens||[]).join(", ");$("timelinePublished").checked=x.published!==false;$("saveTimeline").textContent="수정 내용 저장";});
- $("managedTimeline").querySelectorAll("[data-delete-timeline]").forEach(b=>b.onclick=()=>{if(!confirm("이 타임라인 기록을 삭제할까요?"))return;config.archive.timeline=config.archive.timeline.filter(x=>x.id!==b.dataset.deleteTimeline);renderArchiveManager();status("기록을 삭제했습니다. 변경사항 저장을 눌러 반영하세요.");});
- $("managedLibrary").querySelectorAll("[data-edit-library]").forEach(b=>b.onclick=()=>{const x=library.find(v=>v.id===b.dataset.editLibrary);if(!x)return;$("libraryEditId").value=x.id;$("libraryTitle").value=x.title;$("libraryAuthor").value=x.author||"";$("libraryCover").value=x.coverUrl||"";$("libraryCategory").value=x.category;$("libraryDescription").value=x.description||"";$("libraryContent").value=x.content||"";$("libraryPublished").checked=x.published!==false;$("saveLibrary").textContent="수정 내용 저장";});
- $("managedLibrary").querySelectorAll("[data-delete-library]").forEach(b=>b.onclick=()=>{if(!confirm("이 도서관 자료를 삭제할까요?"))return;config.archive.library=config.archive.library.filter(x=>x.id!==b.dataset.deleteLibrary);renderArchiveManager();status("자료를 삭제했습니다. 변경사항 저장을 눌러 반영하세요.");});
- $("managedLibrary").querySelectorAll("[data-toggle-library]").forEach(b=>b.onclick=()=>{let x=config.archive.library.find(v=>v.id===b.dataset.toggleLibrary);if(!x){const book=standaloneBookCatalog.find(v=>v.id===b.dataset.toggleLibrary);if(!book)return;x={id:book.id,sourceBookId:book.id,title:book.title,author:book.author||"",category:book.category||book.genre||"전문 서적",description:book.description||"",published:book.published!==false};config.archive.library.push(x);}x.published=x.published===false;renderArchiveManager();status((x.published?"서적을 공개":"서적을 비공개")+"로 변경했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");});
- $("managedPublications").innerHTML=publications.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(x=>'<div class="citizen"><b>'+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.date)+' · '+escapeHtml(x.genre)+' · '+escapeHtml(x.author)+' · '+(x.published===false?'비공개':'공개')+'</div><p>'+escapeHtml((x.content||'').slice(0,220))+'</p><div class="citizen-actions"><button type="button" class="secondary" data-toggle-publication="'+escapeHtml(x.id)+'">'+(x.published===false?'공개로 전환':'비공개로 전환')+'</button><button type="button" class="secondary" data-edit-publication="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-publication="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">아직 등록된 간행물이 없습니다.</p>';
- $("managedPublications").querySelectorAll("[data-edit-publication]").forEach(b=>b.onclick=()=>{const x=publications.find(v=>v.id===b.dataset.editPublication);if(!x)return;$("publicationEditId").value=x.id;$("publicationDate").value=x.date||"";$("publicationIssueNo").value=x.issueNo||"";$("publicationCover").value=x.coverUrl||"";$("publicationGenre").value=x.genre||"에세이";$("publicationAuthor").value=x.author||"";$("publicationTitle").value=x.title||"";$("publicationContent").value=x.content||"";$("publicationPublished").checked=x.published!==false;$("savePublication").textContent="수정 내용 저장";});
- $("managedPublications").querySelectorAll("[data-delete-publication]").forEach(b=>b.onclick=()=>{if(!confirm("이 간행물 글을 삭제할까요?"))return;config.archive.publications=config.archive.publications.filter(x=>x.id!==b.dataset.deletePublication);renderArchiveManager();status("간행물 글을 삭제했습니다. 변경사항 저장을 눌러 반영하세요.");});
- $("managedPublications").querySelectorAll("[data-toggle-publication]").forEach(b=>b.onclick=()=>{const x=config.archive.publications.find(v=>v.id===b.dataset.togglePublication);if(!x)return;x.published=x.published===false;renderArchiveManager();status((x.published?"간행물을 공개":"간행물을 비공개")+"로 변경했습니다. 변경사항 저장을 눌러 반영하세요.");});
-}
-function resetTimeline(){ $("timelineEditId").value="";$("timelineYear").value="2047";$("timelineDate").value="";$("timelineTitle").value="";$("timelineContent").value="";$("timelineCitizens").value="";$("timelinePublished").checked=true;$("saveTimeline").textContent="기록 등록"; }
-function resetLibrary(){ $("libraryEditId").value="";$("libraryTitle").value="";$("libraryAuthor").value="";$("libraryCover").value="";$("libraryCategory").value="도시 문서";$("libraryDescription").value="";$("libraryContent").value="";$("libraryPublished").checked=true;$("saveLibrary").textContent="자료 등록"; }
-function resetPublication(){ $("publicationEditId").value="";$("publicationDate").value=new Date().toISOString().slice(0,10);$("publicationIssueNo").value=(config.archive.publications.length+1)+"호";$("publicationCover").value="";$("publicationGenre").value="에세이";$("publicationAuthor").selectedIndex=0;$("publicationTitle").value="";$("publicationContent").value="";$("publicationPublished").checked=true;$("savePublication").textContent="글 저장";}
-$("resetTimeline").addEventListener("click",resetTimeline);$("resetLibrary").addEventListener("click",resetLibrary);$("resetPublication").addEventListener("click",resetPublication);
-$("saveTimeline").addEventListener("click",()=>{const title=$("timelineTitle").value.trim(),content=$("timelineContent").value.trim();if(!title||!content){status("사건 제목과 내용을 입력해 주세요.",true);return;}const item={id:$("timelineEditId").value||"timeline-"+crypto.randomUUID(),year:Number($("timelineYear").value),date:$("timelineDate").value.trim(),title,content,citizens:$("timelineCitizens").value.split(",").map(x=>x.trim()).filter(Boolean),published:$("timelinePublished").checked};const i=config.archive.timeline.findIndex(x=>x.id===item.id);if(i>=0)config.archive.timeline[i]=item;else config.archive.timeline.push(item);config.archive.timeline.sort((a,b)=>a.year-b.year);resetTimeline();renderArchiveManager();status("타임라인 기록을 입력했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");});
-$("saveLibrary").addEventListener("click",()=>{const title=$("libraryTitle").value.trim(),description=$("libraryDescription").value.trim(),content=$("libraryContent").value.trim();if(!title||(!description&&!content)){status("자료 제목과 설명 또는 본문을 입력해 주세요.",true);return;}const item={id:$("libraryEditId").value||"library-"+crypto.randomUUID(),title,author:$("libraryAuthor").value.trim(),coverUrl:$("libraryCover").value.trim(),category:$("libraryCategory").value,description,content,published:$("libraryPublished").checked};const i=config.archive.library.findIndex(x=>x.id===item.id);if(i>=0)config.archive.library[i]=item;else config.archive.library.push(item);resetLibrary();renderArchiveManager();status("도서관 자료를 입력했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");});
-$("savePublication").addEventListener("click",()=>{const title=$("publicationTitle").value.trim(),content=$("publicationContent").value.trim(),author=$("publicationAuthor").value;if(!title||!content||!author){status("필자, 제목, 본문을 입력해 주세요.",true);return;}const item={id:$("publicationEditId").value||"publication-"+crypto.randomUUID(),date:$("publicationDate").value||new Date().toISOString().slice(0,10),issueNo:$("publicationIssueNo").value.trim()||((config.archive.publications.length+1)+"호"),coverUrl:$("publicationCover").value.trim(),genre:$("publicationGenre").value,author,title,content,published:$("publicationPublished").checked};const n=config.archive.publications.findIndex(x=>x.id===item.id);if(n>=0)config.archive.publications[n]=item;else config.archive.publications.push(item);resetPublication();renderArchiveManager();status("간행물 글을 입력했습니다. 변경사항 저장을 눌러 반영하세요.");});
-function relationshipLabel(r){
- if(r.type==="friend")return "친구";
- if(r.type==="acquaintance")return "지인";
- const labels={parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"기타 가족"};
- return "가족 · "+(labels[r.role]||"기타 가족");
-}
-function renderAdminRelationshipGraph(){
- const host=$("adminRelationshipGraph"), people=config.citizens||[], source=config.relationships||[];
- if(!people.length){host.innerHTML="<p class=muted>등록된 시민이 없습니다.</p>";return;}
- const width=760,height=Math.max(300,people.length>8?420:340),cx=width/2,cy=height/2,rx=Math.min(290,width/2-65),ry=Math.min(145,height/2-65);
- const pos=new Map(people.map((c,i)=>[c.name,{x:cx+rx*Math.cos(-Math.PI/2+2*Math.PI*i/people.length),y:cy+ry*Math.sin(-Math.PI/2+2*Math.PI*i/people.length)}]));
- const labels={parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"가족"};
- const edges=source.filter(r=>pos.has(r.from)&&pos.has(r.to)&&r.from!==r.to);
- const lines=edges.map(r=>{const a=pos.get(r.from),b=pos.get(r.to),label=r.type==="family"?"가족·"+(labels[r.role]||"기타"):r.type==="acquaintance"?"지인":"친구";return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#9bb5bf" stroke-width="2"/><text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-6}" text-anchor="middle" font-size="11" fill="#526b76">${escapeHtml(label)}</text>`;}).join("");
- const nodes=people.map(c=>{const p=pos.get(c.name);return `<g><circle cx="${p.x}" cy="${p.y}" r="25" fill="#e8f1f4" stroke="#6f9aa8" stroke-width="2"/><text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#294653">${escapeHtml(c.name)}</text></g>`;}).join("");
- host.innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="시민 관계망" style="width:100%;height:auto;min-height:260px;background:#f8fafb;border-radius:12px">${lines}${nodes}</svg>`;
- $("adminRelationshipCount").textContent=`시민 ${people.length}명 · 관계 ${edges.length}개`;
-}
-function renderRelationshipManager(){
- if(!Array.isArray(config.relationships))config.relationships=(config.citizens||[]).filter(c=>c.friend&&(config.citizens||[]).some(p=>p.name===c.friend&&p.name!==c.name)).map(c=>({from:c.name,to:c.friend,type:"friend",role:""}));
- const options=config.citizens.map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
- $("relationshipFrom").innerHTML=options;$("relationshipTo").innerHTML=options;
- $("relationshipType").onchange=()=>$("familyRoleWrap").classList.toggle("hidden",$("relationshipType").value!=="family");
- renderAdminRelationshipGraph();
- $("managedRelationships").innerHTML=config.relationships.map((r,i)=>'<div class="citizen"><div class="row"><div><strong>'+escapeHtml(r.from)+' ↔ '+escapeHtml(r.to)+'</strong><div class="muted">'+escapeHtml(relationshipLabel(r))+'</div></div><div class="citizen-actions"><button type="button" class="secondary" data-edit-relationship="'+i+'">수정</button><button type="button" class="secondary" data-delete-relationship="'+i+'">삭제</button></div></div></div>').join("")||'<p class="muted">등록된 관계가 없습니다.</p>';
- $("managedRelationships").querySelectorAll("[data-edit-relationship]").forEach(b=>b.onclick=()=>{
-  const i=Number(b.dataset.editRelationship),r=config.relationships[i];if(!r)return;
-  $("relationshipEditIndex").value=String(i);$("relationshipFrom").value=r.from;$("relationshipTo").value=r.to;
-  $("relationshipType").value=r.type;$("relationshipRole").value=r.role||"parent";
-  $("familyRoleWrap").classList.toggle("hidden",r.type!=="family");$("saveRelationship").textContent="관계 수정 저장";
- });
- $("managedRelationships").querySelectorAll("[data-delete-relationship]").forEach(b=>b.onclick=()=>{
-  const i=Number(b.dataset.deleteRelationship);if(!confirm("이 관계를 삭제할까요?"))return;
-  config.relationships.splice(i,1);renderRelationshipManager();status("관계를 삭제했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
- });
-}
-function resetRelationshipForm(){
- $("relationshipEditIndex").value="";$("relationshipType").value="friend";$("relationshipRole").value="parent";
- $("familyRoleWrap").classList.add("hidden");$("saveRelationship").textContent="관계 등록";
- if($("relationshipFrom").options.length)$("relationshipFrom").selectedIndex=0;
- if($("relationshipTo").options.length)$("relationshipTo").selectedIndex=Math.min(1,$("relationshipTo").options.length-1);
-}
-$("resetRelationship").addEventListener("click",resetRelationshipForm);
-$("saveRelationship").addEventListener("click",()=>{
- const from=$("relationshipFrom").value,to=$("relationshipTo").value,type=$("relationshipType").value,role=$("relationshipRole").value;
- if(!from||!to){status("시민을 먼저 등록해 주세요.",true);return;}
- if(from===to){status("자기 자신과의 관계는 등록할 수 없습니다.",true);return;}
- const relation={from,to,type,role:type==="family"?role:""};
- const index=$("relationshipEditIndex").value;
- if(index!=="")config.relationships[Number(index)]=relation;
- else{
-  if(config.relationships.some(r=>r.from===from&&r.to===to&&r.type===type&&r.role===relation.role)){status("이미 등록된 관계입니다.",true);return;}
-  config.relationships.push(relation);
- }
- renderRelationshipManager();resetRelationshipForm();status("관계를 등록했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
-});
-
-document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
-$("loginForm").addEventListener("submit",async event=>{event.preventDefault();const username=$("username").value.trim();const rememberUsername=$("rememberUsername").checked;try{await request("/api/admin?action=login",{method:"POST",body:JSON.stringify({username,password:$("password").value,rememberMe:$("rememberSession").checked})});try{if(rememberUsername)localStorage.setItem("town2070_admin_username",username);else localStorage.removeItem("town2070_admin_username");}catch{}$("password").value="";$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();loadServiceUsage();status("로그인되었습니다.")}catch(e){status(e.message,true)}});
-$("addCitizenBtn").onclick=()=>{if(config.citizens.length>=50){status("시민은 최대 50명까지 등록할 수 있습니다.",true);return;}const citizen={id:"citizen-"+crypto.randomUUID(),name:"새 시민 "+(config.citizens.length+1),job:"",age:null,image:"",mood:"",personality:"",bio:"",likes:"",status:"",friend:"",speechFormality:"adaptive",speechStyle:"",innerWorldAuto:true};if(isHumanCitizenAdmin(citizen))citizen.innerWorld=defaultInnerWorld(citizen.name,citizen);config.citizens.push(citizen);render();};
-
-$("saveBtn").onclick=async()=>{try{const d=await request("/api/admin",{method:"PUT",body:JSON.stringify({config:collect()})});config=d.config;status(d.migrationWarning?("설정은 저장되었습니다. 다만 "+d.migrationWarning):"설정이 저장되었습니다. 메인 화면에 자동 반영됩니다.",Boolean(d.migrationWarning))}catch(e){status(e.message,true)}};
-$("reloadBtn").onclick=()=>load().then(()=>status("설정을 다시 불러왔습니다.")).catch(e=>status(e.message,true));
-$("refreshServiceUsage").onclick=()=>loadServiceUsage();
-$("logoutBtn").onclick=async()=>{try{await request("/api/admin?action=logout",{method:"POST",body:"{}"});location.reload()}catch(e){status(e.message,true)}};
-try{const savedUsername=localStorage.getItem("town2070_admin_username");if(savedUsername){$("username").value=savedUsername;$("rememberUsername").checked=true;}}catch{}
-(async()=>{try{const d=await request("/api/admin?action=me");if(d.authenticated){$("login").classList.add("hidden");$("editor").classList.remove("hidden");await load();loadServiceUsage()}}catch(e){}})();
-</script>
-</body></html>
