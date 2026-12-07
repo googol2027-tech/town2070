@@ -60,8 +60,12 @@ async function checkCitizenNickname(value,statusId,remember){
  catch(error){$citizen(statusId).textContent=error.message;}
 }
 async function citizenLogout(){
- try{await citizenAuthRequest("logout",{});renderCitizenAccount(null);alert("로그아웃했습니다.");}
- catch(error){alert(error.message);}
+ try{
+  await citizenAuthRequest("logout",{});
+  renderCitizenAccount(null);
+  citizenAuthOpen("login");
+  $citizen("citizenLoginError").textContent="로그아웃했습니다. 다시 로그인하거나 시민 가입을 진행할 수 있습니다.";
+ }catch(error){alert(error.message);}
 }
 async function openCitizenProfile(){
  if(!currentCitizenAccount)return;
@@ -79,6 +83,7 @@ async function openCitizenProfile(){
  const profilePreview=$citizen("citizenProfilePreview");profilePreview.hidden=!currentCitizenAccount.avatarDataUrl;if(currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarDataUrl;else profilePreview.removeAttribute("src");
  pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";profileNicknameCheckedValue="";
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
+ if(!citizenAuthDialog.open)citizenAuthDialog.showModal();
 }
 function readCompressedAvatar(file){
  return new Promise((resolve,reject)=>{
