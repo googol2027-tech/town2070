@@ -19,6 +19,18 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const action = String(req.query?.action || req.body?.action || '');
   try {
+    if (action === 'username-check' && req.method === 'GET') {
+      const username = cleanUsername(req.query?.username);
+      if (!/^[A-Za-z0-9가-힣_-]{3,24}$/u.test(username)) {
+        return res.status(400).json({ available: false, error: '시민 아이디는 한글·영문·숫자·밑줄·하이픈으로 3~24자 입력해 주세요.' });
+      }
+      const key = username.toLocaleLowerCase('ko-KR');
+      const { data, error } = await citizenDb().from('town2070_citizen_accounts')
+        .select('id').eq('username_key', key).maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ available: !data });
+    }
+
     if (action === 'nickname-check' && req.method === 'GET') {
       const nickname = cleanNickname(req.query?.nickname);
       if (!validNickname(nickname)) return res.status(400).json({ available: false, error: '닉네임은 한글·영문·숫자·밑줄·하이픈·공백으로 2~16자 입력해 주세요.' });
