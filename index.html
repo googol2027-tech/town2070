@@ -893,8 +893,8 @@ async function renderPublicArchive(archive){
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
-  const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");r.classList.add("is-fullscreen");fs.textContent="×";fs.setAttribute("aria-label","전체 화면 닫기");fs.title="전체 화면 닫기";return;}
-  const spread=event.target.closest("[data-book-spread-toggle]");if(spread){const r=spread.closest("[data-book-reader]");const two=r.dataset.bookSpread!=="two";r.dataset.bookSpread=two?"two":"one";spread.textContent=two?"한 쪽씩 보기":"두 쪽 펼쳐 보기";spread.setAttribute("aria-pressed",String(two));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
+  const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
+  const spread=event.target.closest("[data-book-spread-toggle]");if(spread){const r=spread.closest("[data-book-reader]");const two=r.dataset.bookSpread!=="two";r.dataset.bookSpread=two?"two":"one";spread.textContent=two?"한 쪽씩 보기":"두 쪽 펼쳐 보기";spread.setAttribute("aria-pressed",String(two));if(!r.classList.contains("is-fullscreen")){const fs=r.querySelector("[data-book-fullscreen]");if(fs)fs.click();}window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const jump=event.target.closest("[data-book-jump]");
   if(jump){const reader=jump.closest("[data-book-reader]");if(reader)window.goToBookPage(reader,Number(jump.dataset.bookJump));return;}
   const first=event.target.closest("[data-book-first]");
@@ -909,11 +909,11 @@ if(!window.__townBookNavigationBound){
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
  });
 }
-window.turnBookPage=function(reader,delta){if(!reader||!reader.matches("[data-book-reader]"))return;const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;const current=Number(reader.dataset.currentPage)||0;window.goToBookPage(reader,current+delta*step);};
+window.turnBookPage=function(reader,delta){
  if(!reader||!reader.matches("[data-book-reader]"))return;
- const pages=[...reader.querySelectorAll("[data-book-page]")];if(!pages.length)return;
- let current=Number(reader.dataset.currentPage||0);if(!Number.isInteger(current)||current<0||current>=pages.length)current=pages.findIndex(p=>!p.hidden);if(current<0)current=0;
- window.goToBookPage(reader,current+delta);
+ const current=Number(reader.dataset.currentPage)||0;
+ const step=reader.classList.contains("is-fullscreen")&&reader.dataset.bookSpread==="two"?2:1;
+ window.goToBookPage(reader,current+delta*step);
 };
 window.loadBookReview=async function(panel){
  if(!panel||panel.dataset.loaded==="1")return;
