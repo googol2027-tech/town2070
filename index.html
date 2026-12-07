@@ -1078,8 +1078,8 @@ async function renderPublicArchive(archive){
     .replace(/TOWN2070-EDITION:[^\\s]*/gi,"")
     .replace(/TOWN2070-FRONTMATTER-V1/gi,"")
     .replace(/^TOWN\\s*2070\\s*[·|]\\s*아카이브\\s*원고$/i,"")
-    .trim()).filter(line=>line&&!/^(목차|차례)$/i.test(line));
-   const hasTocLabel=/^(목차|차례)$/i.test(heading)||all.some(line=>/^(목차|차례)$/i.test(line));
+    .trim()).filter(line=>line&&!/^(목차|차례|아카이브\\s*원고\\s*목차)$/i.test(line));
+   const hasTocLabel=/^(목차|차례|아카이브\\s*원고\\s*목차)$/i.test(heading)||all.some(line=>/^(목차|차례)$/i.test(line));
    const redundant=pageNo>1&&hasEdition&&hasTocLabel&&meaningful.length===0;
    if(!redundant)filtered.push(...pending,...page);
    pending=[];page=[];
