@@ -331,9 +331,8 @@ function buildPagedBook(chapters,introduction){
  let page=3;
  chapters.forEach((c,i)=>{
   const first=page,last=page+c.pages.length-1;
-  const summary=String(c.pages[0]||"").split("::").slice(1).join("::").replace(/\s+/g," ").slice(0,110);
   const pageTopics=c.pages.map(p=>{const [heading]=p.split("::");return page+++"쪽 · "+heading;});
-  topicRows.push(["제"+(i+1)+"장. "+c.title+" · "+first+"–"+last+"쪽",summary,...pageTopics].join("\n"));
+  topicRows.push(["제"+(i+1)+"장. "+c.title+" · "+first+"–"+last+"쪽",...pageTopics].join("\n"));
  });
  const tocPageCount=Math.max(1,topicRows.length);
  topicRows.forEach((row,i)=>{topicRows[i]=row.replace(/( · )(\d+)–(\d+)쪽/,(_,sep,a,b)=>sep+(Number(a)+tocPageCount-1)+"–"+(Number(b)+tocPageCount-1)+"쪽").replace(/(^|\n)(\d+)쪽 /g,(_,lead,n)=>lead+(Number(n)+tocPageCount-1)+"쪽 ");});
