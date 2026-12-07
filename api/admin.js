@@ -109,6 +109,7 @@ function cleanConfig(value) {
     throw new Error('시민 이름은 비어 있을 수 없고 서로 달라야 합니다.');
   }
   const clean = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  const isHumanCitizenConfig = c => !/(^|[^a-z])ai([^a-z]|$)|인공지능|동물|반려|로봇|robot|animal|식물|plant|botanical/.test([c?.name,c?.job,c?.personality,c?.bio,c?.likes].map(v=>String(v||'')).join(' ').toLowerCase());
   const relationshipTypes = new Set(['friend', 'acquaintance', 'family']);
   const familyRoles = new Set(['parent', 'spouse', 'child', 'sibling', 'grandparent', 'grandchild', 'other']);
   const relationships = Array.isArray(value.relationships) ? value.relationships.slice(0, 500) : [];
@@ -180,8 +181,8 @@ function cleanConfig(value) {
        visible: c.visible !== false,
       memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
       speechStyle: clean(c.speechStyle, 500),
-      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive'
-      innerWorld: {
+      speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive',
+      innerWorld: isHumanCitizenConfig(c) ? {
         memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
         emotionalIntensity: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalIntensity ?? 55))),
         emotionalWarmth: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalWarmth ?? 60))),
@@ -191,7 +192,7 @@ function cleanConfig(value) {
         values: clean(c.innerWorld?.values, 700),
         habits: clean(c.innerWorld?.habits, 700),
         keywordMemories: clean(c.innerWorld?.keywordMemories, 3000)
-      }
+      } : null
     }))
   };
 }
