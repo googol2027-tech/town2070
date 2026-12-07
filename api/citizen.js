@@ -149,6 +149,36 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, account: publicAccount(updated) });
     }
 
+    if (action === 'password-change' && req.method === 'POST') {
+      const account = await readCitizenSession(req);
+      if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
+      const ipAllowed = await checkCitizenAuthRate(req, 'password-change-ip', 10, 900);
+      const accountAllowed = await checkCitizenAuthRate(req, 'password-change-account', 5, 900, account.username);
+      if (!ipAllowed || !accountAllowed) {
+        res.setHeader('Retry-After', '900');
+        return res.status(429).json({ error: '비밀번호 변경 요청이 많습니다. 15분 후 다시 시도해 주세요.' });
+      }
+      const currentPassword = String(req.body?.currentPassword || '');
+      const newPassword = String(req.body?.newPassword || '');
+      if (!currentPassword || newPassword.length < 10 || newPassword.length > 128) {
+        return res.status(400).json({ error: '현재 비밀번호를 입력하고, 새 비밀번호는 10~128자로 설정해 주세요.' });
+      }
+      if (currentPassword === newPassword) return res.status(400).json({ error: '새 비밀번호는 현재 비밀번호와 다르게 설정해 주세요.' });
+      const { data, error: readError } = await citizenDb().from('town2070_citizen_accounts')
+        .select('id,password_hash,token_version').eq('id', account.id).maybeSingle();
+      if (readError) throw readError;
+      if (!data || !(await verifyCitizenPassword(currentPassword, data.password_hash))) {
+        return res.status(401).json({ error: '현재 비밀번호가 올바르지 않습니다.' });
+      }
+      const newHash = await hashCitizenPassword(newPassword);
+      const { error: updateError } = await citizenDb().from('town2070_citizen_accounts')
+        .update({ password_hash: newHash, token_version: Number(data.token_version || 1) + 1, updated_at: new Date().toISOString() })
+        .eq('id', account.id);
+      if (updateError) throw updateError;
+      clearCitizenCookie(res);
+      return res.status(200).json({ success: true, reLoginRequired: true });
+    }
+
     if (action === 'delete-account' && req.method === 'POST') {
       const account = await readCitizenSession(req);
       if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
