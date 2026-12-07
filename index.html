@@ -137,7 +137,7 @@ main{min-width:0}
 .notice{font-size:10px;color:#75848d;line-height:1.6;margin-top:12px}
 .footer{text-align:center;color:#9aa6ae;font-size:10px;padding:24px}
 .avatar img,.portrait img,#participantStatus img,#chatPeople img{cursor:zoom-in}
-.book-image-zoom-dialog{width:min(96vw,1400px);max-width:96vw;height:min(92dvh,900px);max-height:92dvh;padding:14px;background:#101820;border:1px solid #475569;border-radius:14px;overflow:hidden}.book-image-zoom-dialog::backdrop{background:rgba(0,0,0,.88)}.book-image-zoom-content{width:100%;height:calc(100% - 48px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}.book-image-zoom-content svg{display:block;width:max(100%,1100px);height:auto;max-width:none}.book-image-zoom-close{display:block;margin:0 0 10px auto;padding:8px 13px;border:0;border-radius:8px;background:#374151;color:#fff}
+.book-image-zoom-dialog{width:min(96vw,1400px);max-width:96vw;height:auto;max-height:92dvh;padding:12px;background:#101820;border:1px solid #475569;border-radius:14px;overflow:hidden}.book-image-zoom-dialog::backdrop{background:rgba(0,0,0,.88)}.book-image-zoom-content{width:100%;height:auto;max-height:calc(92dvh - 66px);overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y}.book-image-zoom-content svg{display:block;width:max(100%,1100px);height:auto;max-width:none}.book-image-zoom-close{display:block;margin:0 0 8px auto;padding:7px 12px;border:0;border-radius:8px;background:#374151;color:#fff}
 #profileImageDialog{width:min(92vw,760px);max-width:92vw;max-height:92vh;padding:12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:#111827;color:white;overflow:auto}
 #profileImageDialog::backdrop{background:rgba(0,0,0,.88);backdrop-filter:blur(5px)}
 #profileImageDialog img{display:block;width:100%;max-width:100%;max-height:82vh;object-fit:contain;border-radius:12px}
@@ -1063,7 +1063,7 @@ async function renderPublicArchive(archive){
  const chunks=[];let chapter="",heading="",buffer="";
  const explicitPages=lines.some(line=>/^(?:제)?\s*\d+\s*쪽[.．]/.test(line));
  if(explicitPages){
-  let chapterStart=false,pendingChapterStart=false,currentPageHeading="",skipArchiveTocPage=false;
+  let chapterStart=false,currentPageHeading="",skipArchiveTocPage=false,lastChapterBoundary=0;
   const flushExplicit=()=>{
    if(!buffer.trim())return;
    chunks.push({chapter,heading,body:buffer.trim(),pageNumber:chunks.length+1,chapterStart});
@@ -1076,8 +1076,14 @@ async function renderPublicArchive(archive){
      continue;
     }
     flushExplicit();
-    chapter=line;
-    pendingChapterStart=true;
+    const sectionPages=chunks.slice(lastChapterBoundary);
+    if(sectionPages.length){
+     sectionPages.forEach((page,index)=>{page.chapter=line;page.chapterStart=index===0;});
+     lastChapterBoundary=chunks.length;
+    }else{
+     chapter=line;
+     chapterStart=true;
+    }
     continue;
    }
    const pm=line.match(/^(?:제)?\s*(\d+)\s*쪽[.．]\s*(.*)$/);
@@ -1086,12 +1092,10 @@ async function renderPublicArchive(archive){
     heading=pm[2]||chapter;
     currentPageHeading=heading;
     skipArchiveTocPage=/^아카이브\s*원고\s*목차$/.test(String(heading).trim());
-    if(pendingChapterStart){chapterStart=true;pendingChapterStart=false;}
     continue;
    }
    if(!skipArchiveTocPage&&!/^(총\s*\d+\s*쪽|TOWN2070-EDITION:|TOWN2070-FRONTMATTER-V1)/i.test(line))buffer+=(buffer?"\n":"")+line;
-  }
-  flushExplicit();
+  }  flushExplicit();
  }else{
   let chapterStart=false;
   const flush=()=>{if(buffer.trim()){chunks.push({chapter,heading,body:buffer.trim(),chapterStart});buffer="";heading="";chapterStart=false;}};
@@ -1107,7 +1111,7 @@ async function renderPublicArchive(archive){
   }
   flush();
  }
- chunks.splice(0,chunks.length,...chunks.filter(p=>{const heading=String(p.heading||"").trim(),body=String(p.body||"");return !/아카이브\s*원고\s*목차/i.test(heading)&&!/(?:^|\n)아카이브\s*원고\s*목차(?:\n|$)/i.test(body);}));
+ chunks.splice(0,chunks.length,...chunks.filter(p=>{const heading=String(p.heading||"").trim(),body=String(p.body||"");const archiveCover=/TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(body);return !/아카이브\s*원고\s*목차/i.test(heading)&&!/(?:^|\n)아카이브\s*원고\s*목차(?:\n|$)/i.test(body)&&!(heading==="목차"&&archiveCover);}));
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
