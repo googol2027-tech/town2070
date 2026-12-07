@@ -30,7 +30,9 @@ function renderCitizenAccount(account){
  openButton.classList.add("hidden");summary.classList.remove("hidden");
  summary.innerHTML='<strong>'+escapeHtml(account.nickname||account.username)+'</strong> · '+citizenshipLabel(account.citizenshipType)+
   '<small>누적 방문 '+Number(account.visitDays||0)+'/14일 · 유효 대화 '+Number(account.conversations||0)+'/14회</small>'+
+  (account.citizenshipType==="special"?'<button type="button" id="citizenEventOpen">도시 사건 등록</button>':'')+
   '<button type="button" id="citizenProfileOpen">개인정보 수정</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
+ if(account.citizenshipType==="special")$citizen("citizenEventOpen").addEventListener("click",openCitizenEventDialog);
  $citizen("citizenProfileOpen").addEventListener("click",openCitizenProfile);
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
@@ -82,6 +84,33 @@ function readCompressedAvatar(file){
    img.src=reader.result;};reader.readAsDataURL(file);
  });
 }
+
+function openCitizenEventDialog(){
+ const dialog=$citizen("citizenEventDialog");
+ if(!currentCitizenAccount||currentCitizenAccount.citizenshipType!=="special")return;
+ $citizen("citizenEventStatus").textContent="";
+ $citizen("citizenEventForm").reset();
+ if(!dialog.open)dialog.showModal();
+}
+async function submitCitizenEvent(event){
+ event.preventDefault();
+ const button=$citizen("citizenEventSubmit"),status=$citizen("citizenEventStatus");
+ button.disabled=true;status.textContent="안전 심사 중…";
+ try{
+  const payload={title:$citizen("citizenEventTitle").value.trim(),category:$citizen("citizenEventCategory").value,content:$citizen("citizenEventContent").value.trim()};
+  const response=await fetch("/api/admin?action=citizen-event-submit",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({event:payload})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"사건을 등록하지 못했습니다.");
+  status.textContent=data.message||"등록 요청을 처리했습니다.";
+  if(data.moderation==="approved"){
+   setTimeout(()=>{$citizen("citizenEventDialog").close();if(typeof loadCityNews==="function")loadCityNews();},1100);
+  }else{
+   $citizen("citizenEventTitle").value="";$citizen("citizenEventContent").value="";
+  }
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
+}
+$citizen("citizenEventClose").addEventListener("click",()=>$citizen("citizenEventDialog").close());
+$citizen("citizenEventForm").addEventListener("submit",submitCitizenEvent);
 $citizen("citizenAuthOpen").addEventListener("click",()=>citizenAuthOpen("login"));
 $citizen("citizenAuthClose").addEventListener("click",()=>citizenAuthDialog.close());
 $citizen("citizenLoginTab").addEventListener("click",()=>citizenAuthSwitch("login"));
