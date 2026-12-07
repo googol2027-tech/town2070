@@ -62,22 +62,25 @@ function renderCitizenAccount(account){
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
 const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_issued_v2:";
-function showCitizenshipCelebration(account,noticeType="first",change=null){
+function showCitizenshipStatusNotice(account,kind){
  const name=escapeHtml(account.nickname||account.username);
- if(change&&change.action==="revoke_special"){
-  $citizen("citizenshipCelebrationTitle").textContent="특별시민권 박탈 안내";
-  $citizen("citizenshipCelebrationText").innerHTML="<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>특별시민권이 박탈</strong>되었습니다. 일반시민권은 유지되며 특별시민 전용 권한은 이용할 수 없습니다.";
- }else if(change&&change.action==="revoke_general"){
-  $citizen("citizenshipCelebrationTitle").textContent="일반시민권 박탈 안내";
-  $citizen("citizenshipCelebrationText").innerHTML="<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>일반시민권이 박탈</strong>되었습니다. 현재 계정은 방문자 상태로 변경되었으며 시민권 전용 권한을 이용할 수 없습니다.";
- }else if(noticeType==="concise"){
-  const special=account.citizenshipType==="special";
-  $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득 안내":"일반시민권 취득 안내";
-  $citizen("citizenshipCelebrationText").innerHTML="<strong>"+name+"</strong>님, "+(special?"특별시민권":"일반시민권")+"을 취득했습니다.";
+ let title="",message="";
+ if(kind==="revoke_special"){
+  title="특별시민권 박탈 안내";
+  message="<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>특별시민권이 박탈</strong>되었습니다. 일반시민권은 유지됩니다.";
+ }else if(kind==="revoke_general"){
+  title="일반시민권 박탈 안내";
+  message="<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>일반시민권이 박탈</strong>되었습니다. 현재 계정은 방문자 상태입니다.";
+ }else if(kind==="first_general"){
+  title="일반시민권 취득을 축하합니다!";
+  message="축하합니다, <strong>"+name+"</strong>님! 타운 2070의 정식 시민이 되셨습니다.";
  }else{
-  $citizen("citizenshipCelebrationTitle").textContent="일반시민권 취득을 축하합니다!";
-  $citizen("citizenshipCelebrationText").innerHTML="축하합니다, <strong>"+name+"</strong>님! 타운 2070의 정식 시민이 되셨습니다. 시민권과 함께 더 많은 참여 기회가 열렸습니다.";
+  const special=kind==="grant_special";
+  title=special?"특별시민권 취득 안내":"일반시민권 취득 안내";
+  message="<strong>"+name+"</strong>님, "+(special?"특별시민권":"일반시민권")+"을 취득했습니다.";
  }
+ $citizen("citizenshipCelebrationTitle").textContent=title;
+ $citizen("citizenshipCelebrationText").innerHTML=message;
  const dialog=$citizen("citizenshipCelebrationDialog");
  if(!dialog.open)dialog.showModal();
 }
@@ -89,23 +92,30 @@ async function refreshCitizenAccount(){
   if(data.authenticated&&data.account){
    const account=data.account;
    window.town2070CurrentCitizenAccount=account;
-   const issuedAt=account.citizenshipIssuedAt||"";
-   const key=CITIZENSHIP_NOTICE_PREFIX+account.id;
-   const change=account.citizenshipRevocation||null;
-   const changeKey="town2070_citizenship_change_v2:"+account.id;
-   let seen="",seenChange="";
-   try{seen=localStorage.getItem(key)||"";seenChange=localStorage.getItem(changeKey)||"";}catch{}
-   if(change&&change.occurredAt&&seenChange!==change.occurredAt){
-    if(change.action==="revoke_general"||change.action==="revoke_special"){
-     showCitizenshipCelebration(account,"",change);
-    }else{
-     showCitizenshipCelebration(account,"concise",change);
-    }
-    try{localStorage.setItem(changeKey,change.occurredAt);}catch{}
-    if(issuedAt)try{localStorage.setItem(key,issuedAt);}catch{}
-   }else if(account.citizenshipType!=="none"&&issuedAt&&seen!==issuedAt){
-    showCitizenshipCelebration(account,seen?"concise":"first");
-    try{localStorage.setItem(key,issuedAt);}catch{}
+   const stateKey="town2070_citizenship_observed_v3:"+account.id;
+   const everKey="town2070_citizenship_ever_held_v1:"+account.id;
+   const currentType=account.citizenshipType||"none";
+   let previousType=null,everHeld=false;
+   try{
+    const saved=localStorage.getItem(stateKey);
+    previousType=saved===null?null:saved;
+    everHeld=localStorage.getItem(everKey)==="1";
+   }catch{}
+   if(previousType===null){
+    try{localStorage.setItem(stateKey,currentType);}catch{}
+    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
+   }else if(previousType!==currentType){
+    let noticeKind=null;
+    if(previousType==="special"&&currentType==="general")noticeKind="revoke_special";
+    else if(previousType==="general"&&currentType==="none")noticeKind="revoke_general";
+    else if(previousType==="special"&&currentType==="none")noticeKind="revoke_general";
+    else if(currentType==="special")noticeKind="grant_special";
+    else if(currentType==="general")noticeKind=everHeld?"grant_general":"first_general";
+    if(noticeKind)showCitizenshipStatusNotice(account,noticeKind);
+    try{localStorage.setItem(stateKey,currentType);}catch{}
+    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
+   }else if(currentType!=="none"){
+    try{localStorage.setItem(everKey,"1");}catch{}
    }
    renderCitizenAccount(account);
   }else{
