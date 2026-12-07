@@ -1106,7 +1106,7 @@ async function renderPublicArchive(archive){
   }
   flush();
  }
- chunks.splice(0,chunks.length,...chunks.filter(p=>!/^아카이브\\s*원고\\s*목차$/i.test(String(p.heading||"").trim())));\n if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
+ chunks.splice(0,chunks.length,...chunks.filter(p=>!/^아카이브\\s*원고\\s*목차$/i.test(String(p.heading||"").trim())));\n chunks.splice(0,chunks.length,...chunks.filter(p=>!/아카이브\s*원고\s*목차/i.test(String(p.heading||"").trim())));\n if(!chunks.length)return '<div class="book-reader-empty">원고가 아직 준비되지 않았습니다.</div>';
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
  if(chunks.length>maxBookPages)chunks.length=maxBookPages;
@@ -1424,7 +1424,7 @@ if(!window.__townBookNavigationBound){
   const button=event.target.closest("[data-book-prev],[data-book-next]");
   if(button){const reader=button.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,button.hasAttribute("data-book-next")?1:-1);return;}
   const page=event.target.closest("[data-book-page]");
-  if(page&&!event.target.closest("button,a")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
+  if(page&&!event.target.closest("button,a,.book-big-history-zoom,.book-image-zoom-dialog")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
  });
  document.addEventListener("change",event=>{const fontSelect=event.target.closest?.("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=event.target.closest?.("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader)reader.style.setProperty("--book-font-scale",String(Number(scale.value)/100));}});
 document.addEventListener("keydown",event=>{
