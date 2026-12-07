@@ -158,8 +158,23 @@ $citizen("citizenAccountDelete").addEventListener("click",async()=>{
  catch(e){$citizen("citizenProfileError").textContent=e.message;}
 });
 $citizen("citizenWelcomeClose").addEventListener("click",()=>{$citizen("citizenWelcomePanel").classList.add("hidden");$citizen("citizenLoginForm").classList.remove("hidden");$citizen("citizenLoginTab").classList.add("active");$citizen("citizenRegisterTab").classList.remove("active");$citizen("citizenLoginError").textContent="가입이 완료되었습니다. 시민 비밀번호를 입력해 로그인해 주세요.";});
+const CITIZEN_USERNAME_STORAGE_KEY="town2070_citizen_saved_username";
+function persistCitizenUsername(){
+ try{
+  const input=$citizen("citizenLoginUsername");
+  if($citizen("citizenRememberUsername").checked&&input.value.trim())localStorage.setItem(CITIZEN_USERNAME_STORAGE_KEY,input.value.trim());
+  else if(!$citizen("citizenRememberUsername").checked)localStorage.removeItem(CITIZEN_USERNAME_STORAGE_KEY);
+ }catch(error){console.warn("시민 아이디 저장을 사용할 수 없습니다.",error);}
+}
+try{
+ const savedUsername=localStorage.getItem(CITIZEN_USERNAME_STORAGE_KEY)||"";
+ if(savedUsername){$citizen("citizenLoginUsername").value=savedUsername;$citizen("citizenRememberUsername").checked=true;}
+}catch(error){console.warn("저장된 시민 아이디를 불러올 수 없습니다.",error);}
+$citizen("citizenRememberUsername").addEventListener("change",persistCitizenUsername);
+$citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citizenRememberUsername").checked)persistCitizenUsername();});
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
+ persistCitizenUsername();
  try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";renderCitizenAccount(data.account);citizenAuthDialog.close();}
  catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
