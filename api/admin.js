@@ -181,6 +181,7 @@ function cleanConfig(value) {
        visible: c.visible !== false,
       speechStyle: clean(c.speechStyle, 500),
       speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive',
+      innerWorldAuto: isHumanCitizenConfig(c) && c.innerWorldAuto === true,
       innerWorld: isHumanCitizenConfig(c) ? {
         memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
         emotionalIntensity: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalIntensity ?? 55))),
