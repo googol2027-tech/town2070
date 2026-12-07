@@ -66,10 +66,10 @@ function showCitizenshipCelebration(account,revocation=null){
  const name=escapeHtml(account.nickname||account.username);
  if(revocation){
   const specialOnly=revocation.action==="revoke_special";
-  $citizen("citizenshipCelebrationTitle").textContent=specialOnly?"특별시민권 회수 안내":"시민권 박탈 안내";
+  $citizen("citizenshipCelebrationTitle").textContent=specialOnly?"특별시민권 박탈 안내":"일반시민권 박탈 안내";
   $citizen("citizenshipCelebrationText").innerHTML=specialOnly
-   ?"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 특별시민권이 회수되었습니다. 현재 시민 자격은 일반시민권으로 변경되었습니다."
-   :"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 시민권이 박탈되었습니다. 현재 계정은 방문자 상태로 변경되었으며 시민권 전용 권한을 이용할 수 없습니다.";
+   ?"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>특별시민권이 박탈</strong>되었습니다. 일반시민권은 유지되며 특별시민 전용 권한은 이용할 수 없습니다."
+   :"<strong>"+name+"</strong>님, 타운 2070 정책에 따라 <strong>일반시민권이 박탈</strong>되었습니다. 현재 계정은 방문자 상태로 변경되었으며 시민권 전용 권한을 이용할 수 없습니다.";
  }else{
   const special=account.citizenshipType==="special";
   $citizen("citizenshipCelebrationTitle").textContent=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득을 축하합니다!";
