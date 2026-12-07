@@ -1534,7 +1534,7 @@ window.goToBookPage=function(reader,index){
 async function applyPublicConfig(){
  // Render the repository-backed digital library immediately. Public admin settings
  // are optional overrides and must not be able to hide the base book catalog.
- renderPublicArchive({});
+ await renderPublicArchive({});
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
  if(Array.isArray(cfg.relationships))cityRelationships=cfg.relationships.map(r=>({...r}));
  renderPublicArchive(cfg.archive||{});
