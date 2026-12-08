@@ -1039,22 +1039,21 @@ body.citizen-modal-open{overflow:hidden!important}
 .bubble.moderated-blind{background:#fff1f1!important;border:1px solid #e6a3a3!important;color:#8f2929!important;font-weight:600!important}
 .bubble.moderated-blind>div{color:#8f2929!important}
 
-/* Uniform fullscreen page size: short text leaves deliberate space before reviews; long text extends the page. */
+/* Fullscreen reading: let the review follow the actual text with no viewport-filling spacer. */
 .book-reader.is-fullscreen .book-page{
-  min-height:calc(100dvh - 130px)!important;
+  min-height:0!important;
   height:auto!important;
   overflow:visible!important;
 }
 .book-reader.is-fullscreen .book-page-inner{
   box-sizing:border-box!important;
-  display:flex!important;
-  flex-direction:column!important;
-  min-height:calc(100dvh - 170px)!important;
+  display:block!important;
+  min-height:0!important;
   height:auto!important;
-  padding-bottom:clamp(14px,2vh,24px)!important;
+  padding-bottom:12px!important;
 }
 .book-reader.is-fullscreen .book-page-copy{
-  flex:1 0 auto!important;
+  flex:none!important;
   min-height:0!important;
   height:auto!important;
   max-height:none!important;
@@ -1062,8 +1061,9 @@ body.citizen-modal-open{overflow:hidden!important}
   margin-bottom:0!important;
 }
 .book-reader.is-fullscreen .book-review{
-  flex:0 0 auto!important;
-  margin-top:clamp(22px,3vh,36px)!important;
+  flex:none!important;
+  margin-top:12px!important;
+  padding-top:10px!important;
 }
 
 /* Book font scale: final cascade rule for desktop and mobile */
