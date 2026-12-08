@@ -1,3 +1,4 @@
+import { identityViolation } from '../lib/content-moderation.js';
 import {
   citizenDb, hashCitizenPassword, verifyCitizenPassword,
   setCitizenCookie, clearCitizenCookie, readCitizenSession, koreaDateKey, checkCitizenAuthRate, ensureCitizenDevice, reserveCitizenSignup, finishCitizenSignup
@@ -24,6 +25,7 @@ export default async function handler(req, res) {
       if (!/^[A-Za-z0-9가-힣_-]{3,24}$/u.test(username)) {
         return res.status(400).json({ available: false, error: '시민 아이디는 한글·영문·숫자·밑줄·하이픈으로 3~24자 입력해 주세요.' });
       }
+      if (identityViolation(username)) return res.status(400).json({ available: false, error: '운영 주체를 사칭하거나 운영 기준에 제한되는 아이디는 사용할 수 없습니다.' });
       const key = username.toLocaleLowerCase('ko-KR');
       const { data, error } = await citizenDb().from('town2070_citizen_accounts')
         .select('id').eq('username_key', key).maybeSingle();
@@ -34,6 +36,7 @@ export default async function handler(req, res) {
     if (action === 'nickname-check' && req.method === 'GET') {
       const nickname = cleanNickname(req.query?.nickname);
       if (!validNickname(nickname)) return res.status(400).json({ available: false, error: '닉네임은 한글·영문·숫자·밑줄·하이픈·공백으로 2~16자 입력해 주세요.' });
+      if (identityViolation(nickname)) return res.status(400).json({ available: false, error: '운영 주체를 사칭하거나 운영 기준에 제한되는 닉네임은 사용할 수 없습니다.' });
       const key = nickname.toLocaleLowerCase('ko-KR');
       const { data, error } = await citizenDb().from('town2070_citizen_accounts')
         .select('id').eq('nickname_key', key).maybeSingle();
@@ -49,6 +52,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: '시민 아이디는 한글·영문·숫자·밑줄·하이픈으로 3~24자 입력해 주세요.' });
       }
       if (!validNickname(nickname)) return res.status(400).json({ error: '닉네임은 2~16자로 입력해 주세요.' });
+      if (identityViolation(username) || identityViolation(nickname)) return res.status(400).json({ error: 'TOWN 2070 운영 주체를 사칭하거나 비속어·성적·폭력적 표현을 포함한 아이디와 닉네임은 사용할 수 없습니다.' });
       if (password.length < 10 || password.length > 128) return res.status(400).json({ error: '시민 비밀번호는 10자 이상 128자 이하로 입력해 주세요.' });
       const deviceHash = ensureCitizenDevice(req, res);
       const ipBurstAllowed = await checkCitizenAuthRate(req, 'signup-ip-10m', 20, 600);
