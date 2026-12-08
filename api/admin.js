@@ -363,10 +363,10 @@ export default async function handler(req, res) {
         .in('status', ['visible','hidden'])
         .order('created_at', { ascending: true }).limit(200);
       if (error) throw error;
-      const comments = (data || []).filter(row =>
-        row.status === 'visible' && !row.is_private ||
-        (row.is_private && ((account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash))
-      ).map(row => ({
+      const comments = (data || []).filter(row => {
+        const mine = !!((account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash);
+        return mine || (row.status === 'visible' && !row.is_private);
+      }).map(row => ({
         id: row.id, parent_id: row.parent_id, author_name: row.author_name, author_type: row.author_type,
         citizenship_type: row.citizenship_type, author_avatar: row.author_avatar,
         author_profile_username: row.author_profile_username, comment: row.comment,
@@ -388,7 +388,7 @@ export default async function handler(req, res) {
       const comment = String(item.comment || '').trim().slice(0, 1200);
       const parentId = item.parentId ? String(item.parentId) : null;
       if (!['library', 'publication'].includes(type) || !itemId || !Number.isInteger(page) || page < 1 || page > 100 ||
-          !authorNameInput && !comment || comment.length < 3) {
+          !comment || comment.length < 3) {
         return res.status(400).json({ error: '작성자, 페이지, 검수 의견을 확인해 주세요.' });
       }
       const client = db();
