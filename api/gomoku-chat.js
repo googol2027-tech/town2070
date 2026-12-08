@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     const kind = context.kind === "opening" ? "opening" : context.kind === "move" ? "move" : "chat";
     const userMessage = cleanString(context.message, 500);
     if (kind === "chat" && contentViolation(userMessage)) {
-      return res.status(200).json({ moderated: true, error: "비속어·성적 표현 또는 폭력·강력범죄를 연상시키는 표현은 사용할 수 없습니다." });
+      return res.status(200).json({ moderated: true, source: "visitor", error: "비속어·성적 표현 또는 폭력·강력범죄를 연상시키는 표현은 사용할 수 없습니다." });
     }
     const level = cleanString(context.levelLabel, 20) || "중급";
     const recentMoves = Array.isArray(context.recentMoves)
@@ -98,6 +98,7 @@ ${task}
 
     const reply = cleanString(result.text, 700);
     if (!reply) return res.status(502).json({ error: "시민의 답변이 비어 있습니다." });
+    if (contentViolation(reply)) return res.status(200).json({ moderated: true, source: "citizen", error: "시민의 부적절한 표현을 블라인드 처리했습니다." });
 
     return res.status(200).json({ reply });
   } catch (error) {
