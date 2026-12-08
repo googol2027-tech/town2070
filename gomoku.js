@@ -69,6 +69,8 @@
     #gomokuPage .gm-msg{background:#f0f4f6;border-radius:12px;padding:9px 11px;margin:8px 0;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
     #gomokuPage .gm-msg.me{background:#e6f2f5;margin-left:14%}
     #gomokuPage .gm-msg b{display:block;font-size:10px;color:#45616c;margin-bottom:3px}
+    #gomokuPage .gm-moderation-notice{margin:8px 0;padding:9px 11px;border:1px solid #e6a3a3;border-radius:9px;background:#fff1f1;color:#a32020;font-size:11px;line-height:1.6}
+    #gomokuPage .gm-msg.moderated-blind span{color:#8b3030;font-weight:700}
     #gomokuPage .gm-chat-form{display:flex;gap:7px;border-top:1px solid var(--line);padding-top:10px}
     #gomokuPage .gm-chat-form input{flex:1;width:0}
     #gomokuPage .gm-status{font-size:12px;line-height:1.6;color:#53636d;background:#f5f8f9;border-radius:10px;padding:10px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -179,6 +181,7 @@
           <div class="gm-chat-log" id="gmChatLog">
             <div class="gm-msg"><b>TOWN</b>대국을 시작하면 시민이 먼저 인사할 거예요.</div>
           </div>
+          <div id="gmModerationNotice" class="gm-moderation-notice" role="alert" hidden></div>
           <form class="gm-chat-form" id="gmChatForm">
             <input id="gmChatInput" maxlength="500" placeholder="수를 두면서 시민에게 말 걸기…" autocomplete="off">
             <button class="gm-primary" id="gmChatSend">전송</button>
@@ -843,7 +846,7 @@
     }
 
     if (data.moderated) {
-      if (data.source === "visitor") return { moderated: true, source: "visitor" };
+      if (data.source === "visitor") return { moderated: true, source: "visitor", violation: data.violation, violationCount: data.violationCount, blockedUntil: data.blockedUntil, error: data.error };
       addGameMessage(c.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",false,true);
       return { moderated: true, source: "citizen" };
     }
@@ -1279,31 +1282,55 @@
 
     if (!message) return;
 
+    const notice = byId("gmModerationNotice");
     input.value = "";
     const visitorBubble = addGameMessage("나",message,true);
-
-    state.chatHistory.push({
-      name:"방문자",
-      text:message
-    });
-
+    visitorBubble.style.visibility = "hidden";
     byId("gmChatSend").disabled = true;
+    input.disabled = true;
 
     try {
       const moderation = await citizenTalk("chat",message);
       if (moderation?.source === "visitor") {
+        visitorBubble.style.visibility = "visible";
         visitorBubble.classList.add("moderated-blind");
         const text = visitorBubble.querySelector("span");
         if (text) text.textContent = "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
-        state.chatHistory.pop();
+        const count = Number(moderation.violationCount) || 0;
+        const until = moderation.blockedUntil ? new Date(moderation.blockedUntil).getTime() : 0;
+        notice.hidden = false;
+        if (until > Date.now()) {
+          notice.dataset.blockedUntil = String(until);
+          const updateLock = () => {
+            const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+            if (left <= 0) {
+              notice.textContent = "대화를 다시 이용할 수 있습니다.";
+              delete notice.dataset.blockedUntil;
+              input.disabled = false;
+              byId("gmChatSend").disabled = false;
+              return;
+            }
+            notice.textContent = "가이드라인 위반으로 대화가 정지되었습니다. " + Math.floor(left / 60) + "분 " + (left % 60) + "초 후 다시 이용할 수 있습니다.";
+            setTimeout(updateLock, 1000);
+          };
+          updateLock();
+        } else {
+          notice.textContent = "경고 " + count + "/3회: 폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다. 3회 반복 시 10분간 대화가 중지됩니다.";
+          input.disabled = false;
+          byId("gmChatSend").disabled = false;
+        }
+      } else {
+        visitorBubble.style.visibility = "visible";
+        state.chatHistory.push({ name:"방문자", text:message });
+        input.disabled = false;
+        byId("gmChatSend").disabled = false;
       }
     } catch (err) {
-      addGameMessage(
-        "TOWN CENTRAL AI",
-        "대화 연결에 실패했습니다. 잠시 후 다시 시도해 주세요."
-      );
-    } finally {
+      visitorBubble.remove();
+      addGameMessage("TOWN CENTRAL AI","대화 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      input.disabled = false;
       byId("gmChatSend").disabled = false;
+    } finally {
       input.focus();
     }
   });
