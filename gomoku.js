@@ -468,11 +468,11 @@
           : "시민 차례 · 백돌";
   }
 
-  function addGameMessage(name,text,me=false) {
+  function addGameMessage(name,text,me=false,moderated=false) {
     const box = byId("gmChatLog");
     const el = document.createElement("div");
 
-    el.className = "gm-msg" + (me ? " me" : "");
+    el.className = "gm-msg" + (me ? " me" : "") + (moderated ? " moderated-blind" : "");
 
     const b = document.createElement("b");
     b.textContent = name;
@@ -483,6 +483,7 @@
     el.append(b,span);
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
+    return el;
   }
 
   function getCitizen() {
@@ -839,6 +840,12 @@
 
     if (!response.ok) {
       throw new Error(data.error || "시민 대화 오류");
+    }
+
+    if (data.moderated) {
+      if (data.source === "visitor") return { moderated: true, source: "visitor" };
+      addGameMessage(c.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",false,true);
+      return { moderated: true, source: "citizen" };
     }
 
     if (data.reply) {
@@ -1273,7 +1280,7 @@
     if (!message) return;
 
     input.value = "";
-    addGameMessage("나",message,true);
+    const visitorBubble = addGameMessage("나",message,true);
 
     state.chatHistory.push({
       name:"방문자",
@@ -1283,7 +1290,13 @@
     byId("gmChatSend").disabled = true;
 
     try {
-      await citizenTalk("chat",message);
+      const moderation = await citizenTalk("chat",message);
+      if (moderation?.source === "visitor") {
+        visitorBubble.classList.add("moderated-blind");
+        const text = visitorBubble.querySelector("span");
+        if (text) text.textContent = "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
+        state.chatHistory.pop();
+      }
     } catch (err) {
       addGameMessage(
         "TOWN CENTRAL AI",
