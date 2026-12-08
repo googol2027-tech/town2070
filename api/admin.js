@@ -889,7 +889,7 @@ export default async function handler(req, res) {
     const code = String(error?.code || '');
     const message = String(error?.message || '');
     if (/town2070_archive_comments/i.test(message) || /town2070_archive_comments/i.test(String(error?.details || ''))) {
-      return res.status(500).json({ error: '검수 의견 테이블이 없습니다. Supabase SQL Editor에서 supabase/archive-comments.sql 파일의 SQL을 실행해 주세요.' });
+      return res.status(500).json({ error: '검수 의견 테이블 또는 확장 필드가 없습니다. Supabase SQL Editor에서 supabase/archive-comments.sql과 supabase/archive-comments-v2.sql을 순서대로 실행해 주세요.' });
     }
     if (/town2070_admin_settings/i.test(message) || /town2070_admin_settings/i.test(String(error?.details || ''))) {
       return res.status(500).json({ error: '관리자 설정 테이블이 없습니다. Supabase SQL Editor에서 supabase/admin-settings.sql 파일의 SQL을 실행해 주세요.' });
