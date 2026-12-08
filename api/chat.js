@@ -2,6 +2,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { createClient } from '@supabase/supabase-js';
 import { recordCitizenConversation } from '../lib/citizen-auth.js';
+import { contentViolation } from '../lib/content-moderation.js';
 
 function getText(value) {
   if (typeof value === 'string') return value;
@@ -557,7 +558,7 @@ export default async function handler(req, res) {
   }
 
   if (action !== 'opening') {
-    const violation = isModerationViolation(message);
+    const violation = isModerationViolation(message) || contentViolation(message);
     if(violation){try{await archiveModeratedMessage({sourceType:"visitor",originalText:message,visitorId:cleanString(body.visitorId,80)});}catch(e){console.error("Moderated visitor archive failed:",e?.message);}}
     try {
       const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
