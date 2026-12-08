@@ -2439,13 +2439,20 @@ if(inquiryLookupForm)inquiryLookupForm.addEventListener("submit",async event=>{
 });
 </script>
  <script>
- /* 모바일 페이지 전체의 핀치 확대/축소 방지. 한 손가락 스크롤은 유지한다. */
+ /* 책 전체 화면에서만 모바일 핀치 줌을 허용하고, 그 밖의 화면에서는 차단한다. */
  (function(){
-  document.addEventListener("gesturestart",function(event){event.preventDefault();},{passive:false});
-  document.addEventListener("gesturechange",function(event){event.preventDefault();},{passive:false});
-  document.addEventListener("gestureend",function(event){event.preventDefault();},{passive:false});
+  function isBookFullscreen(target){
+   return !!(target && target.closest && target.closest(".book-reader.is-fullscreen"));
+  }
+  ["gesturestart","gesturechange","gestureend"].forEach(function(type){
+   document.addEventListener(type,function(event){
+    if(!isBookFullscreen(event.target))event.preventDefault();
+   },{passive:false});
+  });
   document.addEventListener("touchmove",function(event){
-   if(event.touches && event.touches.length>1) event.preventDefault();
+   if(event.touches && event.touches.length>1 && !isBookFullscreen(event.target)){
+    event.preventDefault();
+   }
   },{passive:false});
  })();
  </script>
