@@ -471,18 +471,68 @@ function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
   return selected;
 }
 
-async function generateJson(ai, prompt, maxTokens = 1200) {
+const CITIZEN_OPENING_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    participants: { type: 'array', items: { type: 'string' } },
+    replies: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, text: { type: 'string' } },
+        required: ['name', 'text']
+      }
+    },
+    memoryUpdates: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          memory: { type: 'string' },
+          association: { type: 'string' },
+          importance: { type: 'integer' }
+        },
+        required: ['name', 'memory', 'association', 'importance']
+      }
+    }
+  },
+  required: ['participants', 'replies', 'memoryUpdates']
+};
+
+const CITIZEN_CHAT_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    participants: { type: 'array', items: { type: 'string' } },
+    replies: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { name: { type: 'string' }, text: { type: 'string' } },
+        required: ['name', 'text']
+      }
+    }
+  },
+  required: ['participants', 'replies']
+};
+
+async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZEN_CHAT_RESPONSE_SCHEMA) {
   const request = async (input, outputTokens) => {
     const interaction = await ai.interactions.create({
       model: 'gemini-3.5-flash-lite',
       store: false,
       input,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: responseSchema
+      },
       generation_config: {
         max_output_tokens: outputTokens,
         thinking_level: 'medium'
       }
     });
-    return getText(interaction.steps?.at(-1)) || getText(interaction);
+    return interaction.output_text || getText(interaction.steps?.at(-1)) || getText(interaction);
   };
 
   let rawText = await request(prompt, maxTokens);
@@ -780,7 +830,7 @@ ${openingSpeechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, Math.min(3600, Math.max(1200, openingCitizens.length * 400)));
+      const parsed = await generateJson(ai, prompt, Math.min(3600, Math.max(1200, openingCitizens.length * 400)), CITIZEN_OPENING_RESPONSE_SCHEMA);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -885,7 +935,7 @@ ${message}
   ]
 }`;
 
-    const parsed = await generateJson(ai, prompt, 3600);
+    const parsed = await generateJson(ai, prompt, 3600, CITIZEN_CHAT_RESPONSE_SCHEMA);
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
