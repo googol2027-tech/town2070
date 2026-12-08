@@ -364,7 +364,7 @@ export default async function handler(req, res) {
         .order('created_at', { ascending: true }).limit(200);
       if (error) throw error;
       const comments = (data || []).filter(row => {
-        const mine = !!((account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash);
+        const mine = row.owner_account_id ? !!(account && row.owner_account_id === account.id) : row.owner_device_hash === deviceHash;
         return mine || (row.status === 'visible' && !row.is_private);
       }).map(row => ({
         id: row.id, parent_id: row.parent_id, author_name: row.author_name, author_type: row.author_type,
@@ -453,7 +453,7 @@ export default async function handler(req, res) {
       let query = client.from('town2070_archive_comments').select('id,owner_account_id,owner_device_hash');
       const { data: owner, error: ownerError } = await query.eq('id',id).maybeSingle();
       if (ownerError) throw ownerError;
-      if (!owner || !((account && owner.owner_account_id === account.id) || owner.owner_device_hash === deviceHash)) return res.status(403).json({ error: '본인이 작성한 댓글만 수정할 수 있습니다.' });
+      if (!owner || (owner.owner_account_id ? !(account && owner.owner_account_id === account.id) : owner.owner_device_hash !== deviceHash)) return res.status(403).json({ error: '본인이 작성한 댓글만 수정할 수 있습니다.' });
       const moderation = await moderateArchiveComment(comment);
       if (moderation.decision === 'block') return res.status(422).json({ error: '클린봇이 비속어·음란 표현 또는 단순 비방으로 판단해 수정 내용을 제한했습니다.' });
       const { data, error } = await client.from('town2070_archive_comments').update({
