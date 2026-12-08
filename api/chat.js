@@ -631,8 +631,8 @@ export default async function handler(req, res) {
           violationCount: Number(moderation.violation_count) || 0,
           blockedUntil: moderation.blocked_until || null,
           error: moderation.blocked
-            ? '반복적인 커뮤니티 가이드라인 위반으로 대화가 10분간 정지되었습니다.'
-            : '폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다.'
+            ? '3회 위반으로 채팅이 10분간 제한되었습니다.'
+            : '부적절한 표현은 사용할 수 없습니다.'
         });
       }
     } catch (moderationError) {
@@ -653,7 +653,7 @@ export default async function handler(req, res) {
           violation: true,
           violationCount: 1,
           blockedUntil: null,
-          error: '폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다. (가이드라인 기록 서비스 일시 장애)'
+          error: '부적절한 표현은 사용할 수 없습니다.'
         });
       }
     }
