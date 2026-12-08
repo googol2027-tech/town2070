@@ -307,6 +307,11 @@ main{min-width:0}
 .book-reader.is-fullscreen .book-reader-toolbar{flex:0 0 auto;margin:0}
 .book-reader.is-fullscreen .book-reader-toolbar button{padding:5px 9px;font-size:11px}
 .book-reader.is-fullscreen .book-reader-pages{flex:1 1 0;min-height:0;overflow:hidden;align-content:stretch}
+.book-reader.is-fullscreen .book-zoom-surface{width:100%;height:100%;transform:translate3d(0,0,0) scale(1);transform-origin:0 0;will-change:transform}
+@media(max-width:700px){
+ .book-reader.is-fullscreen .book-reader-pages{touch-action:pan-x pan-y}
+ .book-reader.is-fullscreen .book-zoom-surface{backface-visibility:hidden}
+}
 .book-reader.is-fullscreen .book-page{height:100%;min-height:0;overflow:auto}
 .book-reader.is-fullscreen .book-page-inner{height:100%;min-height:0;max-width:1100px;margin:0 auto;padding:clamp(12px,2vh,24px) clamp(16px,2vw,34px)}
 .book-reader.is-fullscreen .book-page-copy{font-size:clamp(13px,1.05vw,16px);line-height:1.65}
@@ -1461,13 +1466,13 @@ async function renderPublicArchive(archive){
   return '<article class="'+pageClass+'" data-book-page="'+i+'" data-review-page="'+(i+1)+'" '+(i?'hidden':'')+'><div class="book-page-inner">'+(p.heading==="목차"?'':opener+'<div class="book-page-kicker">TOWN 2070</div>')+heading+visual+(p.heading==="목차"?"":renderMathSymbolNotes(p.body))+'<div class="book-page-copy'+(p.heading==="목차"?' book-toc-copy':'')+'">'+renderBookBody(p.body,p.heading==="목차")+'</div><section class="book-review" data-review-panel data-type="'+type+'" data-item-id="'+esc(item?.id||"")+'" data-page="'+(i+1)+'"><h4>이 페이지 검수 의견 · '+(i+1)+'쪽</h4><div class="book-review-list" data-review-list>댓글을 불러오는 중입니다.</div><div class="book-review-form"><input data-review-name maxlength="40" placeholder="작성자 이름" aria-label="작성자 이름"><textarea data-review-comment maxlength="1200" placeholder="오류, 근거, 보충 의견을 작성해 주세요." aria-label="검수 의견"></textarea><button type="button" data-review-submit>검수 의견 등록</button></div><div class="book-review-status" data-review-status></div><p class="book-review-note">시민과 방문자 모두 참여할 수 있습니다. 시민 표시는 등록 시민 이름을 입력한 경우의 자기표시이며 별도 로그인 인증은 아닙니다. 사실 확인이 필요한 의견은 관리자 검토 후 본문에 반영됩니다.</p></section></div></article>';
  }).join("");
  const pageNav=chunks.map((p,i)=>'<button type="button" data-book-jump="'+i+'" '+(p.chapterStart?'class="book-chapter-start" title="'+esc(p.chapter)+'" aria-label="장 시작 페이지 '+(i+1)+'쪽" data-book-chapter-start':'aria-label="페이지 '+(i+1)+'쪽"')+' '+(i?'':'aria-current="page"')+'>'+(i+1)+'</button>').join("")+'<span class="book-page-chapter-legend">장 시작</span>';
- return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages">'+pageHtml+'</div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div></div>';
+ return '<div class="book-reader" data-book-reader data-book-spread="one"><div class="book-reader-toolbar"><button type="button" data-book-controls-toggle aria-expanded="false" aria-label="책 조작 도구 열기">☷</button><label class="book-font-picker">글꼴 <select data-book-font-select aria-label="책 글꼴 선택"><option value="serif">명조</option><option value="sans">고딕</option><option value="gothic">바탕</option></select></label><div class="book-spread-picker" role="group" aria-label="페이지 보기 방식"><button type="button" data-book-spread-mode="one" aria-pressed="true">한 쪽씩 보기</button><button type="button" data-book-spread-mode="two" aria-pressed="false">두 쪽 펼쳐 보기</button></div><label class="book-scale-picker">글자 <select data-book-font-scale aria-label="글자 크기"><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select></label><button type="button" data-book-fullscreen aria-label="전체 화면으로 보기" title="전체 화면으로 보기">⛶</button></div><div class="book-reader-pages"><div class="book-zoom-surface">'+pageHtml+'</div></div><div class="book-reader-controls"><button type="button" data-book-first disabled>처음</button><button type="button" data-book-prev disabled>← 이전</button><button type="button" data-book-page-toggle aria-expanded="false">페이지 이동</button><div class="book-page-strip" data-book-page-strip aria-label="페이지 번호" hidden>'+pageNav+'</div><span class="book-reader-hint" data-book-current>1 / '+chunks.length+'쪽</span><button type="button" data-book-next '+(chunks.length===1?'disabled':'')+'>다음 →</button></div></div>';
 };
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
    if(event.target.closest("select,input,textarea,option,label,[contenteditable=true]"))return;
-  const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
+  const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);const zoomSurface=r.querySelector(".book-zoom-surface");if(zoomSurface){zoomSurface.style.transform="translate3d(0,0,0) scale(1)";delete r.dataset.bookZoomScale;delete r.dataset.bookZoomGesture;}r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const controlsToggle=event.target.closest("[data-book-controls-toggle]");if(controlsToggle){const r=controlsToggle.closest("[data-book-reader]");const open=!r.classList.contains("book-controls-open");r.classList.toggle("book-controls-open",open);controlsToggle.setAttribute("aria-expanded",String(open));controlsToggle.textContent=open?"×":"☷";return;}
   const spread=event.target.closest("[data-book-spread-mode]");if(spread){const r=spread.closest("[data-book-reader]");const two=spread.dataset.bookSpreadMode==="two"&&window.matchMedia("(min-width: 701px)").matches;r.dataset.bookSpread=two?"two":"one";r.querySelectorAll("[data-book-spread-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b===spread)));window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const fontSelect=event.target.closest("[data-book-font-select]");if(fontSelect){const r=fontSelect.closest("[data-book-reader]");r.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}
@@ -2454,6 +2459,88 @@ if(inquiryLookupForm)inquiryLookupForm.addEventListener("submit",async event=>{
     event.preventDefault();
    }
   },{passive:false});
+  /* 전체 화면 책은 이미지 뷰어처럼 손가락 위치를 기준으로 직접 확대·이동한다. */
+  const states=new WeakMap();
+  function surfaceFor(reader){return reader.querySelector(".book-zoom-surface");}
+  function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
+  function apply(reader,state){
+   const surface=surfaceFor(reader),viewport=reader.querySelector(".book-reader-pages");
+   if(!surface||!viewport)return;
+   const w=viewport.clientWidth,h=viewport.clientHeight,scale=state.scale;
+   state.x=clamp(state.x,w*(1-scale),0);state.y=clamp(state.y,h*(1-scale),0);
+   surface.style.transform="translate3d("+state.x+"px,"+state.y+"px,0) scale("+scale+")";
+   reader.dataset.bookZoomScale=String(scale);
+  }
+  function reset(reader){
+   const state=states.get(reader);if(!state)return;
+   state.scale=1;state.x=0;state.y=0;state.mode="";
+   apply(reader,state);
+  }
+  function point(touches){
+   return {x:(touches[0].clientX+touches[1].clientX)/2,y:(touches[0].clientY+touches[1].clientY)/2,
+    distance:Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY)};
+  }
+  document.addEventListener("touchstart",function(event){
+   const reader=event.target.closest&&event.target.closest(".book-reader.is-fullscreen");
+   if(!reader||!window.matchMedia("(max-width: 700px)").matches)return;
+   let state=states.get(reader);
+   if(!state){state={scale:1,x:0,y:0,mode:""};states.set(reader,state);}
+   if(event.touches.length>=2){
+    const p=point(event.touches),rect=reader.querySelector(".book-reader-pages").getBoundingClientRect();
+    state.mode="pinch";state.startDistance=Math.max(1,p.distance);state.startScale=state.scale;
+    state.startX=state.x;state.startY=state.y;state.startMidX=p.x-rect.left;state.startMidY=p.y-rect.top;
+    state.focusX=(state.startMidX-state.startX)/state.startScale;
+    state.focusY=(state.startMidY-state.startY)/state.startScale;
+    reader.dataset.bookZoomGesture="1";
+   }else if(state.scale>1.001){
+    state.mode="pan";state.lastX=event.touches[0].clientX;state.lastY=event.touches[0].clientY;
+    reader.dataset.bookZoomGesture="1";
+   }
+  },{passive:true});
+  document.addEventListener("touchmove",function(event){
+   const reader=event.target.closest&&event.target.closest(".book-reader.is-fullscreen");
+   if(!reader||!window.matchMedia("(max-width: 700px)").matches)return;
+   const state=states.get(reader);if(!state)return;
+   const viewport=reader.querySelector(".book-reader-pages");
+   if(event.touches.length>=2){
+    if(state.mode!=="pinch"){
+     const p=point(event.touches),rect=viewport.getBoundingClientRect();
+     state.mode="pinch";state.startDistance=Math.max(1,p.distance);state.startScale=state.scale;
+     state.startX=state.x;state.startY=state.y;state.startMidX=p.x-rect.left;state.startMidY=p.y-rect.top;
+     state.focusX=(state.startMidX-state.startX)/state.startScale;state.focusY=(state.startMidY-state.startY)/state.startScale;
+    }
+    event.preventDefault();
+    const p=point(event.touches),rect=viewport.getBoundingClientRect();
+    state.scale=clamp(state.startScale*p.distance/state.startDistance,1,4);
+    state.x=(p.x-rect.left)-state.focusX*state.scale;
+    state.y=(p.y-rect.top)-state.focusY*state.scale;
+    if(state.scale<=1.005){state.scale=1;state.x=0;state.y=0;}
+    apply(reader,state);
+   }else if(event.touches.length===1&&state.scale>1.001){
+    event.preventDefault();
+    const t=event.touches[0],dx=t.clientX-state.lastX,dy=t.clientY-state.lastY;
+    state.x+=dx;state.y+=dy;state.lastX=t.clientX;state.lastY=t.clientY;
+    state.mode="pan";apply(reader,state);
+   }
+  },{passive:false});
+  document.addEventListener("touchend",function(event){
+   const reader=event.target.closest&&event.target.closest(".book-reader.is-fullscreen");
+   if(!reader)return;
+   const state=states.get(reader);if(!state)return;
+   if(event.touches.length===1&&state.scale>1.001){
+    state.mode="pan";state.lastX=event.touches[0].clientX;state.lastY=event.touches[0].clientY;
+   }else if(event.touches.length===0){
+    state.mode="";
+    if(state.scale<=1.001)reset(reader);
+    setTimeout(function(){delete reader.dataset.bookZoomGesture;},450);
+   }
+  },{passive:true});
+  document.addEventListener("click",function(event){
+   const reader=event.target.closest&&event.target.closest(".book-reader");
+   if(reader&&reader.dataset.bookZoomGesture==="1"){
+    event.preventDefault();event.stopImmediatePropagation();delete reader.dataset.bookZoomGesture;
+   }
+  },true);
  })();
  </script>
  <script src="./citizen-auth-ui.js"></script>
