@@ -2368,7 +2368,7 @@ window.openBookTimelineZoom=figure=>{
  const content=dialog.querySelector(".book-image-zoom-content");
  content.innerHTML="";
  const stage=document.createElement("div");
- stage.style.cssText="display:block!important;position:relative!important;width:max-content!important;min-width:0!important;max-width:none!important;height:max-content!important;min-height:100%!important;margin:0!important;padding:0!important;box-sizing:content-box!important;";
+ stage.style.cssText="display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;width:max-content!important;min-width:100%!important;max-width:none!important;height:100%!important;min-height:100%!important;max-height:none!important;margin:0!important;padding:0!important;box-sizing:border-box!important;";
  const image=document.createElement("img");
  const svgMarkup=new XMLSerializer().serializeToString(sourceSvg);
  const svgBlob=new Blob([svgMarkup],{type:"image/svg+xml;charset=utf-8"});
