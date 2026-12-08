@@ -475,7 +475,7 @@ export default async function handler(req, res) {
       const { data: owner, error: ownerError } = await client.from('town2070_archive_comments')
         .select('id,owner_account_id,owner_device_hash').eq('id',id).maybeSingle();
       if (ownerError) throw ownerError;
-      if (!owner || !((account && owner.owner_account_id === account.id) || owner.owner_device_hash === deviceHash)) return res.status(403).json({ error: '본인이 작성한 댓글만 삭제할 수 있습니다.' });
+      if (!owner || (owner.owner_account_id ? !(account && owner.owner_account_id === account.id) : owner.owner_device_hash !== deviceHash)) return res.status(403).json({ error: '본인이 작성한 댓글만 삭제할 수 있습니다.' });
       const { error } = await client.from('town2070_archive_comments').delete().eq('id',id);
       if (error) throw error;
       return res.status(200).json({ success: true });
