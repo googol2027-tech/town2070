@@ -2367,27 +2367,21 @@ window.openBookTimelineZoom=figure=>{
  }
  const content=dialog.querySelector(".book-image-zoom-content");
  content.innerHTML="";
- const stage=document.createElement("div");
- stage.className="book-image-zoom-stage";
- const zoomSvg=sourceSvg.cloneNode(true);
- const originalViewBox=sourceSvg.getAttribute("viewBox")||"0 0 900 235";
- const vb=originalViewBox.trim().split(/[ ,]+/).map(Number);
+ // Render the original SVG as an image resource so page-wide SVG rules cannot crop or resize it.
+ const image=document.createElement("img");
+ const svgMarkup=new XMLSerializer().serializeToString(sourceSvg);
+ image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgMarkup);
+ image.alt="빅히스토리 우주 타임라인 전체 이미지";
+ const vb=(sourceSvg.getAttribute("viewBox")||"0 0 900 235").trim().split(/[ ,]+/).map(Number);
  const vbWidth=vb.length===4&&vb[2]>0?vb[2]:900;
  const vbHeight=vb.length===4&&vb[3]>0?vb[3]:235;
- // Keep the complete SVG in a max-content stage so the scroll viewport can reach both ends.
- const enlargedWidth=Math.max(Math.round(window.innerWidth*1.35),1200);
- zoomSvg.setAttribute("viewBox",originalViewBox);
- zoomSvg.setAttribute("preserveAspectRatio","xMidYMid meet");
- zoomSvg.removeAttribute("width");
- zoomSvg.removeAttribute("height");
- zoomSvg.style.cssText="display:block!important;flex:none!important;width:"+enlargedWidth+"px!important;min-width:"+enlargedWidth+"px!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;";
- zoomSvg.setAttribute("width",String(enlargedWidth));
- zoomSvg.setAttribute("height",String(enlargedWidth*vbHeight/vbWidth));
- stage.appendChild(zoomSvg);
- content.appendChild(stage);
+ const enlargedWidth=Math.max(Math.round(window.innerWidth*1.25),1100);
+ image.style.cssText="display:block!important;flex:none!important;width:"+enlargedWidth+"px!important;min-width:"+enlargedWidth+"px!important;max-width:none!important;height:auto!important;max-height:none!important;object-fit:fill!important;margin:0!important;";
+ image.width=enlargedWidth;
+ image.height=Math.round(enlargedWidth*vbHeight/vbWidth);
+ content.appendChild(image);
  dialog.style.cssText="position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:58px 0 0!important;box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#101820!important;";
- content.style.cssText="display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;height:calc(100dvh - 58px)!important;max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;background:#fff!important;";
- stage.style.cssText="display:flex!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:max-content!important;min-width:100%!important;min-height:100%!important;padding:0!important;margin:0!important;";
+ content.style.cssText="display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:100%!important;height:calc(100dvh - 58px)!important;max-height:none!important;min-height:0!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;background:#fff!important;";
  if(!dialog.open)dialog.showModal();
  requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});
 };
