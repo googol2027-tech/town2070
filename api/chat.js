@@ -472,25 +472,51 @@ function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
 }
 
 async function generateJson(ai, prompt, maxTokens = 1200) {
-  const interaction = await ai.interactions.create({
-    model: 'gemini-3.5-flash-lite',
-    store: false,
-    input: prompt,
-    generation_config: {
-      max_output_tokens: maxTokens,
-      thinking_level: 'medium'
-    }
-  });
+  const request = async (input, outputTokens) => {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-3.5-flash-lite',
+      store: false,
+      input,
+      generation_config: {
+        max_output_tokens: outputTokens,
+        thinking_level: 'medium'
+      }
+    });
+    return getText(interaction.steps?.at(-1)) || getText(interaction);
+  };
 
-  const rawText =
-    getText(interaction.steps?.at(-1)) ||
-    getText(interaction);
-
+  let rawText = await request(prompt, maxTokens);
   if (!rawText) {
     throw new Error('Gemini 응답에서 내용을 찾지 못했습니다.');
   }
 
-  return parseJson(rawText);
+  try {
+    return parseJson(rawText);
+  } catch (firstError) {
+    // 시민의 첫 대화 JSON에 따옴표/개행이 잘못 포함되면 한 번만 형식을 바로잡아 재생성합니다.
+    const repairPrompt = `${prompt}
+
+[중요한 출력 형식 재요청]
+직전 응답은 JSON 문법 오류로 파싱할 수 없었습니다.
+반드시 완전하고 유효한 JSON 객체 하나만 반환하세요.
+문자열 내부의 큰따옴표와 줄바꿈은 JSON 규칙에 맞게 이스케이프하세요.
+JSON 앞뒤에 설명, 마크다운 코드 펜스, 주석을 넣지 마세요.
+모든 문자열을 닫고 중간에서 응답을 끝내지 마세요.`;
+    rawText = await request(repairPrompt, Math.max(maxTokens, 2400));
+    if (!rawText) {
+      throw new Error('Gemini 재응답에서 내용을 찾지 못했습니다.');
+    }
+    try {
+      return parseJson(rawText);
+    } catch (repairError) {
+      console.error('Gemini JSON parse failed after repair:', {
+        firstError: firstError?.message,
+        repairError: repairError?.message,
+        responseLength: rawText.length
+      });
+      throw new Error('Gemini 응답 형식이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
 }
 
 export default async function handler(req, res) {
