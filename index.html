@@ -975,6 +975,20 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-page-toc .book-page-copy .book-toc-summary{margin:3px 0 7px!important}
 .book-page-toc .book-page-copy .book-toc-detail{margin:2px 0!important;padding-left:10px!important}
 
+
+/* Book font scale: final cascade rule for desktop and mobile */
+.book-reader{--book-font-scale:1}
+.book-reader .book-page-copy{
+  --book-font-base:clamp(18px,1.7vw,22px);
+  font-size:calc(var(--book-font-base)*var(--book-font-scale,1))!important;
+}
+.book-reader.is-fullscreen .book-page-copy{--book-font-base:clamp(16px,1.45vw,20px)}
+.book-reader[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(16px,1.25vw,19px)}
+@media(max-width:700px){
+ .book-reader .book-page-copy{--book-font-base:17px}
+ .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
+}
 </style>
 <dialog id="citizenshipCelebrationDialog">
  <div class="citizenship-celebration">
@@ -1468,7 +1482,7 @@ if(!window.__townBookNavigationBound){
   const page=event.target.closest("[data-book-page]");
   if(page&&!event.target.closest("button,a")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
  });
- document.addEventListener("change",event=>{if(!event.target.closest?.("[data-book-font-select],[data-book-font-scale]"))return;const fontSelect=event.target.closest?.("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=event.target.closest?.("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader){const nextScale=Number(scale.value)/100;const previousScale=Number(reader.dataset.bookFontScaleCurrent||1);reader.style.setProperty("--book-font-scale",String(nextScale));reader.querySelectorAll(".book-page-copy").forEach(el=>{if(!el.dataset.bookBaseFontSize){const current=parseFloat(getComputedStyle(el).fontSize)||16;el.dataset.bookBaseFontSize=String(current/previousScale);}el.style.setProperty("font-size",(Number(el.dataset.bookBaseFontSize)*nextScale)+"px","important");});reader.dataset.bookFontScaleCurrent=String(nextScale);}}});
+ document.addEventListener("change",event=>{const target=event.target;if(!target?.closest)return;const fontSelect=target.closest("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=target.closest("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader){const value=Number(scale.value);if(Number.isFinite(value)&&value>0)reader.style.setProperty("--book-font-scale",String(value/100));}}});
 document.addEventListener("keydown",event=>{
   const reader=event.target.closest?.("[data-book-reader]");
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
