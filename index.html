@@ -2375,7 +2375,7 @@ window.openBookTimelineZoom=figure=>{
  const vb=(sourceSvg.getAttribute("viewBox")||"0 0 900 235").trim().split(/[ ,]+/).map(Number);
  const vbWidth=vb.length===4&&vb[2]>0?vb[2]:900;
  const vbHeight=vb.length===4&&vb[3]>0?vb[3]:235;
- const enlargedWidth=Math.max(1,Math.round(window.innerWidth*6));
+ const enlargedWidth=Math.max(1,Math.round(window.innerWidth*5));
  const enlargedHeight=Math.round(enlargedWidth*vbHeight/vbWidth);
  image.alt="빅히스토리 우주 타임라인 전체 이미지";
  image.setAttribute("width",String(enlargedWidth));
