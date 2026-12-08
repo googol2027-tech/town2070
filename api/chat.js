@@ -103,20 +103,6 @@ async function loadCityEventContext() {
   }
 }
 
-const BLOCKED_TERMS = [
-  "씨발","시발","ㅅㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병",
-  "fuck","shit","bitch","asshole","섹스","성교","자위","오르가즘","보지","자지",
-  "음경","질내","유두","강간","강제추행","야동","포르노","성기","발기","사정"
-];
-function normalizeModerationText(value) {
-  return String(value || "").normalize("NFKC").toLowerCase()
-    .replace(/[\u200b-\u200f\uFEFF]/g, "")
-    .replace(/[\s\p{P}\p{S}_]+/gu, "");
-}
-function isModerationViolation(value) {
-  const normalized = normalizeModerationText(value);
-  return BLOCKED_TERMS.some(term => normalized.includes(normalizeModerationText(term)));
-}
 async function archiveModeratedMessage({ sourceType, originalText, visitorId = null, citizenName = null }) {
  const text=cleanString(originalText,2000);if(!text)return;
  const {SUPABASE_URL,SUPABASE_SECRET_KEY}=process.env;
@@ -558,7 +544,7 @@ export default async function handler(req, res) {
   }
 
   if (action !== 'opening') {
-    const violation = isModerationViolation(message) || contentViolation(message);
+    const violation = contentViolation(message);
     if(violation){try{await archiveModeratedMessage({sourceType:"visitor",originalText:message,visitorId:cleanString(body.visitorId,80)});}catch(e){console.error("Moderated visitor archive failed:",e?.message);}}
     try {
       const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
@@ -569,8 +555,8 @@ export default async function handler(req, res) {
           violationCount: Number(moderation.violation_count) || 0,
           blockedUntil: moderation.blocked_until || null,
           error: moderation.blocked
-            ? '반복적인 욕설 사용으로 대화가 10분간 정지되었습니다.'
-            : '비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.'
+            ? '반복적인 커뮤니티 가이드라인 위반으로 대화가 10분간 정지되었습니다.'
+            : '폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다.'
         });
       }
     } catch (moderationError) {
@@ -591,7 +577,7 @@ export default async function handler(req, res) {
           violation: true,
           violationCount: 1,
           blockedUntil: null,
-          error: '비속어 또는 노골적인 성적 표현은 사용할 수 없습니다. (가이드라인 기록 서비스 일시 장애)'
+          error: '폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다. (가이드라인 기록 서비스 일시 장애)'
         });
       }
     }
