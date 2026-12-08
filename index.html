@@ -1034,11 +1034,8 @@ body.citizen-modal-open{overflow:hidden!important}
  .book-reader.is-fullscreen .book-reader-pages{touch-action:pan-y!important}
 }
 
-/* Final fullscreen page balance: short text pushes reviews to the page bottom; long text extends and scrolls. */
-.book-reader.is-fullscreen .book-page{min-height:calc(100dvh - 112px)!important;display:flex!important;flex-direction:column!important}
-.book-reader.is-fullscreen .book-page-inner{display:flex!important;flex:1 0 auto!important;flex-direction:column!important;min-height:calc(100dvh - 160px)!important;height:auto!important}
-.book-reader.is-fullscreen .book-page-copy{flex:1 0 auto!important;margin-bottom:0!important}
-.book-reader.is-fullscreen .book-review{margin-top:auto!important;flex:0 0 auto!important}
+/* Keep the existing page box and navigation geometry; add spacing only before reviews. */
+.book-reader.is-fullscreen .book-review{margin-top:clamp(28px,4vh,44px)!important;flex:0 0 auto!important}
 .bubble.moderated-blind{background:#fff1f1!important;border:1px solid #e6a3a3!important;color:#8f2929!important;font-weight:600!important}
 .bubble.moderated-blind>div{color:#8f2929!important}
 
@@ -2094,10 +2091,10 @@ function showModerationWarning(reason,count=null,blockedUntil=null){
  const notice=$("moderationNotice");notice.classList.remove("hidden");
  notice.style.borderColor="#e6a3a3";notice.style.background="#fff1f1";notice.style.color="#a32020";
  if(state.blockedUntil>Date.now()){
-  notice.textContent="채팅이 10분간 제한되었습니다.";
+  notice.textContent="채팅이 1분간 제한되었습니다.";
   showModerationLockOnly(state.blockedUntil);
  }else{
-  notice.textContent="경고: "+(reason||"부적절한 표현은 사용할 수 없습니다.")+" 3회 위반 시 10분간 채팅이 제한됩니다.";
+  notice.textContent="경고: "+(reason||"부적절한 표현은 사용할 수 없습니다.")+" 3회 위반 시 1분간 채팅이 제한됩니다.";
  }
 }
 function showModerationLockOnly(until){
