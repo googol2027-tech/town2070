@@ -982,6 +982,43 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-page-toc .book-page-copy .book-toc-detail{margin:2px 0!important;padding-left:10px!important}
 
 
+/* Fullscreen archive reader: final scroll override after all legacy layout rules */
+.book-reader.is-fullscreen .book-reader-pages{
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  align-content:start!important;
+}
+.book-reader.is-fullscreen .book-zoom-surface{
+  height:auto!important;
+  min-height:100%!important;
+  transform-origin:top left!important;
+}
+.book-reader.is-fullscreen .book-page{
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-inner{
+  height:auto!important;
+  min-height:0!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  display:block!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  flex:0 0 auto!important;
+}
+@media(max-width:700px){
+ .book-reader.is-fullscreen .book-reader-pages{touch-action:pan-y!important}
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
