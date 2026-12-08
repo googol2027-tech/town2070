@@ -1050,7 +1050,7 @@ body.citizen-modal-open{overflow:hidden!important}
   display:block!important;
   min-height:0!important;
   height:auto!important;
-  padding-bottom:12px!important;
+  padding-bottom:0!important;
 }
 .book-reader.is-fullscreen .book-page-copy{
   flex:none!important;
@@ -1062,8 +1062,9 @@ body.citizen-modal-open{overflow:hidden!important}
 }
 .book-reader.is-fullscreen .book-review{
   flex:none!important;
-  margin-top:12px!important;
-  padding-top:10px!important;
+  margin-top:0!important;
+  padding-top:0!important;
+  border-top:0!important;
 }
 
 /* Book font scale: final cascade rule for desktop and mobile */
@@ -2096,10 +2097,16 @@ function getTownVisitorId(){
  }catch{return crypto.randomUUID();}
 }
 function getModerationState(){
- try{const x=JSON.parse(sessionStorage.getItem(TOWN_MODERATION_KEY)||"{}");return {count:Number(x.count)||0,blockedUntil:Number(x.blockedUntil)||0};}
- catch{return {count:0,blockedUntil:0};}
+ try{
+  const x=JSON.parse(localStorage.getItem(TOWN_MODERATION_KEY)||sessionStorage.getItem(TOWN_MODERATION_KEY)||"{}");
+  const updatedAt=Number(x.updatedAt)||Date.now();
+  if(Date.now()-updatedAt>86400000)return {count:0,blockedUntil:0,updatedAt:Date.now()};
+  return {count:Number(x.count)||0,blockedUntil:Number(x.blockedUntil)||0,updatedAt};
+ }catch{return {count:0,blockedUntil:0,updatedAt:Date.now()};}
 }
-function setModerationState(x){try{sessionStorage.setItem(TOWN_MODERATION_KEY,JSON.stringify(x));}catch{}}
+function setModerationState(x){
+ try{const value={...x,updatedAt:Date.now()};localStorage.setItem(TOWN_MODERATION_KEY,JSON.stringify(value));sessionStorage.setItem(TOWN_MODERATION_KEY,JSON.stringify(value));}catch{}
+}
 function normalizeModerationText(value){
  return String(value||"").normalize("NFKC").toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g,"").replace(/[\s\p{P}\p{S}_]+/gu,"");
 }
@@ -2111,9 +2118,10 @@ function checkTownModeration(value){
 }
 function showModerationWarning(reason,count=null,blockedUntil=null){
  const state=getModerationState();
- state.count=Number.isFinite(Number(count))?Number(count):state.count+1;
- if(blockedUntil)state.blockedUntil=Number(blockedUntil);
- if(state.count>=3&&!state.blockedUntil)state.blockedUntil=Date.now()+60000;
+ const serverCount=Number(count)||0;
+ state.count=blockedUntil?Math.max(state.count,serverCount):Math.max(state.count+1,serverCount);
+ if(blockedUntil)state.blockedUntil=new Date(blockedUntil).getTime();
+ if(state.count>=3&&state.blockedUntil<=Date.now())state.blockedUntil=Date.now()+60000;
  setModerationState(state);
  const notice=$("moderationNotice");notice.classList.remove("hidden");
  notice.style.borderColor="#e6a3a3";notice.style.background="#fff1f1";notice.style.color="#a32020";
