@@ -2114,7 +2114,7 @@ function showModerationWarning(reason,count=null,blockedUntil=null){
  const state=getModerationState();
  state.count=Number.isFinite(Number(count))?Number(count):state.count+1;
  if(blockedUntil)state.blockedUntil=Number(blockedUntil);
- if(state.count>=3&&!state.blockedUntil)state.blockedUntil=Date.now()+600000;
+ if(state.count>=3&&!state.blockedUntil)state.blockedUntil=Date.now()+60000;
  setModerationState(state);
  const notice=$("moderationNotice");notice.classList.remove("hidden");
  notice.style.borderColor="#e6a3a3";notice.style.background="#fff1f1";notice.style.color="#a32020";
