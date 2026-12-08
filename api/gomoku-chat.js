@@ -1,8 +1,28 @@
 import { GoogleGenAI } from "@google/genai";
 import { contentViolation } from "../lib/content-moderation.js";
+import { createClient } from "@supabase/supabase-js";
 
 function cleanString(value, maxLength = 500) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+async function recordModeration(visitorId, violation) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId || "")) {
+    throw new Error("대화 세션 식별자를 확인할 수 없습니다.");
+  }
+  const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+    throw new Error("대화 가이드라인 데이터베이스 설정이 필요합니다.");
+  }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  const { data, error } = await supabase.rpc("town2070_chat_moderation", {
+    p_visitor_id: visitorId,
+    p_violation: Boolean(violation)
+  });
+  if (error) throw error;
+  return data || {};
 }
 
 function getKoreaTimeContext() {
@@ -37,8 +57,35 @@ export default async function handler(req, res) {
 
     const kind = context.kind === "opening" ? "opening" : context.kind === "move" ? "move" : "chat";
     const userMessage = cleanString(context.message, 500);
-    if (kind === "chat" && contentViolation(userMessage)) {
-      return res.status(200).json({ moderated: true, source: "visitor", error: "비속어·성적 표현 또는 폭력·강력범죄를 연상시키는 표현은 사용할 수 없습니다." });
+    if (kind === "chat") {
+      const violation = contentViolation(userMessage);
+      try {
+        const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
+        if (moderation.blocked || moderation.violation) {
+          return res.status(200).json({
+            moderated: true,
+            source: "visitor",
+            violation: Boolean(moderation.violation),
+            violationCount: Number(moderation.violation_count) || 0,
+            blockedUntil: moderation.blocked_until || null,
+            error: moderation.blocked
+              ? "반복적인 커뮤니티 가이드라인 위반으로 대화가 10분간 정지되었습니다."
+              : "폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다."
+          });
+        }
+      } catch (moderationError) {
+        console.error("Gomoku moderation error:", moderationError?.message);
+        if (violation) {
+          return res.status(200).json({
+            moderated: true,
+            source: "visitor",
+            violation: true,
+            violationCount: 1,
+            blockedUntil: null,
+            error: "부적절한 표현은 사용할 수 없습니다. (가이드라인 기록 서비스 일시 장애)"
+          });
+        }
+      }
     }
     const level = cleanString(context.levelLabel, 20) || "중급";
     const recentMoves = Array.isArray(context.recentMoves)
