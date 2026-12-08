@@ -193,7 +193,7 @@ main{min-width:0}
 .archive-work-info details{margin-top:9px}.archive-work-info details p{white-space:normal}
 .town-inquiry-form{display:grid;gap:10px}.town-inquiry-form>label,.town-inquiry-row label{display:block;font-size:12px;font-weight:700;margin:4px 0 6px}.town-inquiry-form input,.town-inquiry-form select,.town-inquiry-form textarea{width:100%;min-width:0}.town-inquiry-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.town-inquiry-form textarea{min-height:190px;resize:vertical}.town-inquiry-form button{justify-self:start}.book-reader-toolbar{display:flex;justify-content:flex-end;gap:7px;margin-bottom:8px}.book-reader-toolbar button{border:1px solid #d8d2c6;border-radius:8px;background:#fffdf8;color:#35423e;padding:8px 11px;cursor:pointer;font-size:12px}.book-reader.is-fullscreen{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:clamp(10px,2vw,24px)!important;border:0!important;border-radius:0!important;overflow:auto!important;background:#e9e6df!important;display:flex;flex-direction:column}.book-reader.is-fullscreen .book-reader-pages{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:14px;align-content:stretch}.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr))}.book-reader.is-fullscreen .book-page{height:100%;min-height:0;overflow:auto}.book-reader.is-fullscreen .book-page-inner{min-height:100%;max-width:1100px;padding:clamp(20px,3vw,52px)}.book-reader.is-fullscreen .book-page-copy{font-size:clamp(13px,1.2vw,17px);line-height:1.85}@media(max-width:700px){.town-inquiry-row{grid-template-columns:1fr}.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-inner{padding:16px 9px}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{font-size:11px;line-height:1.65}.book-reader.is-fullscreen[data-book-spread="two"] .book-page-title{font-size:15px}}.book-reader{touch-action:pan-x pan-y pinch-zoom;width:100%;max-width:900px;margin:18px auto 6px;background:#f3f0e8;border:1px solid #e2ddd1;border-radius:12px;padding:clamp(12px,2vw,22px);box-shadow:inset 0 0 18px #8b795015}
 .book-reader-pages{perspective:1200px}
-.book-page{min-height:560px;background:#fffdf8;border:1px solid #e8e1d4;border-radius:5px;box-shadow:0 5px 18px #44351a12;position:relative;cursor:pointer;overflow:hidden}
+.book-page{min-height:560px;background:#fffdf8;border:1px solid #e8e1d4;border-radius:5px;box-shadow:0 5px 18px #44351a12;position:relative;cursor:pointer;overflow:visible}
 .book-page[hidden]{display:none!important}
 .book-page-inner{padding:clamp(26px,5vw,58px);min-height:560px;display:flex;flex-direction:column}
 .book-page-kicker{font-size:9px;letter-spacing:.13em;color:#8b918b;border-bottom:1px solid #e9e5dc;padding-bottom:12px;margin-bottom:24px}
@@ -1534,6 +1534,15 @@ window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&
 if(!window.__townArchiveReviewBound){
  window.__townArchiveReviewBound=true;
  document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const reader=details.querySelector("[data-book-reader]");if(reader&&typeof window.goToBookPage==="function")window.goToBookPage(reader,Number(reader.dataset.currentPage)||0);const panel=details.querySelector("[data-review-panel]");if(panel&&typeof window.loadBookReview==="function")window.loadBookReview(panel);}},true);
+ document.addEventListener("click",event=>{
+  const toggle=event.target.closest("[data-review-note-toggle]");
+  if(!toggle)return;
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  const content=toggle.parentElement.querySelector(".book-review-note-content");
+  const expanded=toggle.getAttribute("aria-expanded")==="true";
+  content.hidden=expanded;toggle.setAttribute("aria-expanded",String(!expanded));
+  toggle.textContent=expanded?"검수 의견 작성 안내 보기":"안내 접기";
+ },true);
  const reload=panel=>{panel.dataset.loaded="0";return window.loadBookReview(panel);};
  document.addEventListener("click",async event=>{
   const noteToggle=event.target.closest("[data-review-note-toggle]");
