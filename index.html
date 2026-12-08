@@ -2018,11 +2018,11 @@ function setModerationState(x){try{sessionStorage.setItem(TOWN_MODERATION_KEY,JS
 function normalizeModerationText(value){
  return String(value||"").normalize("NFKC").toLowerCase().replace(/[\u200b-\u200f\uFEFF]/g,"").replace(/[\s\p{P}\p{S}_]+/gu,"");
 }
-const TOWN_BLOCKED_TERMS=["씨발","시발","ㅅㅂ","ㅆㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병","미친놈","미친년","fuck","shit","bitch","asshole","섹스","성교","性交","자위","오르가즘","보지","자지","음경","질내","유두","강간","강제추행","야동","포르노","色情","성기","발기","사정","성폭행","성희롱","성착취","성매매","유방","가슴골","엉덩이","음부","살해","연쇄살인","유괴","납치","테러","총격","흉기난동","고문","참수","시신","토막살인","집단폭행","강도살인","방화살인"].map(normalizeModerationText);
+const TOWN_BLOCKED_TERMS=["씨발","시발","ㅅㅂ","ㅆㅂ","좆","병신","개새끼","새끼야","지랄","닥쳐","염병","미친놈","미친년","fuck","shit","bitch","asshole","섹스","성교","性交","자위","오르가즘","보지","자지","음경","질내","유두","강간","강제추행","야동","포르노","色情","성기","발기","사정","성폭행","성희롱","성착취","성매매","유방","가슴골","엉덩이","음부","살해","연쇄살인","유괴","납치","테러","총격","흉기난동","고문","참수","시신","토막살인","집단폭행","강도살인","방화살인","죽여버","죽인다","죽여라","죽이고싶","살인청부","시체","장기적출","내장","살점","피범벅","목을베","목을잘라","폭행","감금","인신매매","폭탄테러","총기난사","방화","꺼져","죽어","죽어라","쓰레기","벌레같","인간말종","개돼지","역겹","정신병자","장애인새끼","병신같","애미","애비","느금마","좆같","한남충","한녀충","짱깨","쪽바리","깜둥이","게이새끼","레즈새끼","성폭력","음란","강제성관계","성적학대"].map(normalizeModerationText);
 function checkTownModeration(value){
  const normalized=normalizeModerationText(value);
  const matched=TOWN_BLOCKED_TERMS.some(term=>term&&normalized.includes(term));
- return {blocked:matched,reason:matched?"비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.":""};
+ return {blocked:matched,reason:matched?"폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다.":""};
 }
 function showModerationWarning(reason,count=null,blockedUntil=null){
  const state=getModerationState();
@@ -2033,10 +2033,10 @@ function showModerationWarning(reason,count=null,blockedUntil=null){
  const notice=$("moderationNotice");notice.classList.remove("hidden");
  notice.style.borderColor="#e6a3a3";notice.style.background="#fff1f1";notice.style.color="#a32020";
  if(state.blockedUntil>Date.now()){
-  notice.textContent="반복적인 욕설 사용으로 대화가 10분간 정지되었습니다.";
+  notice.textContent="반복적인 커뮤니티 가이드라인 위반으로 대화가 10분간 정지되었습니다.";
   showModerationLockOnly(state.blockedUntil);
  }else{
-  notice.textContent="경고: "+(reason||"비속어 또는 부적절한 표현은 사용할 수 없습니다.")+" 반복적인 욕설 사용 시 대화가 10분간 정지될 수 있습니다.";
+  notice.textContent="경고: "+(reason||"비속어 또는 부적절한 표현은 사용할 수 없습니다.")+" 동일한 기준 위반이 3회 반복되면 대화가 10분간 정지됩니다.";
  }
 }
 function showModerationLockOnly(until){
