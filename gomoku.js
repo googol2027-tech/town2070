@@ -35,6 +35,54 @@
   })();
 
   const byId = id => document.getElementById(id);
+  const MODERATION_STORAGE_KEY = "town2070_moderation_v1";
+  const VISITOR_STORAGE_KEY = "town2070_visitor_id_v1";
+  function getVisitorId() {
+    try {
+      let id = localStorage.getItem(VISITOR_STORAGE_KEY);
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem(VISITOR_STORAGE_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return crypto.randomUUID();
+    }
+  }
+  function getSharedModerationState() {
+    try {
+      const value = JSON.parse(localStorage.getItem(MODERATION_STORAGE_KEY) || "{}");
+      if (Date.now() - (Number(value.updatedAt) || Date.now()) > 86400000) return {count:0,blockedUntil:0};
+      return {count:Number(value.count)||0,blockedUntil:Number(value.blockedUntil)||0};
+    } catch (_) {
+      return {count:0,blockedUntil:0};
+    }
+  }
+  function saveSharedModerationState(value) {
+    try { localStorage.setItem(MODERATION_STORAGE_KEY, JSON.stringify({...value,updatedAt:Date.now()})); } catch (_) {}
+  }
+  function showGomokuModerationLock(until, input, notice) {
+    const send = byId("gmChatSend");
+    input.disabled = true;
+    send.disabled = true;
+    notice.classList.remove("hidden");
+    notice.hidden = false;
+    const update = () => {
+      const left = Math.max(0, Math.ceil((until-Date.now())/1000));
+      if (!left) {
+        notice.textContent = "대화를 다시 이용할 수 있습니다.";
+        input.disabled = false;
+        send.disabled = false;
+        const state = getSharedModerationState();
+        state.blockedUntil = 0;
+        saveSharedModerationState(state);
+        return;
+      }
+      notice.textContent = "채팅 제한 중 · " + Math.floor(left/60) + "분 " + (left%60) + "초 후 다시 이용할 수 있습니다.";
+      setTimeout(update,1000);
+    };
+    update();
+  }
 
   const escapeHTML = value =>
     String(value ?? "").replace(/[&<>"']/g, ch =>
@@ -827,6 +875,7 @@
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
+        visitorId: getVisitorId(),
         citizen: {
           name:c.name,
           job:c.job,
@@ -1283,6 +1332,11 @@
     if (!message) return;
 
     const notice = byId("gmModerationNotice");
+    const currentModeration = getSharedModerationState();
+    if (currentModeration.blockedUntil > Date.now()) {
+      showGomokuModerationLock(currentModeration.blockedUntil,input,notice);
+      return;
+    }
     input.value = "";
     const visitorBubble = addGameMessage("나",message,true);
     visitorBubble.style.visibility = "hidden";
@@ -1296,25 +1350,20 @@
         visitorBubble.classList.add("moderated-blind");
         const text = visitorBubble.querySelector("span");
         if (text) text.textContent = "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
-        const count = Number(moderation.violationCount) || 0;
-        const until = moderation.blockedUntil ? new Date(moderation.blockedUntil).getTime() : 0;
+        const previous = getSharedModerationState();
+        const serverCount = Number(moderation.violationCount) || 0;
+        let count = moderation.blockedUntil
+          ? Math.max(previous.count, serverCount)
+          : Math.max(previous.count + 1, serverCount);
+        let until = moderation.blockedUntil ? new Date(moderation.blockedUntil).getTime() : 0;
+        if (!until && count >= 3) until = Date.now() + 60000;
+        const nextState = {count,blockedUntil:until};
+        saveSharedModerationState(nextState);
         notice.classList.remove("hidden");
         notice.hidden = false;
         if (until > Date.now()) {
           notice.dataset.blockedUntil = String(until);
-          const updateLock = () => {
-            const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-            if (left <= 0) {
-              notice.textContent = "대화를 다시 이용할 수 있습니다.";
-              delete notice.dataset.blockedUntil;
-              input.disabled = false;
-              byId("gmChatSend").disabled = false;
-              return;
-            }
-            notice.textContent = "채팅 제한 중 · " + Math.floor(left / 60) + "분 " + (left % 60) + "초 후 다시 이용할 수 있습니다.";
-            setTimeout(updateLock, 1000);
-          };
-          updateLock();
+          showGomokuModerationLock(until,input,notice);
         } else {
           notice.textContent = "경고 " + count + "/3회: 부적절한 표현은 사용할 수 없습니다. 3회 위반 시 1분간 채팅이 제한됩니다.";
           input.disabled = false;
