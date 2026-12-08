@@ -631,7 +631,7 @@ export default async function handler(req, res) {
           violationCount: Number(moderation.violation_count) || 0,
           blockedUntil: moderation.blocked_until || null,
           error: moderation.blocked
-            ? '3회 위반으로 채팅이 10분간 제한되었습니다.'
+            ? '3회 위반으로 채팅이 1분간 제한되었습니다.'
             : '부적절한 표현은 사용할 수 없습니다.'
         });
       }
