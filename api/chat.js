@@ -843,7 +843,7 @@ ${openingSpeechPrompt}
       }
 
       const safeReplies = await Promise.all(replies.map(async reply => {
-      if(!isModerationViolation(reply.text) && !contentViolation(reply.text))return reply;
+      if(!contentViolation(reply.text))return reply;
       try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
       return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
     }));
@@ -958,7 +958,7 @@ ${message}
       : replies.map(reply => reply.name);
 
     const safeReplies = await Promise.all(replies.map(async reply => {
-      if(!isModerationViolation(reply.text) && !contentViolation(reply.text))return reply;
+      if(!contentViolation(reply.text))return reply;
       try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
       return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
     }));
