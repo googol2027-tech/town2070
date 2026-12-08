@@ -1165,12 +1165,15 @@ async function renderPublicArchive(archive){
  }
  chunks.splice(0,chunks.length,...chunks.filter(p=>{
   const heading=String(p.heading||"").trim();
-  const body=String(p.body||"").replace(/TOWN2070-EDITION:[^\n]*/gi,"").replace(/TOWN2070-FRONTMATTER-V1/gi,"").trim();
-  // Drop the entire source page when its only remaining content is the bare TOC label.
-  // This catches edition-marker pages as well as the older archive-manuscript masthead.
+  const rawBody=String(p.body||"");
+  const editionMarkerPage=/^TOWN2070-EDITION:/i.test(heading)||
+   /^TOWN2070-EDITION:[^\n]*(?:\n|$)\s*(?:목차|차례)?\s*$/i.test(rawBody.trim());
+  const body=rawBody.replace(/TOWN2070-EDITION:[^\n]*/gi,"").replace(/TOWN2070-FRONTMATTER-V1/gi,"").trim();
+  // Edition identifiers are metadata, never reader-facing pages.
+  // Remove only a page headed by the marker or containing only the marker and a bare TOC label.
   const bareTocPage=/^(목차|차례)$/i.test(body)&&(/^(목차|차례)$/i.test(heading)||/^TOWN2070-EDITION:/i.test(heading)||/^TOWN\s*2070\s*[·|]\s*아카이브\s*원고$/i.test(heading)||!heading);
   const archiveMastheadPage=/^(목차|차례)$/i.test(body)&&/TOWN\s*2070\s*[·|]\s*아카이브\s*원고/i.test(heading);
-  return !bareTocPage&&!archiveMastheadPage&&!/아카이브\s*원고\s*목차/i.test(heading)&&!/(?:^|\n)아카이브\s*원고\s*목차(?:\n|$)/i.test(body);
+  return !editionMarkerPage&&!bareTocPage&&!archiveMastheadPage&&!/아카이브\s*원고\s*목차/i.test(heading)&&!/(?:^|\n)아카이브\s*원고\s*목차(?:\n|$)/i.test(body);
  }));
  // Enforce the requested upper bounds without padding shorter manuscripts to the limit.
  const maxBookPages=type==="publication"?50:150;
