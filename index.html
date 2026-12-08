@@ -1015,6 +1015,21 @@ body.citizen-modal-open{overflow:hidden!important}
   overflow:visible!important;
   flex:0 0 auto!important;
 }
+/* Keep the review panel visually separated on short pages without limiting long-page scrolling. */
+.book-reader.is-fullscreen .book-page-inner{
+  box-sizing:border-box!important;
+  padding-bottom:clamp(34px,5vh,64px)!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  margin-bottom:clamp(32px,5vh,64px)!important;
+  line-height:1.9!important;
+}
+.book-reader.is-fullscreen .book-review{
+  margin-top:clamp(28px,4vh,52px)!important;
+  padding-top:clamp(18px,2.5vh,28px)!important;
+  border-top:1px solid #ded8cc!important;
+}
+
 @media(max-width:700px){
  .book-reader.is-fullscreen .book-reader-pages{touch-action:pan-y!important}
 }
