@@ -1034,6 +1034,14 @@ body.citizen-modal-open{overflow:hidden!important}
  .book-reader.is-fullscreen .book-reader-pages{touch-action:pan-y!important}
 }
 
+/* Final fullscreen page balance: short text pushes reviews to the page bottom; long text extends and scrolls. */
+.book-reader.is-fullscreen .book-page{min-height:calc(100dvh - 112px)!important;display:flex!important;flex-direction:column!important}
+.book-reader.is-fullscreen .book-page-inner{display:flex!important;flex:1 0 auto!important;flex-direction:column!important;min-height:calc(100dvh - 160px)!important;height:auto!important}
+.book-reader.is-fullscreen .book-page-copy{flex:1 0 auto!important;margin-bottom:0!important}
+.book-reader.is-fullscreen .book-review{margin-top:auto!important;flex:0 0 auto!important}
+.bubble.moderated-blind{background:#fff1f1!important;border:1px solid #e6a3a3!important;color:#8f2929!important;font-weight:600!important}
+.bubble.moderated-blind>div{color:#8f2929!important}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
@@ -2075,7 +2083,7 @@ const TOWN_BLOCKED_TERMS=["씨발","시발","ㅅㅂ","ㅆㅂ","좆","병신","�
 function checkTownModeration(value){
  const normalized=normalizeModerationText(value);
  const matched=TOWN_BLOCKED_TERMS.some(term=>term&&normalized.includes(term));
- return {blocked:matched,reason:matched?"폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다.":""};
+ return {blocked:matched,reason:matched?"부적절한 표현은 사용할 수 없습니다.":""};
 }
 function showModerationWarning(reason,count=null,blockedUntil=null){
  const state=getModerationState();
@@ -2086,16 +2094,16 @@ function showModerationWarning(reason,count=null,blockedUntil=null){
  const notice=$("moderationNotice");notice.classList.remove("hidden");
  notice.style.borderColor="#e6a3a3";notice.style.background="#fff1f1";notice.style.color="#a32020";
  if(state.blockedUntil>Date.now()){
-  notice.textContent="반복적인 커뮤니티 가이드라인 위반으로 대화가 10분간 정지되었습니다.";
+  notice.textContent="채팅이 10분간 제한되었습니다.";
   showModerationLockOnly(state.blockedUntil);
  }else{
-  notice.textContent="경고: "+(reason||"비속어 또는 부적절한 표현은 사용할 수 없습니다.")+" 동일한 기준 위반이 3회 반복되면 대화가 10분간 정지됩니다.";
+  notice.textContent="경고: "+(reason||"부적절한 표현은 사용할 수 없습니다.")+" 3회 위반 시 10분간 채팅이 제한됩니다.";
  }
 }
 function showModerationLockOnly(until){
  $("chatInput").disabled=true;$("sendButton").disabled=true;
  $("moderationNotice").classList.remove("hidden");
- const update=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));if(!left){$("moderationNotice").textContent="대화를 다시 이용할 수 있습니다.";$("chatInput").disabled=false;$("sendButton").disabled=false;return;} $("moderationNotice").textContent="가이드라인 위반으로 대화가 정지되었습니다. "+Math.floor(left/60)+"분 "+(left%60)+"초 후 다시 이용할 수 있습니다.";setTimeout(update,1000);};
+ const update=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));if(!left){$("moderationNotice").textContent="대화를 다시 이용할 수 있습니다.";$("chatInput").disabled=false;$("sendButton").disabled=false;return;} $("moderationNotice").textContent="채팅 제한 중 · "+Math.floor(left/60)+"분 "+(left%60)+"초 후 다시 이용할 수 있습니다.";setTimeout(update,1000);};
  update();
 }
 function addChatBubble(name,message,isMe=false){
@@ -2195,7 +2203,7 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
    if(r.moderated||checkTownModeration(r.text).blocked){
     const hidden=addChatBubble(r.name,"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.");
     hidden.classList.add("moderated-blind");
-    $("moderationNotice").textContent="시민의 부적절한 표현이 감지되어 해당 메시지를 블라인드 처리했습니다.";
+    $("moderationNotice").textContent="부적절한 메시지를 블라인드 처리했습니다.";
     $("moderationNotice").classList.remove("hidden");
     return false;
    }
