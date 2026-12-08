@@ -1513,7 +1513,7 @@ window.loadBookReview=async function(panel){
   comments.forEach(item=>{const key=item.parent_id||"";if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(item);});
   const render=(item,depth=0)=>'<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
    '<small>'+(item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
-   (item.author_profile_username?'<button type="button" class="book-review-profile" data-review-profile="'+escReview(item.author_profile_username)+'">'+escReview(item.author_name)+'</button>':escReview(item.author_name))+
+   (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>': ' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
@@ -1529,8 +1529,6 @@ if(!window.__townArchiveReviewBound){
  document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const reader=details.querySelector("[data-book-reader]");if(reader&&typeof window.goToBookPage==="function")window.goToBookPage(reader,Number(reader.dataset.currentPage)||0);const panel=details.querySelector("[data-review-panel]");if(panel&&typeof window.loadBookReview==="function")window.loadBookReview(panel);}},true);
  const reload=panel=>{panel.dataset.loaded="0";return window.loadBookReview(panel);};
  document.addEventListener("click",async event=>{
-  const profile=event.target.closest("[data-review-profile]");
-  if(profile){if(typeof window.openCitizenProfile==="function")window.openCitizenProfile();else document.getElementById("citizenAuthOpen")?.click();return;}
   const reply=event.target.closest("[data-review-reply]");
   if(reply){const article=reply.closest("[data-review-id]");if(article.querySelector("[data-review-reply-form]"))return;
    const form=document.createElement("div");form.className="book-review-reply-form";form.dataset.reviewReplyForm="1";
