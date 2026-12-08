@@ -2451,7 +2451,7 @@ if(inquiryLookupForm)inquiryLookupForm.addEventListener("submit",async event=>{
   }
   ["gesturestart","gesturechange","gestureend"].forEach(function(type){
    document.addEventListener(type,function(event){
-    if(!isBookFullscreen(event.target))event.preventDefault();
+    event.preventDefault();
    },{passive:false});
   });
   document.addEventListener("touchmove",function(event){
