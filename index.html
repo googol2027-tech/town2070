@@ -1469,7 +1469,7 @@ if(!window.__townBookNavigationBound){
   const page=event.target.closest("[data-book-page]");
   if(page&&!event.target.closest("button,a,.book-big-history-zoom,.book-image-zoom-dialog")){const reader=page.closest("[data-book-reader]");if(reader)window.turnBookPage(reader,1);}
  });
- document.addEventListener("change",event=>{if(!event.target.closest?.("[data-book-font-select],[data-book-font-scale]"))return;const fontSelect=event.target.closest?.("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=event.target.closest?.("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader)reader.style.setProperty("--book-font-scale",String(Number(scale.value)/100));}});
+ document.addEventListener("change",event=>{if(!event.target.closest?.("[data-book-font-select],[data-book-font-scale]"))return;const fontSelect=event.target.closest?.("[data-book-font-select]");if(fontSelect){const reader=fontSelect.closest("[data-book-reader]");if(reader)reader.querySelectorAll(".book-page-copy").forEach(el=>el.dataset.bookFont=fontSelect.value);return;}const scale=event.target.closest?.("[data-book-font-scale]");if(scale){const reader=scale.closest("[data-book-reader]");if(reader){const nextScale=Number(scale.value)/100;const previousScale=Number(reader.dataset.bookFontScaleCurrent||1);reader.style.setProperty("--book-font-scale",String(nextScale));reader.querySelectorAll(".book-page-copy").forEach(el=>{if(!el.dataset.bookBaseFontSize){const current=parseFloat(getComputedStyle(el).fontSize)||16;el.dataset.bookBaseFontSize=String(current/previousScale);}el.style.setProperty("font-size",(Number(el.dataset.bookBaseFontSize)*nextScale)+"px","important");});reader.dataset.bookFontScaleCurrent=String(nextScale);}}});
 document.addEventListener("keydown",event=>{
   const reader=event.target.closest?.("[data-book-reader]");
   if(reader&&["ArrowLeft","ArrowRight","Home"].includes(event.key)){event.preventDefault();if(event.key==="Home")window.goToBookPage(reader,0);else window.turnBookPage(reader,event.key==="ArrowRight"?1:-1);}
@@ -2375,7 +2375,8 @@ window.openBookTimelineZoom=figure=>{
  const vb=(sourceSvg.getAttribute("viewBox")||"0 0 900 235").trim().split(/[ ,]+/).map(Number);
  const vbWidth=vb.length===4&&vb[2]>0?vb[2]:900;
  const vbHeight=vb.length===4&&vb[3]>0?vb[3]:235;
- const enlargedWidth=Math.max(1,Math.round(window.innerWidth*10));
+ const zoomScale=window.matchMedia("(max-width: 700px)").matches?10:2;
+ const enlargedWidth=Math.max(1,Math.round(window.innerWidth*zoomScale));
  const enlargedHeight=Math.round(enlargedWidth*vbHeight/vbWidth);
  image.alt="빅히스토리 우주 타임라인 전체 이미지";
  image.setAttribute("width",String(enlargedWidth));
