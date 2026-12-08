@@ -2372,20 +2372,19 @@ window.openBookTimelineZoom=figure=>{
  const vb=originalViewBox.trim().split(/[ ,]+/).map(Number);
  const vbWidth=vb.length===4&&vb[2]>0?vb[2]:900;
  const vbHeight=vb.length===4&&vb[3]>0?vb[3]:235;
- // Slightly enlarged, complete SVG. Keep its full intrinsic width so horizontal panning can reveal both edges.
- const enlargedWidth=Math.max(window.innerWidth*1.75,1500);
+ // Panoramic image: modest enlargement, vertically centered, chronological start visible first.
+ const enlargedWidth=Math.max(window.innerWidth*1.5,1350);
  zoomSvg.setAttribute("viewBox",originalViewBox);
  zoomSvg.setAttribute("preserveAspectRatio","xMidYMid meet");
  zoomSvg.removeAttribute("width");
  zoomSvg.removeAttribute("height");
- zoomSvg.style.cssText="display:block!important;width:"+enlargedWidth+"px!important;min-width:"+enlargedWidth+"px!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;flex:none!important;";
+ zoomSvg.style.cssText="display:block!important;flex:0 0 "+enlargedWidth+"px!important;width:"+enlargedWidth+"px!important;min-width:"+enlargedWidth+"px!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;";
  zoomSvg.setAttribute("width",String(enlargedWidth));
  zoomSvg.setAttribute("height",String(enlargedWidth*vbHeight/vbWidth));
  content.appendChild(zoomSvg);
  dialog.style.cssText="position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;padding:58px 0 0!important;box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#101820!important;";
- content.style.cssText="display:block!important;box-sizing:border-box!important;width:100%!important;height:calc(100dvh - 58px)!important;max-height:none!important;min-height:0!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;background:#fff!important;";
+ content.style.cssText="display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:100%!important;height:calc(100dvh - 58px)!important;max-height:none!important;min-height:0!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;background:#fff!important;";
  if(!dialog.open)dialog.showModal();
- // Center the enlarged image initially; horizontal scrolling then exposes both complete side edges.
  requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});
 };
  const dialog=$("profileImageDialog");
