@@ -379,7 +379,7 @@ export default async function handler(req, res) {
       }));
       return res.status(200).json({ comments, viewer: account ? {
         authenticated: true, nickname: account.nickname || account.username,
-        citizenshipType: account.citizenship_type, canParticipate: ['general','special'].includes(account.citizenship_type)
+        citizenshipType: account.citizenship_type, canParticipate: ['none','general','special'].includes(account.citizenship_type)
       } : { authenticated: false, canParticipate: false } });
     }
 
@@ -398,7 +398,7 @@ export default async function handler(req, res) {
       const client = db();
       const account = await readCitizenSession(req);
       const deviceHash = ensureCitizenDevice(req, res);
-      if (!account || !['general','special'].includes(account.citizenship_type)) return res.status(403).json({ error: '검수 의견은 일반시민 또는 특별시민만 작성할 수 있습니다.' });
+      if (!account || !['none','general','special'].includes(account.citizenship_type)) return res.status(403).json({ error: '검수 의견은 시민 또는 예비 시민 계정으로 로그인한 경우 작성할 수 있습니다.' });
       const standaloneBookIds = ['town2070-philosophy-history-001', 'town2070-education-mathematics-001', 'town2070-big-history-001'];
       let settings = null, books = [];
       if (!(type === 'library' && standaloneBookIds.includes(itemId))) {
