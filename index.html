@@ -2356,7 +2356,9 @@ window.openBookTimelineZoom=figure=>{
  if(!sourceSvg)return;
  let dialog=document.getElementById("bookImageZoomDialog");
  if(!dialog){
-  dialog=document.createElement("dialog");dialog.id="bookImageZoomDialog";dialog.className="book-image-zoom-dialog";
+  dialog=document.createElement("dialog");
+  dialog.id="bookImageZoomDialog";
+  dialog.className="book-image-zoom-dialog";
   dialog.innerHTML='<button type="button" class="book-image-zoom-close" aria-label="확대 이미지 닫기">닫기 ✕</button><div class="book-image-zoom-content" tabindex="0" aria-label="확대된 시간축 이미지"></div>';
   document.body.appendChild(dialog);
   dialog.querySelector("button").addEventListener("click",()=>dialog.close());
@@ -2366,13 +2368,15 @@ window.openBookTimelineZoom=figure=>{
  const content=dialog.querySelector(".book-image-zoom-content");
  content.innerHTML="";
  const zoomSvg=sourceSvg.cloneNode(true);
- // Keep the source SVG's complete viewBox and all original artwork; never crop it.
  zoomSvg.setAttribute("viewBox",sourceSvg.getAttribute("viewBox")||"0 0 900 235");
  zoomSvg.setAttribute("preserveAspectRatio","xMidYMid meet");
  zoomSvg.removeAttribute("width");
  zoomSvg.removeAttribute("height");
- zoomSvg.style.cssText="display:block!important;width:min(96vw,1800px)!important;height:auto!important;max-width:96vw!important;max-height:calc(100dvh - 100px)!important;margin:auto!important;flex:none!important;";
+ zoomSvg.style.cssText="display:block!important;width:min(98vw,2200px)!important;height:auto!important;max-width:98vw!important;max-height:calc(100dvh - 92px)!important;margin:0 auto!important;object-fit:contain!important;flex:none!important;";
  content.appendChild(zoomSvg);
+ // Override the conflicting legacy dialog rules directly on the active element.
+ dialog.style.cssText="position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;padding:58px 1vw 12px!important;box-sizing:border-box!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#101820!important;display:grid!important;grid-template-rows:minmax(0,1fr)!important;place-items:center!important;";
+ content.style.cssText="width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;display:grid!important;place-items:center!important;overflow:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;";
  if(!dialog.open)dialog.showModal();
 };
  const dialog=$("profileImageDialog");
