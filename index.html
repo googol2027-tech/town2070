@@ -2386,7 +2386,7 @@ window.openBookTimelineZoom=figure=>{
  content.style.cssText="display:block!important;box-sizing:border-box!important;width:100%!important;height:calc(100dvh - 58px)!important;max-height:none!important;min-height:0!important;overflow-x:auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;background:#fff!important;";
  if(!dialog.open)dialog.showModal();
  // Center the enlarged image initially; horizontal scrolling then exposes both complete side edges.
- requestAnimationFrame(()=>{content.scrollLeft=Math.max(0,(content.scrollWidth-content.clientWidth)/2);content.scrollTop=0;});
+ requestAnimationFrame(()=>{content.scrollLeft=0;content.scrollTop=0;});
 };
  const dialog=$("profileImageDialog");
  const largeImage=$("profileImageLarge");
