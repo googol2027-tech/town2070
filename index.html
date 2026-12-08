@@ -1039,18 +1039,17 @@ body.citizen-modal-open{overflow:hidden!important}
 .bubble.moderated-blind{background:#fff1f1!important;border:1px solid #e6a3a3!important;color:#8f2929!important;font-weight:600!important}
 .bubble.moderated-blind>div{color:#8f2929!important}
 
-/* Uniform fullscreen page: short content fills the page; long content expands and scrolls. */
+/* Uniform fullscreen page size: short text leaves deliberate space before reviews; long text extends the page. */
 .book-reader.is-fullscreen .book-page{
-  min-height:100%!important;
+  min-height:calc(100dvh - 130px)!important;
   height:auto!important;
-  display:block!important;
   overflow:visible!important;
 }
 .book-reader.is-fullscreen .book-page-inner{
   box-sizing:border-box!important;
   display:flex!important;
   flex-direction:column!important;
-  min-height:100%!important;
+  min-height:calc(100dvh - 170px)!important;
   height:auto!important;
   padding-bottom:clamp(14px,2vh,24px)!important;
 }
@@ -2122,7 +2121,7 @@ function showModerationWarning(reason,count=null,blockedUntil=null){
   notice.textContent="채팅이 1분간 제한되었습니다.";
   showModerationLockOnly(state.blockedUntil);
  }else{
-  notice.textContent="경고: "+(reason||"부적절한 표현은 사용할 수 없습니다.")+" 3회 위반 시 1분간 채팅이 제한됩니다.";
+  notice.textContent="경고 "+state.count+"/3회: "+(reason||"부적절한 표현은 사용할 수 없습니다.")+" 3회 위반 시 1분간 채팅이 제한됩니다.";
  }
 }
 function showModerationLockOnly(until){
