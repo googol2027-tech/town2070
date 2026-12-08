@@ -1435,7 +1435,7 @@ async function renderPublicArchive(archive){
    const nodes=events.map((e,i)=>{const x=48+i*89,hot=i===active;return '<circle cx="'+x+'" cy="110" r="'+(hot?17:9)+'" fill="'+(hot?"#d18b45":"#8aa6a0")+'" stroke="'+(hot?"#8d5728":"#fff")+'" stroke-width="3"/><text x="'+x+'" y="'+(i%2?52:166)+'" text-anchor="middle" font-size="17" font-weight="'+(hot?800:600)+'" fill="'+(hot?"#70451f":"#405b57")+'">'+e[0]+'</text><text x="'+x+'" y="'+(i%2?68:184)+'" text-anchor="middle" font-size="12" font-weight="'+(hot?700:500)+'" fill="#6f7c75">'+e[1]+'</text>';}).join("");
    const activeX=48+active*89;
    const svg='<figure class="book-chapter-visual book-big-history-zoom" aria-label="빅히스토리 선형 시간축"><svg viewBox="0 0 900 235" xmlns="http://www.w3.org/2000/svg"><rect width="900" height="235" rx="14" fill="#eef2ef"/><path d="M48 110H850" stroke="#718f89" stroke-width="5" stroke-linecap="round"/>'+nodes+'<path d="M'+activeX+' 132V207" fill="none" stroke="#d18b45" stroke-width="4" stroke-linecap="round"/><path d="M'+(activeX-9)+' 198L'+activeX+' 211L'+(activeX+9)+' 198Z" fill="#d18b45"/><text x="'+activeX+'" y="229" text-anchor="middle" font-size="13" font-weight="800" fill="#8d5728">현재 위치</text></svg><figcaption>우주의 시작부터 현재까지 이어지는 시간축 · 강조된 지점이 현재 장의 위치입니다</figcaption></figure>';
-   if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg.replace('<figcaption>','<figcaption>이미지를 누르면 크게 볼 수 있습니다 · ');}
+   if(!chapterVisualSeen.has(svg)){chapterVisualSeen.add(svg);return svg;}
   }
   if(hideInteriorImages){
    const match=String(p.chapter||"").match(/제\s*(\d+)\s*장/),n=Number(match?.[1]||1);
