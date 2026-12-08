@@ -1310,12 +1310,12 @@
               byId("gmChatSend").disabled = false;
               return;
             }
-            notice.textContent = "가이드라인 위반으로 대화가 정지되었습니다. " + Math.floor(left / 60) + "분 " + (left % 60) + "초 후 다시 이용할 수 있습니다.";
+            notice.textContent = "채팅 제한 중 · " + Math.floor(left / 60) + "분 " + (left % 60) + "초 후 다시 이용할 수 있습니다.";
             setTimeout(updateLock, 1000);
           };
           updateLock();
         } else {
-          notice.textContent = "경고 " + count + "/3회: 폭력·잔혹 묘사, 성적 표현, 혐오·인신공격 및 강력범죄를 연상시키는 표현은 사용할 수 없습니다. 3회 반복 시 10분간 대화가 중지됩니다.";
+          notice.textContent = "경고 " + count + "/3회: 부적절한 표현은 사용할 수 없습니다. 3회 위반 시 1분간 채팅이 제한됩니다.";
           input.disabled = false;
           byId("gmChatSend").disabled = false;
         }
