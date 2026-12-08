@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     if (kind === "chat") {
       const violation = contentViolation(userMessage);
       try {
-        const moderation = await recordModeration(cleanString(body.visitorId, 80), violation);
+        const moderation = await recordModeration(cleanString(body.visitorId || context.visitorId, 80), violation);
         if (moderation.blocked || moderation.violation) {
           return res.status(200).json({
             moderated: true,
