@@ -702,7 +702,7 @@ export default async function handler(req, res) {
     if (action === 'archive-comments-admin' && req.method === 'GET') {
       const statusFilter = String(req.query?.status || 'visible');
       let query = supabase.from('town2070_archive_comments')
-        .select('id,item_type,item_id,page_number,author_name,author_type,comment,status,created_at')
+        .select('id,item_type,item_id,page_number,author_name,author_type,comment,status,created_at,parent_id,is_private,citizenship_type')
         .order('created_at', { ascending: false }).limit(300);
       if (['visible', 'hidden', 'resolved'].includes(statusFilter)) query = query.eq('status', statusFilter);
       const { data, error } = await query;
