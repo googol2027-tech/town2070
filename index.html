@@ -1039,6 +1039,34 @@ body.citizen-modal-open{overflow:hidden!important}
 .bubble.moderated-blind{background:#fff1f1!important;border:1px solid #e6a3a3!important;color:#8f2929!important;font-weight:600!important}
 .bubble.moderated-blind>div{color:#8f2929!important}
 
+/* Uniform fullscreen page: short content fills the page; long content expands and scrolls. */
+.book-reader.is-fullscreen .book-page{
+  min-height:100%!important;
+  height:auto!important;
+  display:block!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-inner{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:100%!important;
+  height:auto!important;
+  padding-bottom:clamp(14px,2vh,24px)!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  flex:1 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin-bottom:0!important;
+}
+.book-reader.is-fullscreen .book-review{
+  flex:0 0 auto!important;
+  margin-top:clamp(22px,3vh,36px)!important;
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
