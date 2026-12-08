@@ -360,23 +360,27 @@ export default async function handler(req, res) {
       const { data, error } = await db().from('town2070_archive_comments')
         .select('id,item_type,item_id,page_number,parent_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,status,is_private,owner_account_id,owner_device_hash,created_at,updated_at')
         .eq('item_type', type).eq('item_id', itemId).eq('page_number', page)
-        .in('status', ['visible','hidden'])
+        .in('status', ['visible','hidden','resolved'])
         .order('created_at', { ascending: true }).limit(200);
       if (error) throw error;
-      const comments = (data || []).filter(row => {
-        const mine = row.owner_account_id ? !!(account && row.owner_account_id === account.id) : row.owner_device_hash === deviceHash;
-        return mine || (row.status === 'visible' && !row.is_private);
+      const rows = data || [], byId = new Map(rows.map(row => [row.id,row]));
+      const mine = row => !!(account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash;
+      const comments = rows.filter(row => {
+        const parent = row.parent_id ? byId.get(row.parent_id) : null;
+        const deletedNotice = row.author_profile_username === '__town2070_system_deleted__';
+        return mine(row) || (row.is_private && parent && mine(parent)) ||
+          (['visible','resolved'].includes(row.status) && !row.is_private);
       }).map(row => ({
         id: row.id, parent_id: row.parent_id, author_name: row.author_name, author_type: row.author_type,
         citizenship_type: row.citizenship_type, author_avatar: row.author_avatar,
         author_profile_username: row.author_profile_username, comment: row.comment,
         is_private: row.is_private === true, created_at: row.created_at, updated_at: row.updated_at,
-        mine: !!((account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash)
+        status: row.status, system_notice: ['__town2070_system_deleted__','__town2070_system_resolved__'].includes(row.author_profile_username), mine: mine(row)
       }));
       return res.status(200).json({ comments, viewer: account ? {
         authenticated: true, nickname: account.nickname || account.username,
-        citizenshipType: account.citizenship_type
-      } : { authenticated: false } });
+        citizenshipType: account.citizenship_type, canParticipate: ['general','special'].includes(account.citizenship_type)
+      } : { authenticated: false, canParticipate: false } });
     }
 
     if (action === 'archive-comment' && req.method === 'POST') {
@@ -394,6 +398,7 @@ export default async function handler(req, res) {
       const client = db();
       const account = await readCitizenSession(req);
       const deviceHash = ensureCitizenDevice(req, res);
+      if (!account || !['general','special'].includes(account.citizenship_type)) return res.status(403).json({ error: '검수 의견은 일반시민 또는 특별시민만 작성할 수 있습니다.' });
       const standaloneBookIds = ['town2070-philosophy-history-001', 'town2070-education-mathematics-001', 'town2070-big-history-001'];
       let settings = null, books = [];
       if (!(type === 'library' && standaloneBookIds.includes(itemId))) {
@@ -414,13 +419,10 @@ export default async function handler(req, res) {
         }
         parent = data;
       }
-      const citizenshipType = account && ['general','special'].includes(account.citizenship_type) ? account.citizenship_type : null;
-      const authorType = citizenshipType ? 'citizen' : 'visitor';
-      const authorName = account ? String(account.nickname || account.username).slice(0,40) : authorNameInput;
-      if (!authorName) return res.status(400).json({ error: '작성자 이름을 입력해 주세요.' });
-      const rateIdentity = account ? account.id : deviceHash;
+      const citizenshipType = account.citizenship_type;
+      const authorType = 'citizen', authorName = String(account.nickname || account.username).slice(0,40), rateIdentity = account.id;
       const { count, error: rateError } = await client.from('town2070_archive_comments')
-        .select('id', { count: 'exact', head: true }).eq(account ? 'owner_account_id' : 'owner_device_hash', rateIdentity)
+        .select('id', { count: 'exact', head: true }).eq('owner_account_id', rateIdentity)
         .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
       if (rateError) throw rateError;
       if ((count || 0) >= 10) return res.status(429).json({ error: '댓글은 한 시간에 최대 10개까지 작성할 수 있습니다.' });
@@ -430,7 +432,7 @@ export default async function handler(req, res) {
       const row = {
         item_type: type, item_id: itemId, page_number: page, parent_id: parent?.id || null,
         visitor_id: crypto.createHash('sha256').update(rateIdentity).digest('hex').slice(0,36),
-        owner_device_hash: deviceHash, owner_account_id: account?.id || null,
+        owner_device_hash: deviceHash, owner_account_id: account.id,
         author_name: authorName, author_type: authorType, citizenship_type: citizenshipType,
         author_avatar: citizenshipType ? (account.avatar_data_url || null) : null,
         author_profile_username: citizenshipType ? account.username : null,
@@ -702,7 +704,7 @@ export default async function handler(req, res) {
     if (action === 'archive-comments-admin' && req.method === 'GET') {
       const statusFilter = String(req.query?.status || 'visible');
       let query = supabase.from('town2070_archive_comments')
-        .select('id,item_type,item_id,page_number,author_name,author_type,comment,status,created_at,parent_id,is_private,citizenship_type')
+        .select('id,item_type,item_id,page_number,author_name,author_type,comment,status,created_at,parent_id,is_private,citizenship_type,author_profile_username')
         .order('created_at', { ascending: false }).limit(300);
       if (['visible', 'hidden', 'resolved'].includes(statusFilter)) query = query.eq('status', statusFilter);
       const { data, error } = await query;
@@ -711,14 +713,51 @@ export default async function handler(req, res) {
     }
 
     if (action === 'archive-comment-status' && req.method === 'POST') {
-      const id = String(req.body?.id || '');
-      const status = String(req.body?.status || '');
-      if (!id || !['visible', 'hidden', 'resolved'].includes(status)) return res.status(400).json({ error: '댓글 상태가 올바르지 않습니다.' });
-      const { data, error } = await supabase.from('town2070_archive_comments')
-        .update({ status, updated_at: new Date().toISOString() }).eq('id', id)
-        .select('id,status').single();
+      const id = String(req.body?.id || ''), status = String(req.body?.status || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !['visible','hidden'].includes(status)) return res.status(400).json({ error: '댓글 상태가 올바르지 않습니다.' });
+      const { data, error } = await supabase.from('town2070_archive_comments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).select('id,status').single();
       if (error) throw error;
       return res.status(200).json({ comment: data });
+    }
+    if (action === 'archive-comment-admin-delete' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 댓글을 확인해 주세요.' });
+      const { data: target, error: readError } = await supabase.from('town2070_archive_comments').select('id,author_profile_username,comment').eq('id',id).maybeSingle();
+      if (readError) throw readError;
+      if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
+      if (target.author_profile_username === '__town2070_system_deleted__') return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
+      const { data, error } = await supabase.from('town2070_archive_comments').update({
+        author_name:'TOWN 2070', author_type:'citizen', citizenship_type:null, author_avatar:null,
+        author_profile_username:'__town2070_system_deleted__', comment:'해당 검수 의견은 운영 및 검수 기준에 따라 삭제되었습니다.', moderation_reason:target.comment,
+        is_private:false, owner_account_id:null, owner_device_hash:null, status:'visible', updated_at:new Date().toISOString()
+      }).eq('id',id).select('id,status').single();
+      if(error)throw error;
+      return res.status(200).json({comment:data,message:'삭제 안내를 시민 화면에 표시했습니다.'});
+    }
+    if (action === 'archive-comment-resolve' && req.method === 'POST') {
+      const id=String(req.body?.id||'');
+      if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'처리할 댓글을 확인해 주세요.'});
+      const {data:selected,error:selectedError}=await supabase.from('town2070_archive_comments').select('id,parent_id,item_type,item_id,page_number,visitor_id,is_private,author_profile_username').eq('id',id).maybeSingle();
+      if(selectedError)throw selectedError;
+      if(!selected)return res.status(404).json({error:'댓글을 찾을 수 없습니다.'});
+      if(['__town2070_system_deleted__','__town2070_system_resolved__'].includes(selected.author_profile_username))return res.status(409).json({error:'시스템 안내 댓글은 처리 대상으로 선택할 수 없습니다.'});
+      const rootId=selected.parent_id||selected.id;
+      const {data:root,error:rootError}=await supabase.from('town2070_archive_comments').select('id,item_type,item_id,page_number,visitor_id,is_private,author_profile_username').eq('id',rootId).maybeSingle();
+      if(rootError)throw rootError;
+      if(!root||root.author_profile_username==='__town2070_system_deleted__')return res.status(404).json({error:'원본 검수 댓글을 찾을 수 없습니다.'});
+      const {data:existing,error:existingError}=await supabase.from('town2070_archive_comments').select('id').eq('parent_id',rootId).eq('author_profile_username','__town2070_system_resolved__').maybeSingle();
+      if(existingError)throw existingError;
+      if(!existing){
+        const {error:insertError}=await supabase.from('town2070_archive_comments').insert({
+          item_type:root.item_type,item_id:root.item_id,page_number:root.page_number,parent_id:rootId,visitor_id:root.visitor_id,
+          author_name:'TOWN 2070',author_type:'citizen',citizenship_type:null,author_profile_username:'__town2070_system_resolved__',
+          comment:'검수에 도움을 주셔서 감사합니다. 보내주신 의견을 확인하고 필요한 검토를 완료했습니다. 시민 여러분의 참여가 TOWN 2070의 지식 아카이브를 더욱 정확하고 풍부하게 만듭니다. 해당 검수 건은 처리 완료되었습니다.',is_private:root.is_private===true,status:'resolved'
+        });
+        if(insertError)throw insertError;
+      }
+      const {data,error}=await supabase.from('town2070_archive_comments').update({status:'resolved',updated_at:new Date().toISOString()}).eq('id',rootId).select('id,status').single();
+      if(error)throw error;
+      return res.status(200).json({comment:data,message:'TOWN 2070 공식 답글을 등록하고 처리 완료했습니다.'});
     }
 
     if (action === 'moderated-messages' && req.method === 'GET') {
