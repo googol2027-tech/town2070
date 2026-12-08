@@ -1298,6 +1298,7 @@
         if (text) text.textContent = "이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
         const count = Number(moderation.violationCount) || 0;
         const until = moderation.blockedUntil ? new Date(moderation.blockedUntil).getTime() : 0;
+        notice.classList.remove("hidden");
         notice.hidden = false;
         if (until > Date.now()) {
           notice.dataset.blockedUntil = String(until);
