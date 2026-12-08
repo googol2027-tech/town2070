@@ -51,7 +51,7 @@ begin
     end if;
     v_count := v_count + 1;
     if v_count >= 3 then
-      v_blocked_until := v_now + interval '60 seconds';
+      v_blocked_until := v_now + interval '10 minutes';
     end if;
   end if;
 
