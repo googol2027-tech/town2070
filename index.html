@@ -2239,6 +2239,7 @@ $("chatForm").addEventListener("submit",async e=>{
   }
  }catch(error){console.warn("대화 참여자 계정 확인 실패:",error);}
  const visitorBubble=addChatBubble(chatSpeakerName,message,true);
+ visitorBubble.style.visibility="hidden";
  input.value="";
 
  const waiting=addChatBubble("타운 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
@@ -2261,6 +2262,7 @@ $("chatForm").addEventListener("submit",async e=>{
 
   if(data.moderated){
    waiting.remove();
+   visitorBubble.style.visibility="visible";
    visitorBubble.classList.add("moderated-blind");
    visitorBubble.lastElementChild.textContent="이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.";
    const count=Number(data.violationCount)||0;
@@ -2272,6 +2274,7 @@ $("chatForm").addEventListener("submit",async e=>{
   if(!response.ok)throw new Error(data.error||"서버 오류");
 
   waiting.remove();
+  visitorBubble.style.visibility="visible";
 
   if(!Array.isArray(data.replies)||data.replies.length===0){
    throw new Error("시민의 답변을 받지 못했습니다.");
@@ -2319,6 +2322,7 @@ $("chatForm").addEventListener("submit",async e=>{
   $("talkCount").innerHTML=talks+' <em>건</em>';
 
  }catch(err){
+  visitorBubble.style.visibility="visible";
   waiting.textContent="AI 연결에 문제가 생겼습니다: "+err.message;
  }finally{
   chatBusy=false;
