@@ -1103,7 +1103,7 @@ body.citizen-modal-open{overflow:hidden!important}
   }
 }
  
-/* Separate the printed book sheet from its review area. */
+/* Separate printed book sheet from review; fullscreen height follows content, never viewport. */
 .book-page{
   background:transparent!important;
   border:0!important;
@@ -1132,25 +1132,16 @@ body.citizen-modal-open{overflow:hidden!important}
   height:auto!important;
   overflow:visible!important;
 }
-.book-reader.is-fullscreen .book-paper{
-  min-height:calc(100dvh - 150px)!important;
-  height:auto!important;
-}
+.book-reader.is-fullscreen .book-paper,
 .book-reader.is-fullscreen .book-page-inner{
-  min-height:calc(100dvh - 190px)!important;
+  min-height:0!important;
   height:auto!important;
 }
 .book-reader.is-fullscreen .book-review{
-  margin-top:24px!important;
-  padding-top:18px!important;
+  margin:24px 0 0!important;
+  padding:18px 0 0!important;
   border-top:2px solid #bdb3a2!important;
 }
-@media(max-width:700px){
-  .book-reader.is-fullscreen .book-paper{min-height:calc(100dvh - 125px)!important}
-  .book-reader.is-fullscreen .book-page-inner{min-height:calc(100dvh - 165px)!important}
-  .book-reader.is-fullscreen .book-review{margin-top:18px!important;padding-top:14px!important}
-}
-
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
