@@ -569,7 +569,7 @@ export default async function handler(req, res) {
           violationCount: Number(moderation.violation_count) || 0,
           blockedUntil: moderation.blocked_until || null,
           error: moderation.blocked
-            ? '가이드라인 위반이 반복되어 대화가 60초간 중단되었습니다.'
+            ? '반복적인 욕설 사용으로 대화가 10분간 정지되었습니다.'
             : '비속어 또는 노골적인 성적 표현은 사용할 수 없습니다.'
         });
       }
@@ -781,7 +781,7 @@ ${openingSpeechPrompt}
       }
 
       const safeReplies = await Promise.all(replies.map(async reply => {
-      if(!isModerationViolation(reply.text))return reply;
+      if(!isModerationViolation(reply.text) && !contentViolation(reply.text))return reply;
       try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
       return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
     }));
@@ -896,7 +896,7 @@ ${message}
       : replies.map(reply => reply.name);
 
     const safeReplies = await Promise.all(replies.map(async reply => {
-      if(!isModerationViolation(reply.text))return reply;
+      if(!isModerationViolation(reply.text) && !contentViolation(reply.text))return reply;
       try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
       return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
     }));
