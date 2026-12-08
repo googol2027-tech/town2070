@@ -915,7 +915,7 @@ async function loadModeratedMessages(){
   const source=$("moderatedSource")?.value||"";
   const data=await request("/api/admin?action=moderated-messages&limit=200&source="+encodeURIComponent(source));
   const messages=Array.isArray(data.messages)?data.messages:[];
-  host.innerHTML=messages.map(item=>'<article class="citizen"><div class="row"><strong>'+usageEscape(item.citizen_name|| (item.source_type==="visitor"?"방문자":"시민"))+'</strong><span class="muted">'+usageEscape(item.source_type==="visitor"?"방문자":"시민")+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p></article>').join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
+  host.innerHTML=messages.map(item=>{const label=item.source_type==="gomoku"?"오목 대화창":item.source_type==="visitor"?"방문자":"시민";return '<article class="citizen"><div class="row"><strong>'+usageEscape(item.citizen_name||label)+'</strong><span class="muted">'+usageEscape(label)+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p></article>';}).join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
 document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
