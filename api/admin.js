@@ -115,7 +115,7 @@ async function moderateCitizenEvent(title, content) {
 }
 async function moderateArchiveComment(value) {
   const normalized = normalizeEventText(value);
-  const directTerms = ['씨발','시발','ㅅㅂ','ㅆㅂ','좆','병신','개새끼','지랄','닥쳐','꺼져','fuck','shit','bitch','asshole','섹스','성교','자위','오르가즘','보지','자지','야동','포르노','성기'];
+  const directTerms = ['씨발','시발','ㅅㅂ','ㅆㅂ','좆','병신','개새끼','지랄','닥쳐','꺼져','fuck','shit','bitch','asshole'];
   if (directTerms.some(term => normalized.includes(normalizeEventText(term)))) {
     return { decision: 'block', reason: '비속어 또는 노골적인 성적 표현이 포함되어 있습니다.' };
   }
@@ -416,7 +416,7 @@ export default async function handler(req, res) {
       }
       const citizenshipType = account && ['general','special'].includes(account.citizenship_type) ? account.citizenship_type : null;
       const authorType = citizenshipType ? 'citizen' : 'visitor';
-      const authorName = citizenshipType ? String(account.nickname || account.username).slice(0,40) : authorNameInput;
+      const authorName = account ? String(account.nickname || account.username).slice(0,40) : authorNameInput;
       if (!authorName) return res.status(400).json({ error: '작성자 이름을 입력해 주세요.' });
       const rateIdentity = account ? account.id : deviceHash;
       const { count, error: rateError } = await client.from('town2070_archive_comments')
