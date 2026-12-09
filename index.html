@@ -1260,6 +1260,26 @@ body.citizen-modal-open{overflow:hidden!important}
   }
 }
 
+/* Final high-specificity review spacing override for visible fullscreen pages, including TOC. */
+.book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc) .book-review,
+.book-reader.is-fullscreen .book-page.book-page-toc .book-review{
+  margin-top:64px!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc)[data-book-page="0"] .book-review,
+.book-reader.is-fullscreen .book-page.book-page-toc .book-review{
+  margin-top:80px!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc) .book-review,
+  .book-reader.is-fullscreen .book-page.book-page-toc .book-review{
+    margin-top:48px!important;
+  }
+  .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc)[data-book-page="0"] .book-review,
+  .book-reader.is-fullscreen .book-page.book-page-toc .book-review{
+    margin-top:60px!important;
+  }
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
