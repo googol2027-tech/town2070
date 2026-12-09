@@ -723,20 +723,37 @@ export default async function handler(req, res) {
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 댓글을 확인해 주세요.' });
       const { data: target, error: readError } = await supabase.from('town2070_archive_comments')
-        .select('id,author_profile_username,comment').eq('id',id).maybeSingle();
+        .select('id,author_profile_username,author_name,comment,owner_account_id,item_type,item_id,page_number')
+        .eq('id', id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
       if (target.author_profile_username === '__town2070_system_deleted__') return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
-      const { data, error } = await supabase.from('town2070_archive_comments').update({
-        author_name:'TOWN 2070', author_type:'citizen', citizenship_type:null, author_avatar:null,
-        author_profile_username:'__town2070_system_deleted__',
-        comment:'해당 검수 의견은 운영 및 검수 기준에 따라 삭제되었습니다.',
-        moderation_reason:target.comment, is_private:false, owner_account_id:null,
-        owner_device_hash:null, status:'visible', updated_at:new Date().toISOString()
-      }).eq('id',id).select('id,status,author_profile_username').single();
-      if (error) throw error;
-      if (data.author_profile_username !== '__town2070_system_deleted__') return res.status(409).json({ error: '삭제 안내 전환을 확인하지 못했습니다.' });
-      return res.status(200).json({ deleted:true, noticeCreated:true, comment:data, message:'삭제 안내를 해당 도서 페이지에 표시했습니다.' });
+      const context = [target.item_type === 'publication' ? '정기간행물' : '도서 아카이브', target.item_id, target.page_number ? (target.page_number + '쪽') : ''].filter(Boolean).join(' · ');
+      const subject = '아카이브 검수 의견 삭제 안내';
+      const body = [
+        (target.author_name || '시민') + '님, 안녕하세요. TOWN 2070 운영팀입니다.',
+        '작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.',
+        context ? '대상: ' + context : '',
+        '삭제된 의견: ' + String(target.comment || '').slice(0, 3000),
+        '도서 페이지에는 개인정보가 포함되지 않은 삭제 안내가 표시됩니다.'
+      ].filter(Boolean).join('\n\n');
+      const { data, error } = await supabase.rpc('town2070_admin_delete_archive_comment', {
+        p_comment_id: id, p_message_subject: subject, p_message_body: body
+      });
+      if (error) {
+        if (String(error.message || '').includes('COMMENT_NOT_FOUND')) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
+        if (String(error.message || '').includes('COMMENT_ALREADY_DELETED')) return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
+        throw error;
+      }
+      if (!data || data.deleted !== true || data.notice_created !== true) return res.status(409).json({ error: '삭제 안내와 시민 메시지 처리를 확인하지 못했습니다.' });
+      return res.status(200).json({
+        deleted: true, noticeCreated: true,
+        notificationSent: data.notification_sent === true,
+        comment: { id, status: 'visible', author_profile_username: '__town2070_system_deleted__' },
+        message: data.notification_sent === true
+          ? '도서 페이지에 삭제 안내를 표시하고 작성자 받은 메시지함으로 안내를 발송했습니다.'
+          : '도서 페이지에 삭제 안내를 표시했습니다. 작성자 계정이 연결되지 않아 개별 메시지는 발송하지 못했습니다.'
+      });
     }
     if (action === 'archive-comment-resolve' && req.method === 'POST') {
       const id=String(req.body?.id||'');
