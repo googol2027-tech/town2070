@@ -340,7 +340,7 @@ $citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citi
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
  persistCitizenUsername();
- try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";citizenAuthDialog.close();await refreshCitizenAccount();}
+ try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";citizenAuthDialog.close();await refreshCitizenAccount();if(typeof window.refreshLoadedBookReviews==="function")window.refreshLoadedBookReviews();}
  catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
 $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
