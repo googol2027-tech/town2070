@@ -738,21 +738,20 @@ async function loadManagedArchiveComments({markSeen=false}={}){
    const statusLabel=isDeleted?"삭제 안내":isResolvedNotice?"공식 답글":item.status==="visible"?"공개":item.status==="resolved"?"처리 완료":"숨김";
    const date=item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"";
    const privateLabel=item.is_private?" · 비공개":"";
-   const actions=isResolvedNotice?"":isDeleted?'<div class="row" style="display:flex!important;gap:8px!important;margin-top:12px"><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="delete">삭제 안내 기록 영구 삭제</button></div>':'<div class="row" style="display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:12px"><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="visible">공개</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="hidden">숨김</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="delete">삭제</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="resolved">처리 완료</button></div>';
-   return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
+   const actions=(isDeleted||isResolvedNotice)?"":'<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
    const action=button.dataset.action,id=button.dataset.archiveCommentAction;
-   if(action==="delete"&&!confirm("이 검수 댓글을 영구 삭제할까요? 원문과 답글이 모두 제거됩니다."))return;
+   if(action==="delete"&&!confirm("이 검수 의견을 TOWN 2070 삭제 안내로 전환할까요? 원문은 시민 화면에서 더 이상 표시되지 않습니다."))return;
    if(action==="resolved"&&!confirm("TOWN 2070 공식 감사 답글을 등록하고 이 검수 건을 처리 완료할까요? 원래 검수 의견은 시민 화면에 유지됩니다."))return;
    button.disabled=true;
    try{
     const endpoint=action==="delete"?"archive-comment-admin-delete":action==="resolved"?"archive-comment-resolve":"archive-comment-status";
     const payload=action==="delete"||action==="resolved"?{id}:{id,status:action};
     const result=await request("/api/admin?action="+endpoint,{method:"POST",body:JSON.stringify(payload)});
-    if(action==="delete"&&(result.deleted!==true||result.verified!==true))throw new Error("서버에서 검수 댓글의 실제 삭제를 확인하지 못했습니다.");
+    if(action==="delete"&&(result.deleted!==true||result.noticeCreated!==true))throw new Error("삭제 안내가 페이지에 등록되었는지 확인하지 못했습니다.");
     await loadManagedArchiveComments();await refreshArchiveCommentBadge();
-    status(action==="delete"?"검수 댓글 기록을 데이터베이스에서 영구 삭제했습니다.":action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
+    status(action==="delete"?"삭제 안내를 시민 화면에 표시했습니다.":action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
    }catch(error){status(error.message,true);button.disabled=false;}
   }));
   if(markSeen){try{localStorage.setItem(ARCHIVE_COMMENT_SEEN_KEY,new Date().toISOString());}catch{}}
