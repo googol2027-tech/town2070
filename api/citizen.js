@@ -126,6 +126,32 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true, account: publicAccount(data) });
     }
 
+    if (action === 'pending-login-notices' && req.method === 'GET') {
+      const account = await readCitizenSession(req);
+      if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
+      const { data, error } = await citizenDb().from('town2070_citizen_login_notices')
+        .select('id,title,body,created_at')
+        .eq('recipient_account_id', account.id)
+        .is('acknowledged_at', null)
+        .order('created_at', { ascending: true })
+        .limit(50);
+      if (error) throw error;
+      return res.status(200).json({ notices: data || [] });
+    }
+
+    if (action === 'acknowledge-login-notice' && req.method === 'POST') {
+      const account = await readCitizenSession(req);
+      if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
+      const id = String(req.body?.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '안내 항목을 확인해 주세요.' });
+      const { data, error } = await citizenDb().from('town2070_citizen_login_notices')
+        .update({ acknowledged_at: new Date().toISOString() })
+        .eq('id', id).eq('recipient_account_id', account.id).is('acknowledged_at', null)
+        .select('id').maybeSingle();
+      if (error) throw error;
+      return res.status(200).json({ acknowledged: !!data });
+    }
+
     if (action === 'logout' && req.method === 'POST') {
       clearCitizenCookie(res);
       return res.status(200).json({ success: true });
