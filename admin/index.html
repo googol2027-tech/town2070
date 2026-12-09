@@ -738,7 +738,12 @@ async function loadManagedArchiveComments({markSeen=false}={}){
    const statusLabel=isDeleted?"삭제 안내":isResolvedNotice?"공식 답글":item.status==="visible"?"공개":item.status==="resolved"?"처리 완료":"숨김";
    const date=item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"";
    const privateLabel=item.is_private?" · 비공개":"";
-   const actions=(isDeleted||isResolvedNotice)?"":'<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
+   const commentId=usageEscape(item.id||"");
+   const actions=(isDeleted||isResolvedNotice)?"":'<div class="citizen-actions">'+
+    '<button type="button" data-archive-comment-action="'+commentId+'" data-action="'+(item.status==="visible"?"hidden":"visible")+'">'+(item.status==="visible"?"숨김 처리":"공개 전환")+'</button>'+
+    (item.status==="resolved"?"":'<button type="button" data-archive-comment-action="'+commentId+'" data-action="resolved">처리 완료</button>')+
+    '<button type="button" class="secondary" data-archive-comment-action="'+commentId+'" data-action="delete">삭제</button></div>';
+   return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
    const action=button.dataset.action,id=button.dataset.archiveCommentAction;
