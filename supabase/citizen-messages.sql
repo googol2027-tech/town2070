@@ -1,3 +1,25 @@
+-- Pending notices shown in the author's next authenticated session.
+create table if not exists public.town2070_citizen_login_notices (
+  id uuid primary key default gen_random_uuid(),
+  recipient_account_id uuid not null references public.town2070_citizen_accounts(id) on delete cascade,
+  source_comment_id uuid,
+  title text not null,
+  body text not null,
+  created_at timestamptz not null default now(),
+  acknowledged_at timestamptz,
+  constraint town2070_citizen_login_notices_title_length check (char_length(title) between 1 and 160),
+  constraint town2070_citizen_login_notices_body_length check (char_length(body) between 1 and 5000)
+);
+create unique index if not exists town2070_citizen_login_notices_source_uidx
+  on public.town2070_citizen_login_notices(source_comment_id)
+  where source_comment_id is not null;
+create index if not exists town2070_citizen_login_notices_pending_idx
+  on public.town2070_citizen_login_notices(recipient_account_id, created_at)
+  where acknowledged_at is null;
+alter table public.town2070_citizen_login_notices enable row level security;
+revoke all on public.town2070_citizen_login_notices from public, anon, authenticated;
+grant select, insert, update, delete on public.town2070_citizen_login_notices to service_role;
+
 -- Private citizen inbox for archive moderation notices.
 create table if not exists public.town2070_citizen_messages (
   id uuid primary key default gen_random_uuid(),
@@ -58,7 +80,7 @@ as $$
 declare
   target public.town2070_archive_comments%rowtype;
   recipient_id uuid;
-  sent boolean := false;
+  notice_created boolean := false;
 begin
   select * into target from public.town2070_archive_comments
     where id = p_comment_id for update;
@@ -66,9 +88,22 @@ begin
     raise exception 'COMMENT_NOT_FOUND';
   end if;
 
-  -- Remove the moderation team's automatic "resolved" reply together with the
-  -- comment it closed. Lift any replies to that system reply first so the
-  -- self-referencing ON DELETE CASCADE does not erase citizen replies.
+  recipient_id := target.owner_account_id;
+  if recipient_id is null then
+    select id into recipient_id
+      from public.town2070_citizen_accounts
+      where username_key in (
+        lower(btrim(coalesce(target.author_profile_username, ''))),
+        lower(btrim(coalesce(target.author_name, '')))
+      )
+      order by case
+        when username_key = lower(btrim(coalesce(target.author_profile_username, ''))) then 0
+        else 1
+      end
+      limit 1;
+  end if;
+
+  -- Remove the moderation team's automatic resolved reply with the deleted comment.
   update public.town2070_archive_comments as child
     set parent_id = target.parent_id
     from public.town2070_archive_comments as system_reply
@@ -80,36 +115,26 @@ begin
     where parent_id = target.id
       and author_profile_username = '__town2070_system_resolved__';
 
-  -- Preserve ordinary citizen replies by lifting them to the deleted comment's
-  -- parent thread before permanently deleting the target comment.
+  -- Preserve ordinary citizen replies before deleting the parent.
   update public.town2070_archive_comments
     set parent_id = target.parent_id
     where parent_id = target.id;
 
   delete from public.town2070_archive_comments where id = target.id;
 
-  -- Prefer the immutable account ID stored on the comment. For older
-  -- comments without it, resolve the author's existing account by username.
-  recipient_id := target.owner_account_id;
-  if recipient_id is null and nullif(btrim(target.author_profile_username), '') is not null then
-    select id into recipient_id
-      from public.town2070_citizen_accounts
-      where username_key = lower(btrim(target.author_profile_username))
-      limit 1;
-  end if;
-
   if recipient_id is not null then
-    insert into public.town2070_citizen_messages
-      (recipient_account_id, source_comment_id, subject, body)
+    insert into public.town2070_citizen_login_notices
+      (recipient_account_id, source_comment_id, title, body)
     values
-      (recipient_id, target.id, p_message_subject, p_message_body);
-    sent := true;
+      (recipient_id, target.id, p_message_subject, p_message_body)
+    on conflict (source_comment_id) where source_comment_id is not null do nothing;
+    notice_created := found;
   end if;
 
   return jsonb_build_object(
     'deleted', true,
     'notice_created', false,
-    'notification_sent', sent,
+    'notification_created', notice_created,
     'comment_id', target.id
   );
 end;
