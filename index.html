@@ -1244,6 +1244,22 @@ body.citizen-modal-open{overflow:hidden!important}
   }
 }
 
+/* Consistent reading separation: keep review comments visibly apart on every page, including TOC and long-text pages. */
+.book-reader.is-fullscreen .book-page .book-review{
+  margin-top:56px!important;
+}
+.book-reader.is-fullscreen .book-page[data-book-page="0"] .book-review{
+  margin-top:76px!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page .book-review{
+    margin-top:42px!important;
+  }
+  .book-reader.is-fullscreen .book-page[data-book-page="0"] .book-review{
+    margin-top:56px!important;
+  }
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
