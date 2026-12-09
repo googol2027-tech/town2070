@@ -750,8 +750,9 @@ async function loadManagedArchiveComments({markSeen=false}={}){
     const payload=action==="delete"||action==="resolved"?{id}:{id,status:action};
     const result=await request("/api/admin?action="+endpoint,{method:"POST",body:JSON.stringify(payload)});
     if(action==="delete"&&(result.deleted!==true||result.noticeCreated!==true))throw new Error("삭제 안내가 페이지에 등록되었는지 확인하지 못했습니다.");
+    if(action==="delete"&&result.notificationSent!==true&&result.notificationSent!==false)throw new Error("작성자 받은 메시지함 발송 결과를 확인하지 못했습니다.");
     await loadManagedArchiveComments();await refreshArchiveCommentBadge();
-    status(action==="delete"?"삭제 안내를 시민 화면에 표시했습니다.":action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
+    status(action==="delete"?(result.message||"삭제 안내 처리를 완료했습니다."):action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
    }catch(error){status(error.message,true);button.disabled=false;}
   }));
   if(markSeen){try{localStorage.setItem(ARCHIVE_COMMENT_SEEN_KEY,new Date().toISOString());}catch{}}
