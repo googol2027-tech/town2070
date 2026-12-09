@@ -67,6 +67,24 @@ let pendingCitizenshipStatusNotices=[];
 let activeArchiveDeletionNotice=null;
 let activeCitizenshipStatusNotice=null;
 let archiveDeletionNoticeLoading=false;
+const acknowledgedArchiveNoticeIds=new Set();
+const acknowledgingArchiveNoticeIds=new Set();
+function archiveNoticeKey(item){
+ return String(item?.title||"").trim()+"\\n"+String(item?.body||"").replace(/\\s+/g," ").trim();
+}
+async function silentlyAcknowledgeDuplicateNotice(id){
+ if(!id||acknowledgingArchiveNoticeIds.has(id)||acknowledgedArchiveNoticeIds.has(id))return;
+ acknowledgingArchiveNoticeIds.add(id);
+ try{
+  const response=await fetch("/api/citizen?action=acknowledge-login-notice",{
+   method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})
+  });
+  const data=await response.json();
+  if(!response.ok||data.acknowledged!==true)throw new Error(data.error||"중복 안내 확인 처리 실패");
+  acknowledgedArchiveNoticeIds.add(id);
+ }catch(error){console.warn("중복 아카이브 안내 정리 실패:",error);}
+ finally{acknowledgingArchiveNoticeIds.delete(id);}
+}
 function showCitizenshipStatusNotice(account,kind,occurredAt){
  const name=escapeHtml(account.nickname||account.username);
  let title="",message="";
@@ -94,8 +112,22 @@ async function loadArchiveDeletionNotices(){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"삭제 안내를 불러오지 못했습니다.");
   const notices=Array.isArray(data.notices)?data.notices:[];
-  const known=new Set([...(activeArchiveDeletionNotice?[activeArchiveDeletionNotice.id]:[]),...pendingArchiveDeletionNotices.map(item=>item.id)]);
-  pendingArchiveDeletionNotices.push(...notices.filter(item=>item?.id&&!known.has(item.id)));
+  const knownIds=new Set([...(activeArchiveDeletionNotice?[activeArchiveDeletionNotice.id]:[]),...pendingArchiveDeletionNotices.map(item=>item.id),...acknowledgedArchiveNoticeIds,...acknowledgingArchiveNoticeIds]);
+  const knownContent=new Set([
+   ...(activeArchiveDeletionNotice?[archiveNoticeKey(activeArchiveDeletionNotice)]:[]),
+   ...pendingArchiveDeletionNotices.map(archiveNoticeKey)
+  ]);
+  for(const notice of notices){
+   if(!notice?.id||knownIds.has(notice.id))continue;
+   const key=archiveNoticeKey(notice);
+   if(knownContent.has(key)){
+    await silentlyAcknowledgeDuplicateNotice(notice.id);
+    continue;
+   }
+   knownIds.add(notice.id);
+   knownContent.add(key);
+   pendingArchiveDeletionNotices.push(notice);
+  }
  }catch(error){console.warn("아카이브 삭제 안내 확인 실패:",error);}
  finally{archiveDeletionNoticeLoading=false;showNextCitizenNotice();}
 }
@@ -122,16 +154,22 @@ async function acknowledgeActiveArchiveDeletionNotice(){
  if(!activeArchiveDeletionNotice)return;
  const notice=activeArchiveDeletionNotice;
  activeArchiveDeletionNotice=null;
+ if(acknowledgingArchiveNoticeIds.has(notice.id)||acknowledgedArchiveNoticeIds.has(notice.id))return;
+ acknowledgingArchiveNoticeIds.add(notice.id);
  try{
   const response=await fetch("/api/citizen?action=acknowledge-login-notice",{
    method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:notice.id})
   });
   const data=await response.json();
   if(!response.ok||data.acknowledged!==true)throw new Error(data.error||"안내 확인 상태를 저장하지 못했습니다.");
+  acknowledgedArchiveNoticeIds.add(notice.id);
+  pendingArchiveDeletionNotices=pendingArchiveDeletionNotices.filter(item=>item.id!==notice.id);
   showNextCitizenNotice();
  }catch(error){
   pendingArchiveDeletionNotices.unshift(notice);
   console.warn("아카이브 삭제 안내 확인 저장 실패:",error);
+ }finally{
+  acknowledgingArchiveNoticeIds.delete(notice.id);
  }
 }
 function closeCitizenNotice(){
