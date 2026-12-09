@@ -1195,6 +1195,33 @@ body.citizen-modal-open{overflow:hidden!important}
   .book-reader.is-fullscreen .book-review{margin-top:18px!important}
 }
 
+/* Fullscreen review placement: inset from edges, sit low with a safe bottom gap. */
+.book-reader.is-fullscreen .book-page{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:calc(100dvh - 150px)!important;
+  height:auto!important;
+  padding:0 14px 28px!important;
+}
+.book-reader.is-fullscreen .book-paper{
+  flex:0 0 auto!important;
+  width:100%!important;
+}
+.book-reader.is-fullscreen .book-review{
+  box-sizing:border-box!important;
+  width:100%!important;
+  margin: auto 0 0 0!important;
+  padding:0 0 0!important;
+  border:0!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page{
+    min-height:calc(100dvh - 125px)!important;
+    padding:0 12px 24px!important;
+  }
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
