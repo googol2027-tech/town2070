@@ -725,16 +725,13 @@ export default async function handler(req, res) {
       const { data: target, error: readError } = await supabase.from('town2070_archive_comments').select('id,parent_id,owner_account_id').eq('id',id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
+      let replyIds = [];
       if (!target.parent_id) {
         const { data: replies, error: repliesError } = await supabase.from('town2070_archive_comments').select('id').eq('parent_id',id);
         if (repliesError) throw repliesError;
-        const replyIds = (replies || []).map(row => row.id);
-        if (replyIds.length) {
-          const { error: repliesDeleteError } = await supabase.from('town2070_archive_comments').delete().in('id',replyIds);
-          if (repliesDeleteError) throw repliesDeleteError;
-        }
+        replyIds = (replies || []).map(row => row.id);
       }
-      const idsToDelete = target.parent_id ? [id] : [id, ...(replyIds || [])];
+      const idsToDelete = target.parent_id ? [id] : [id, ...replyIds];
       const { data:deletedRows, error } = await supabase.from('town2070_archive_comments').delete().in('id',idsToDelete).select('id');
       if (error) throw error;
       const deletedIds = (deletedRows || []).map(row => row.id);
