@@ -189,7 +189,52 @@ async function openCitizenProfile(){
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
  citizenAuthDialog.classList.add("profile-mode");
  if(!citizenAuthDialog.open)citizenAuthDialog.showModal();
+ await loadCitizenInbox();
 }
+async function loadCitizenInbox(){
+ const status=$citizen("citizenInboxStatus"),list=$citizen("citizenInboxList");
+ if(!status||!list)return;
+ status.textContent="안내 메시지를 불러오는 중입니다.";list.replaceChildren();
+ try{
+  const response=await fetch("/api/citizen-messages",{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"받은 메시지를 불러오지 못했습니다.");
+  const messages=Array.isArray(data.messages)?data.messages:[];
+  status.textContent=messages.length
+   ? "전체 "+messages.length+"건 · 읽지 않은 메시지 "+Number(data.unreadCount||0)+"건"
+   : "받은 메시지가 없습니다.";
+  if(!messages.length)return;
+  messages.forEach(message=>{
+   const card=document.createElement("article");
+   card.style.cssText="border:1px solid #e2e9ec;border-radius:9px;padding:10px;background:"+(message.read_at?"#fff":"#f1f7f9");
+   const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:start";
+   const subject=document.createElement("strong");subject.style.cssText="font-size:12px";subject.textContent=message.subject||"안내 메시지";
+   const date=document.createElement("small");date.style.cssText="font-size:10px;color:#73818c;white-space:nowrap";
+   const parsedDate=new Date(message.created_at);date.textContent=Number.isNaN(parsedDate.getTime())?"":parsedDate.toLocaleString("ko-KR");
+   head.append(subject,date);
+   const body=document.createElement("p");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7;color:#52616b;margin:8px 0 0";body.textContent=message.body||"";
+   card.append(head,body);
+   if(!message.read_at){
+    const readButton=document.createElement("button");readButton.type="button";readButton.className="secondary";readButton.textContent="읽음으로 표시";readButton.style.marginTop="8px";
+    readButton.addEventListener("click",async()=>{
+     readButton.disabled=true;
+     try{
+      const marked=await fetch("/api/citizen-messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:message.id})});
+      const result=await marked.json();if(!marked.ok)throw new Error(result.error||"읽음 상태를 저장하지 못했습니다.");
+      message.read_at=result.message?.read_at||new Date().toISOString();
+      await loadCitizenInbox();
+     }catch(error){status.textContent=error.message;readButton.disabled=false;}
+    });
+    card.append(readButton);
+   }else{
+    const readLabel=document.createElement("small");readLabel.textContent="읽음";readLabel.style.cssText="display:block;margin-top:8px;color:#829099;font-size:10px";card.append(readLabel);
+   }
+   list.append(card);
+  });
+ }catch(error){status.textContent=error.message;}
+}
+$citizen("citizenInboxRefresh")?.addEventListener("click",loadCitizenInbox);
+
 function readCompressedAvatar(file){
  return new Promise((resolve,reject)=>{
   if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type)){reject(new Error("JPG·PNG·WebP 이미지 파일을 선택해 주세요."));return;}
