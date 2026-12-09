@@ -51,7 +51,22 @@ begin
     raise exception 'COMMENT_NOT_FOUND';
   end if;
 
-  -- Preserve replies when deleting a parent comment: lift direct replies to its parent thread.
+  -- Remove the moderation team's automatic "resolved" reply together with the
+  -- comment it closed. Lift any replies to that system reply first so the
+  -- self-referencing ON DELETE CASCADE does not erase citizen replies.
+  update public.town2070_archive_comments as child
+    set parent_id = target.parent_id
+    from public.town2070_archive_comments as system_reply
+    where child.parent_id = system_reply.id
+      and system_reply.parent_id = target.id
+      and system_reply.author_profile_username = '__town2070_system_resolved__';
+
+  delete from public.town2070_archive_comments
+    where parent_id = target.id
+      and author_profile_username = '__town2070_system_resolved__';
+
+  -- Preserve ordinary citizen replies by lifting them to the deleted comment's
+  -- parent thread before permanently deleting the target comment.
   update public.town2070_archive_comments
     set parent_id = target.parent_id
     where parent_id = target.id;
