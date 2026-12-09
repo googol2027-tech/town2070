@@ -1635,6 +1635,93 @@ body.citizen-modal-open{overflow:hidden!important}
  .book-reader .book-page-copy{--book-font-base:17px}
  .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
 }
+
+/* FINAL OVERRIDES — appended after every legacy book-reader rule */
+.book-reader.is-fullscreen{
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar{
+  border:0!important;
+  border-bottom:0!important;
+  padding-bottom:0!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-pages{
+  display:block!important;
+  box-sizing:border-box!important;
+  flex:1 1 0px!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  align-content:normal!important;
+}
+.book-reader.is-fullscreen .book-zoom-surface{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:100%!important;
+}
+.book-reader.is-fullscreen .book-page{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-inner{
+  height:auto!important;
+  min-height:calc(100dvh - 125px)!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  flex:0 0 auto!important;
+}
+.book-reader.is-fullscreen .book-reader-controls{
+  display:none!important;
+  position:static!important;
+  inset:auto!important;
+  transform:none!important;
+  width:100%!important;
+  justify-content:flex-end!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:7px!important;
+}
+.book-reader.is-fullscreen .book-reader-controls .book-page-strip:not([hidden]){
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:min(42vw,360px)!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-reader-pages{height:0!important;min-height:0!important}
+  .book-reader.is-fullscreen .book-page-inner{min-height:calc(100dvh - 105px)!important}
+  .book-reader.is-fullscreen.book-controls-open .book-reader-controls{gap:4px!important}
+}
+
 </style>
 <dialog id="citizenshipCelebrationDialog">
  <div class="citizenship-celebration">
