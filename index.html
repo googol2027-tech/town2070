@@ -1437,6 +1437,88 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-reader.is-fullscreen .book-reader-controls .book-reader-hint{
   color:#66736e!important;
 }
+/* Correct alignment: short pages push the review panel to the page bottom; long pages retain natural flow. */
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner{
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:calc(100dvh - 150px)!important;
+  height:auto!important;
+  box-sizing:border-box!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-copy{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin:0!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-review{
+  flex:0 0 auto!important;
+  margin: auto 0 0!important;
+  padding-top:64px!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner{
+    min-height:calc(100dvh - 125px)!important;
+  }
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-review{
+    padding-top:48px!important;
+  }
+}
+/* Fullscreen uses the same toolbar and page-navigation layout as the normal reader. */
+.book-reader.is-fullscreen .book-reader-toolbar{
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  margin:0 0 8px!important;
+  padding:0!important;
+  width:auto!important;
+  max-width:none!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:12px 0 0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  color:inherit!important;
+  backdrop-filter:none!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar button,
+.book-reader.is-fullscreen .book-reader-toolbar select,
+.book-reader.is-fullscreen .book-reader-controls button{
+  border:1px solid #d8d2c6!important;
+  border-radius:8px!important;
+  background:#fffdf8!important;
+  color:#35423e!important;
+  padding:8px 11px!important;
+  font-size:12px!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls button{
+  padding:9px 13px!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar label,
+.book-reader.is-fullscreen .book-reader-controls .book-reader-hint{
+  color:#35423e!important;
+}
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
