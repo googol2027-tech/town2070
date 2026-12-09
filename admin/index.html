@@ -730,7 +730,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
  host.innerHTML='<p class="muted">검수 댓글을 불러오는 중…</p>';
  try{
   const filter=$("archiveCommentFilter")?.value||"all";
-  const data=await request("/api/admin?action=archive-comments-admin&status="+encodeURIComponent(filter));
+  const data=await request("/api/admin?action=archive-comments-admin&status="+encodeURIComponent(filter),{cache:"no-store"});
   const comments=Array.isArray(data.comments)?data.comments:[];
   host.innerHTML=comments.map(item=>{
    const isDeleted=item.author_profile_username==="__town2070_system_deleted__";
@@ -738,7 +738,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
    const statusLabel=isDeleted?"삭제 안내":isResolvedNotice?"공식 답글":item.status==="visible"?"공개":item.status==="resolved"?"처리 완료":"숨김";
    const date=item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"";
    const privateLabel=item.is_private?" · 비공개":"";
-   const actions=(isDeleted||isResolvedNotice)?"":'<div class="row"><button type="button" class="secondary" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="visible">공개</button><button type="button" class="secondary" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="hidden">숨김</button><button type="button" class="secondary" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="delete">삭제</button><button type="button" class="secondary" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="resolved">처리 완료</button></div>';
+   const actions=(isDeleted||isResolvedNotice)?"":'<div class="row" style="display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:12px"><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="visible">공개</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="hidden">숨김</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="delete">삭제</button><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important;flex:1 1 100px!important" data-archive-comment-action="'+usageEscape(item.id)+'" data-action="resolved">처리 완료</button></div>';
    return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
@@ -828,7 +828,36 @@ $("refreshStats").addEventListener("click",()=>loadStats().then(()=>status("통�
 $("openCitizenManagement").addEventListener("click",()=>showAdminSection("citizens"));
 $("openRelationshipManagement").addEventListener("click",()=>showAdminSection("relationships"));
 
+let adminCatalogBooksLoaded=false,adminCatalogBooksLoading=null;
+async function ensureAdminCatalogBooks(){
+ if(adminCatalogBooksLoaded)return;
+ if(adminCatalogBooksLoading)return adminCatalogBooksLoading;
+ adminCatalogBooksLoading=(async()=>{
+  try{
+   const response=await fetch("/books/catalog.json",{cache:"no-store"});
+   if(!response.ok)throw new Error("기본 도서 목록을 불러오지 못했습니다.");
+   const catalog=await response.json();
+   const entries=Array.isArray(catalog.books)?catalog.books:[];
+   const books=await Promise.all(entries.map(async entry=>{
+    const bookResponse=await fetch(entry.file||("/books/"+encodeURIComponent(entry.id)+".json"),{cache:"no-store"});
+    if(!bookResponse.ok)throw new Error((entry.title||entry.id)+" 원문을 불러오지 못했습니다.");
+    return await bookResponse.json();
+   }));
+   config.archive=config.archive||{};
+   config.archive.library=Array.isArray(config.archive.library)?config.archive.library:[];
+   for(const book of books){
+    const existing=config.archive.library.findIndex(item=>item.id===book.id);
+    const managed={id:book.id,sourceBookId:book.id,title:book.title,author:book.author,coverUrl:book.coverUrl||"",category:book.category||book.genre||"도시 문서",description:book.description||"",content:book.content||"",published:book.published!==false};
+    if(existing>=0)config.archive.library[existing]={...managed,...config.archive.library[existing],content:config.archive.library[existing].content||managed.content};
+    else config.archive.library.push(managed);
+   }
+  }catch(error){console.error("기본 도서 관리자 목록 로드 실패:",error);status(error.message,true);}
+  finally{adminCatalogBooksLoaded=true;adminCatalogBooksLoading=null;}
+ })();
+ return adminCatalogBooksLoading;
+}
 function renderArchiveManager(){
+ if(!adminCatalogBooksLoaded){ensureAdminCatalogBooks().then(()=>renderArchiveManager());return;}
  const timeline=config.archive.timeline||[],library=config.archive.library||[],publications=config.archive.publications||[];
  $("publicationAuthor").innerHTML=(config.citizens||[]).map(c=>'<option value="'+escapeHtml(c.name)+'">'+escapeHtml(c.name)+'</option>').join("");
  $("managedTimeline").innerHTML=timeline.map(x=>'<div class="citizen"><b>'+escapeHtml(x.year+'년 '+(x.date||''))+' · '+escapeHtml(x.title)+'</b><div class="muted">'+(x.published?'공개':'비공개')+' · '+escapeHtml((x.citizens||[]).join(', '))+'</div><p>'+escapeHtml(x.content)+'</p><div class="citizen-actions"><button type="button" class="secondary" data-edit-timeline="'+escapeHtml(x.id)+'">수정</button><button type="button" class="secondary" data-delete-timeline="'+escapeHtml(x.id)+'">삭제</button></div></div>').join('')||'<p class="muted">등록된 타임라인 기록이 없습니다.</p>';
@@ -913,10 +942,10 @@ async function loadModeratedMessages(){
  host.textContent="블라인드 메시지를 불러오는 중…";
  try{
   const source=$("moderatedSource")?.value||"";
-  const data=await request("/api/admin?action=moderated-messages&limit=200&source="+encodeURIComponent(source));
+  const data=await request("/api/admin?action=moderated-messages&limit=200&source="+encodeURIComponent(source),{cache:"no-store"});
   const messages=Array.isArray(data.messages)?data.messages:[];
-  host.innerHTML=messages.map(item=>{const label=item.source_type==="gomoku"?"오목 대화창":item.source_type==="visitor"?"방문자":"시민";return '<article class="citizen"><div class="row"><strong>'+usageEscape(item.citizen_name||label)+'</strong><span class="muted">'+usageEscape(label)+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p><div class="citizen-actions"><button type="button" class="secondary" data-delete-moderated-message="'+usageEscape(item.id)+'">보관 메시지 삭제</button></div></article>';}).join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
-  host.querySelectorAll("[data-delete-moderated-message]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.deleteModeratedMessage;if(!confirm("이 보관 메시지를 영구 삭제할까요?"))return;button.disabled=true;try{await request("/api/admin?action=moderated-message-delete",{method:"POST",body:JSON.stringify({id})});status("보관 메시지를 삭제했습니다.");await loadModeratedMessages();}catch(error){status(error.message,true);button.disabled=false;}}));
+  host.innerHTML=messages.map(item=>{const label=item.source_type==="gomoku"?"오목 대화창":item.source_type==="visitor"?"방문자":"시민";return '<article class="citizen" data-moderated-message-row="'+usageEscape(item.id)+'"><div class="row"><strong>'+usageEscape(item.citizen_name||label)+'</strong><span class="muted">'+usageEscape(label)+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p><div class="citizen-actions"><button type="button" class="secondary" style="display:inline-flex!important;visibility:visible!important" data-delete-moderated-message="'+usageEscape(item.id)+'">보관 메시지 삭제</button></div></article>';}).join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
+  host.querySelectorAll("[data-delete-moderated-message]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.deleteModeratedMessage;if(!confirm("이 보관 메시지를 영구 삭제할까요?"))return;button.disabled=true;try{const result=await request("/api/admin?action=moderated-message-delete",{method:"POST",body:JSON.stringify({id})});if(result.deleted!==true||result.verified!==true)throw new Error("서버에서 삭제 완료를 확인하지 못했습니다.");const row=host.querySelector('[data-moderated-message-row="'+CSS.escape(id)+'"]');if(row)row.remove();status("보관 메시지를 데이터베이스에서 삭제했습니다.");if(!host.querySelector("[data-moderated-message-row]"))host.innerHTML='<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';}catch(error){status(error.message,true);button.disabled=false;}}));
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
 document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
