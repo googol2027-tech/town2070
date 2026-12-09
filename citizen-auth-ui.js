@@ -89,8 +89,6 @@ let activeArchiveDeletionNotice=null;
 let archiveDeletionNoticeLoading=false;
 async function loadArchiveDeletionNotices(){
  if(!currentCitizenAccount||archiveDeletionNoticeLoading)return;
- const dialog=$citizen("citizenshipCelebrationDialog");
- if(dialog?.open)return;
  archiveDeletionNoticeLoading=true;
  try{
   const response=await fetch("/api/citizen?action=pending-login-notices",{credentials:"same-origin",cache:"no-store"});
@@ -407,6 +405,6 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
 });
 refreshCitizenAccount();
 
-$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();acknowledgeActiveArchiveDeletionNotice();});
-$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog")){$citizen("citizenshipCelebrationDialog").close();acknowledgeActiveArchiveDeletionNotice();}});
+$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();if(activeArchiveDeletionNotice)acknowledgeActiveArchiveDeletionNotice();else loadArchiveDeletionNotices();});
+$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog")){$citizen("citizenshipCelebrationDialog").close();if(activeArchiveDeletionNotice)acknowledgeActiveArchiveDeletionNotice();else loadArchiveDeletionNotices();}});
 setInterval(refreshCitizenAccount,20000);
