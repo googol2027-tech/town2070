@@ -144,12 +144,12 @@ export default async function handler(req, res) {
       if (!account) return res.status(401).json({ error: '시민 로그인이 필요합니다.' });
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '안내 항목을 확인해 주세요.' });
-      const { data, error } = await citizenDb().from('town2070_citizen_login_notices')
+      const { error } = await citizenDb().from('town2070_citizen_login_notices')
         .update({ acknowledged_at: new Date().toISOString() })
-        .eq('id', id).eq('recipient_account_id', account.id).is('acknowledged_at', null)
-        .select('id').maybeSingle();
+        .eq('id', id).eq('recipient_account_id', account.id).is('acknowledged_at', null);
       if (error) throw error;
-      return res.status(200).json({ acknowledged: !!data });
+      // Idempotent acknowledgement: an already-acknowledged notice is also a success.
+      return res.status(200).json({ acknowledged: true });
     }
 
     if (action === 'logout' && req.method === 'POST') {
