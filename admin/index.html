@@ -80,7 +80,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <div class="row"><div><label>연도</label><select id="timelineYear"><option value="2047">2047년</option><option value="2048">2048년</option><option value="2049">2049년</option><option value="2050">2050년</option><option value="2051">2051년</option><option value="2052">2052년</option><option value="2053">2053년</option><option value="2054">2054년</option><option value="2055">2055년</option><option value="2056">2056년</option><option value="2057">2057년</option><option value="2058">2058년</option><option value="2059">2059년</option><option value="2060">2060년</option><option value="2061">2061년</option><option value="2062">2062년</option><option value="2063">2063년</option><option value="2064">2064년</option><option value="2065">2065년</option><option value="2066">2066년</option><option value="2067">2067년</option><option value="2068">2068년</option><option value="2069">2069년</option><option value="2070">2070년 · 현재</option></select></div><div><label>날짜 (선택)</label><input id="timelineDate" placeholder="예: 3월 15일"></div></div>
 <label>사건 제목</label><input id="timelineTitle" maxlength="160"><label>내용</label><textarea id="timelineContent" maxlength="5000"></textarea><label>관련 시민 (쉼표로 구분)</label><input id="timelineCitizens" placeholder="예: 민수, 서연"><label><input type="checkbox" id="timelinePublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="saveTimeline">기록 등록</button><button type="button" class="secondary" id="resetTimeline">새 기록 작성</button></div><div id="managedTimeline"></div></div>
-<div class="card"><h2>전문 서적 관리</h2><input type="hidden" id="libraryEditId"><label>책 제목</label><input id="libraryTitle" maxlength="160"><label>저자</label><input id="libraryAuthor" maxlength="100" placeholder="저자 또는 저술 단체"><label>표지 이미지 URL (선택)</label><input id="libraryCover" maxlength="500" placeholder="비워 두면 책별 컬러 표지를 자동 생성합니다.">
+<div class="card"><h2>일반 서적 관리</h2><input type="hidden" id="libraryEditId"><label>책 제목</label><input id="libraryTitle" maxlength="160"><label>저자</label><input id="libraryAuthor" maxlength="100" placeholder="저자 또는 저술 단체"><label>표지 이미지 URL (선택)</label><input id="libraryCover" maxlength="500" placeholder="비워 두면 책별 컬러 표지를 자동 생성합니다.">
 <div class="row"><div><label>분류</label><select id="libraryCategory"><option>철학</option><option>수학</option><option>과학</option><option>공학</option><option>의학</option></select></div><div><label>설명</label><input id="libraryDescription" maxlength="500"></div></div>
 <label>본문</label><textarea id="libraryContent" maxlength="100000"></textarea><label><input type="checkbox" id="libraryPublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="saveLibrary">자료 등록</button><button type="button" class="secondary" id="resetLibrary">새 자료 작성</button></div><div id="managedLibrary"></div></div>
@@ -91,7 +91,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <label>본문</label><textarea id="publicationContent" maxlength="30000"></textarea>
 <label><input type="checkbox" id="publicationPublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div>
-<div class="card"><div class="row"><div><h2>독자 검수 댓글 관리</h2><p class="muted">책 페이지별 오류 제보와 보충 의견을 검토하고 공개 상태를 관리합니다.</p></div><button type="button" class="secondary" id="refreshArchiveComments">댓글 새로고침</button></div><div class="row"><select id="archiveCommentFilter"><option value="visible">공개 댓글</option><option value="resolved">처리 완료</option><option value="hidden">숨김 댓글</option><option value="all">전체 댓글</option></select></div><div id="managedArchiveComments"><p class="muted">댓글을 불러오려면 새로고침을 누르세요.</p></div></div>
+<div class="card"><div class="row"><div><h2>독자 검수 댓글 관리</h2><p class="muted">책 페이지별 오류 제보와 보충 의견을 검토하고 공개 상태를 관리합니다.</p></div><button type="button" class="secondary" id="refreshArchiveComments">댓글 새로고침</button></div><div class="row"><select id="archiveCommentFilter"><option value="all" selected>전체 댓글</option><option value="visible">공개 댓글</option><option value="resolved">처리 완료</option><option value="hidden">숨김 댓글</option></select></div><div id="managedArchiveComments"><p class="muted">댓글을 불러오려면 새로고침을 누르세요.</p></div></div>
 <div class="card"><div class="row" style="justify-content:flex-end"><button type="button" class="secondary" data-back>↑ 처음으로</button></div></div>
 </section>
 <section id="eventsPanel" class="hidden">
@@ -729,7 +729,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
  const host=$("managedArchiveComments");if(!host)return;
  host.innerHTML='<p class="muted">검수 댓글을 불러오는 중…</p>';
  try{
-  const filter=$("archiveCommentFilter")?.value||"visible";
+  const filter=$("archiveCommentFilter")?.value||"all";
   const data=await request("/api/admin?action=archive-comments-admin&status="+encodeURIComponent(filter));
   const comments=Array.isArray(data.comments)?data.comments:[];
   host.innerHTML=comments.map(item=>{
@@ -743,7 +743,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
    const action=button.dataset.action,id=button.dataset.archiveCommentAction;
-   if(action==="delete"&&!confirm("이 검수 의견을 TOWN 2070 삭제 안내로 전환할까요? 원문은 시민 화면에서 더 이상 표시되지 않습니다."))return;
+   if(action==="delete"&&!confirm("이 검수 댓글을 영구 삭제할까요? 원문과 답글이 모두 제거됩니다."))return;
    if(action==="resolved"&&!confirm("TOWN 2070 공식 감사 답글을 등록하고 이 검수 건을 처리 완료할까요? 원래 검수 의견은 시민 화면에 유지됩니다."))return;
    button.disabled=true;
    try{
@@ -751,7 +751,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
     const payload=action==="delete"||action==="resolved"?{id}:{id,status:action};
     await request("/api/admin?action="+endpoint,{method:"POST",body:JSON.stringify(payload)});
     await loadManagedArchiveComments();await refreshArchiveCommentBadge();
-    status(action==="delete"?"삭제 안내를 시민 화면에 표시했습니다.":action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
+    status(action==="delete"?"검수 댓글을 영구 삭제했습니다.":action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
    }catch(error){status(error.message,true);button.disabled=false;}
   }));
   if(markSeen){try{localStorage.setItem(ARCHIVE_COMMENT_SEEN_KEY,new Date().toISOString());}catch{}}
@@ -915,7 +915,8 @@ async function loadModeratedMessages(){
   const source=$("moderatedSource")?.value||"";
   const data=await request("/api/admin?action=moderated-messages&limit=200&source="+encodeURIComponent(source));
   const messages=Array.isArray(data.messages)?data.messages:[];
-  host.innerHTML=messages.map(item=>{const label=item.source_type==="gomoku"?"오목 대화창":item.source_type==="visitor"?"방문자":"시민";return '<article class="citizen"><div class="row"><strong>'+usageEscape(item.citizen_name||label)+'</strong><span class="muted">'+usageEscape(label)+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p></article>';}).join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
+  host.innerHTML=messages.map(item=>{const label=item.source_type==="gomoku"?"오목 대화창":item.source_type==="visitor"?"방문자":"시민";return '<article class="citizen"><div class="row"><strong>'+usageEscape(item.citizen_name||label)+'</strong><span class="muted">'+usageEscape(label)+' · '+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><p style="white-space:pre-wrap">'+usageEscape(item.original_text||"")+'</p><div class="citizen-actions"><button type="button" class="secondary" data-delete-moderated-message="'+usageEscape(item.id)+'">보관 메시지 삭제</button></div></article>';}).join("")||'<p class="muted">보관된 블라인드 메시지가 없습니다.</p>';
+  host.querySelectorAll("[data-delete-moderated-message]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.deleteModeratedMessage;if(!confirm("이 보관 메시지를 영구 삭제할까요?"))return;button.disabled=true;try{await request("/api/admin?action=moderated-message-delete",{method:"POST",body:JSON.stringify({id})});status("보관 메시지를 삭제했습니다.");await loadModeratedMessages();}catch(error){status(error.message,true);button.disabled=false;}}));
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
 document.querySelectorAll("[data-back]").forEach(button=>button.addEventListener("click",()=>showAdminSection(null)));
