@@ -161,27 +161,23 @@ async function refreshCitizenAccount(){
     everHeld=localStorage.getItem(everKey)==="1";
     seenEvent=localStorage.getItem(eventKey)||"";
    }catch{}
-   const eventId=change&&change.id?String(change.id):"";
-   const eventIsNew=!!eventId&&eventId!==seenEvent;
    let noticeKind=null;
-   // First observation establishes the baseline only. Never replay admin audit history
-   // that happened while this citizen was logged out.
-   if(previousType!==null&&currentType!==previousType&&eventIsNew&&change.nextType===currentType){
-    if(change.action==="revoke_special"&&previousType==="special"&&change.previousType==="special"&&currentType==="general"){
-     noticeKind="revoke_special";
-    }else if(change.action==="revoke_general"&&previousType==="general"&&change.previousType==="general"&&currentType==="none"){
-     noticeKind="revoke_general";
-    }else if(change.action==="grant_special"&&previousType==="general"&&change.previousType==="general"&&currentType==="special"){
-     noticeKind="grant_special";
-    }else if(change.action==="grant_general"&&previousType==="none"&&change.previousType==="none"&&currentType==="general"){
-     noticeKind=everHeld?"grant_general":"first_general";
-    }
+   // Compare the last status observed while logged in with the current status.
+   // Audit metadata provides a timestamp but cannot veto a real observed transition.
+   if(previousType!==null&&currentType!==previousType){
+    if(previousType==="special"&&currentType==="general")noticeKind="revoke_special";
+    else if(previousType==="general"&&currentType==="none")noticeKind="revoke_general";
+    else if(currentType==="special")noticeKind="grant_special";
+    else if(previousType==="none"&&currentType==="general")noticeKind=everHeld?"grant_general":"first_general";
+    else if(currentType==="general")noticeKind="grant_general";
+    else if(currentType==="none")noticeKind="revoke_general";
    }
-   // Notify only for a verified transition observed between refreshes.
-   // If rights were revoked and restored while logged out, previousType === currentType,
-   // so no notice is shown even when the audit table contains newer records.
-   if(previousType!==null&&noticeKind)showCitizenshipStatusNotice(account,noticeKind,change.occurredAt);
+   if(previousType!==null&&noticeKind){
+    const occurredAt=change&&change.nextType===currentType&&change.occurredAt?change.occurredAt:new Date().toISOString();
+    showCitizenshipStatusNotice(account,noticeKind,occurredAt);
+   }
    try{localStorage.setItem(stateKey,currentType);}catch{}
+   const eventId=change&&change.id?String(change.id):"";
    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
    renderCitizenAccount(account);
