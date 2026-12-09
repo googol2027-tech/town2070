@@ -722,24 +722,21 @@ export default async function handler(req, res) {
     if (action === 'archive-comment-admin-delete' && req.method === 'POST') {
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 댓글을 확인해 주세요.' });
-      const { data: target, error: readError } = await supabase.from('town2070_archive_comments').select('id,parent_id,owner_account_id').eq('id',id).maybeSingle();
+      const { data: target, error: readError } = await supabase.from('town2070_archive_comments')
+        .select('id,author_profile_username,comment').eq('id',id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
-      let replyIds = [];
-      if (!target.parent_id) {
-        const { data: replies, error: repliesError } = await supabase.from('town2070_archive_comments').select('id').eq('parent_id',id);
-        if (repliesError) throw repliesError;
-        replyIds = (replies || []).map(row => row.id);
-      }
-      const idsToDelete = target.parent_id ? [id] : [id, ...replyIds];
-      const { data:deletedRows, error } = await supabase.from('town2070_archive_comments').delete().in('id',idsToDelete).select('id');
+      if (target.author_profile_username === '__town2070_system_deleted__') return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
+      const { data, error } = await supabase.from('town2070_archive_comments').update({
+        author_name:'TOWN 2070', author_type:'citizen', citizenship_type:null, author_avatar:null,
+        author_profile_username:'__town2070_system_deleted__',
+        comment:'해당 검수 의견은 운영 및 검수 기준에 따라 삭제되었습니다.',
+        moderation_reason:target.comment, is_private:false, owner_account_id:null,
+        owner_device_hash:null, status:'visible', updated_at:new Date().toISOString()
+      }).eq('id',id).select('id,status,author_profile_username').single();
       if (error) throw error;
-      const deletedIds = (deletedRows || []).map(row => row.id);
-      if (!deletedIds.includes(id)) return res.status(409).json({ error: '검수 댓글 삭제가 확인되지 않았습니다.' });
-      const { data:remaining, error:verifyError } = await supabase.from('town2070_archive_comments').select('id').in('id',idsToDelete).limit(5);
-      if (verifyError) throw verifyError;
-      if (remaining && remaining.length) return res.status(409).json({ error: '일부 검수 댓글이 데이터베이스에 남아 있습니다.' });
-      return res.status(200).json({ deleted:true, verified:true, deletedCount:deletedIds.length, message:'검수 댓글과 해당 답글을 영구 삭제했습니다.' });
+      if (data.author_profile_username !== '__town2070_system_deleted__') return res.status(409).json({ error: '삭제 안내 전환을 확인하지 못했습니다.' });
+      return res.status(200).json({ deleted:true, noticeCreated:true, comment:data, message:'삭제 안내를 해당 도서 페이지에 표시했습니다.' });
     }
     if (action === 'archive-comment-resolve' && req.method === 'POST') {
       const id=String(req.body?.id||'');
