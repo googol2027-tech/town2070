@@ -768,15 +768,18 @@ export default async function handler(req, res) {
     }
 
     if (action === 'moderated-message-delete' && req.method === 'POST') {
-      const id = String(req.body?.id || '');
-      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 보관 메시지를 확인해 주세요.' });
+      const id = String(req.body?.id || '').trim();
+      if (!id || id.length > 128) return res.status(400).json({ error: '삭제할 보관 메시지 ID가 올바르지 않습니다.' });
+      const { data:target, error:readError } = await supabase.from('town2070_moderated_messages').select('id').eq('id',id).maybeSingle();
+      if (readError) throw readError;
+      if (!target) return res.status(404).json({ error: '보관 메시지를 찾을 수 없습니다. 이미 삭제되었거나 ID가 일치하지 않습니다.' });
       const { data, error } = await supabase.from('town2070_moderated_messages').delete().eq('id',id).select('id');
       if (error) throw error;
-      if (!data || data.length !== 1) return res.status(404).json({ error: '보관 메시지를 찾을 수 없습니다. 삭제된 행이 없습니다.' });
+      if (!data || !data.some(row => String(row.id) === id)) return res.status(409).json({ error: '데이터베이스가 삭제된 행을 반환하지 않았습니다.' });
       const { data:remaining, error:verifyError } = await supabase.from('town2070_moderated_messages').select('id').eq('id',id).limit(1);
       if (verifyError) throw verifyError;
       if (remaining && remaining.length) return res.status(409).json({ error: '보관 메시지가 데이터베이스에 남아 있습니다.' });
-      return res.status(200).json({ deleted:true, verified:true });
+      return res.status(200).json({ deleted:true, verified:true, id });
     }
 
     if (action === 'moderated-messages' && req.method === 'GET') {
