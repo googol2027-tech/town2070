@@ -698,14 +698,14 @@ async function loadCitizenAccounts(){
   host.innerHTML=accounts.map(account=>{
    const type=account.citizenship_type==="special"?"특별시민권":account.citizenship_type==="general"?"일반시민권":"미취득";
    const suspended=account.status!=="active",id=usageEscape(account.id);
-   let actions="";
+   let rightsButtons="";
    if(!suspended){
-    if(account.citizenship_type==="none")actions+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
+    if(account.citizenship_type==="none")rightsButtons+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
     if(account.citizenship_type==="general")actions+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
     if(account.citizenship_type!=="special")actions+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
     if(account.citizenship_type==="special")actions+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
    }
-   return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">시민 아이디: '+usageEscape(account.username)+'</div><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+actions+'</div></div></article>';
+   return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">시민 아이디: '+usageEscape(account.username)+'</div><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+rightsButtons+'</div></div></article>';
   }).join("")||'<p class="muted">가입한 시민 계정이 없습니다.</p>';
   host.querySelectorAll("[data-citizen-rights]").forEach(button=>button.addEventListener("click",async()=>{
    const labels={grant_general:"일반시민권 발급",revoke_general:"일반시민권 회수",grant_special:"특별시민권 발급",revoke_special:"특별시민권 회수"};
@@ -739,11 +739,11 @@ async function loadManagedArchiveComments({markSeen=false}={}){
    const date=item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"";
    const privateLabel=item.is_private?" · 비공개":"";
    const commentId=usageEscape(item.id||"");
-   const actions=(isDeleted||isResolvedNotice)?"":'<div class="citizen-actions">'+
+   const commentActionButtons=(isDeleted||isResolvedNotice)?"":'<div class="citizen-actions">'+
     '<button type="button" data-archive-comment-action="'+commentId+'" data-action="'+(item.status==="visible"?"hidden":"visible")+'">'+(item.status==="visible"?"숨김 처리":"공개 전환")+'</button>'+
     (item.status==="resolved"?"":'<button type="button" data-archive-comment-action="'+commentId+'" data-action="resolved">처리 완료</button>')+
     '<button type="button" class="secondary" data-archive-comment-action="'+commentId+'" data-action="delete">삭제</button></div>';
-   return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+actions+'</article>';
+   return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+commentActionButtons+'</article>';
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
    const action=button.dataset.action,id=button.dataset.archiveCommentAction;
