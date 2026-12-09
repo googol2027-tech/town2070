@@ -1392,7 +1392,30 @@ body.citizen-modal-open{overflow:hidden!important}
     padding-top:48px!important;
   }
 }
-/* Restore the original collapsed/expanded navigation panel behavior in fullscreen. */
+/* Fullscreen keeps the normal reader frame palette and toolbar flow. */
+.book-reader.is-fullscreen{
+  background:#f3f0e8!important;
+  border:1px solid #e2ddd1!important;
+  border-radius:12px!important;
+  box-shadow:inset 0 0 18px #8b795015!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar{
+  position:relative!important;
+  inset:auto!important;
+  z-index:4!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  flex-wrap:wrap!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0 0 8px!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
 .book-reader.is-fullscreen .book-reader-controls{display:none!important}
 .book-reader.is-fullscreen.book-controls-open .book-reader-controls{
   display:grid!important;
@@ -1401,27 +1424,29 @@ body.citizen-modal-open{overflow:hidden!important}
   left:50%!important;
   bottom:14px!important;
   transform:translateX(-50%)!important;
-  width:min(440px,calc(100vw - 24px))!important;
+  width:min(440px,calc(100% - 24px))!important;
   grid-template-columns:auto auto 1fr auto!important;
   align-items:center!important;
   gap:8px!important;
   margin:0!important;
   padding:10px 12px!important;
-  border:1px solid #ffffff55!important;
-  border-radius:14px!important;
-  background:#25332dcc!important;
-  backdrop-filter:blur(12px)!important;
-  box-shadow:0 5px 25px #0003!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:12px!important;
+  background:#f3f0e8!important;
+  color:#35423e!important;
+  box-shadow:0 5px 18px #44351a12!important;
+  backdrop-filter:none!important;
 }
 .book-reader.is-fullscreen.book-controls-open .book-reader-controls button{
   min-width:0!important;
   padding:7px 11px!important;
-  background:#ffffff20!important;
-  color:white!important;
-  border:1px solid #ffffff55!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:8px!important;
+  background:#fffdf8!important;
+  color:#35423e!important;
   font-size:12px!important;
 }
-.book-reader.is-fullscreen.book-controls-open .book-reader-hint{color:#fff!important}
+.book-reader.is-fullscreen.book-controls-open .book-reader-hint{color:#66736e!important}
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
