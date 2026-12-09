@@ -734,12 +734,12 @@ async function loadManagedArchiveComments({markSeen=false}={}){
   const comments=Array.isArray(data.comments)?data.comments:[];
   host.innerHTML=comments.map(item=>{
    const isResolvedNotice=item.author_profile_username==="__town2070_system_resolved__";
-   const statusLabel=isResolvedNotice?"공식 답글":item.status==="visible"?"공개":item.status==="resolved"?"처리 완료":"숨김";
+   const statusLabel=isResolvedNotice?"공식 답글":item.is_private?"작성자 비공개":item.status==="visible"?"공개":item.status==="resolved"?"처리 완료":"숨김";
    const date=item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"";
-   const privateLabel=item.is_private?" · 비공개":"";
+   const privateLabel="";
    const commentId=usageEscape(item.id||"");
-   const commentActionButtons=isResolvedNotice?"":'<div class="citizen-actions">'+
-    '<button type="button" data-archive-comment-action="'+commentId+'" data-action="'+(item.status==="visible"?"hidden":"visible")+'">'+(item.status==="visible"?"숨김 처리":"공개 전환")+'</button>'+
+   const visibilityButton=item.is_private?"":'<button type="button" data-archive-comment-action="'+commentId+'" data-action="'+(item.status==="visible"?"hidden":"visible")+'">'+(item.status==="visible"?"숨김 처리":"공개 전환")+'</button>';
+   const commentActionButtons=isResolvedNotice?"":'<div class="citizen-actions">'+visibilityButton+
     (item.status==="resolved"?"":'<button type="button" data-archive-comment-action="'+commentId+'" data-action="resolved">처리 완료</button>')+
     '<button type="button" class="secondary" data-archive-comment-action="'+commentId+'" data-action="delete">삭제</button></div>';
    return '<article class="citizen" style="text-align:left;margin:8px 0"><div class="row" style="align-items:center"><strong>'+usageEscape(item.author_name||"익명")+'</strong><span class="muted">'+usageEscape(statusLabel+privateLabel)+'</span></div><div class="muted">'+usageEscape((item.item_type==="library"?"일반 서적":"시민 간행물")+" · "+String(item.item_id||"")+" · "+(item.page_number||1)+"쪽 · "+date)+'</div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+usageEscape(item.comment||"")+'</p>'+commentActionButtons+'</article>';
