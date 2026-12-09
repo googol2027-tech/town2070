@@ -18,3 +18,6 @@ alter table public.town2070_moderated_messages enable row level security;
 revoke all on public.town2070_moderated_messages from anon, authenticated, public;
 
 grant select, insert on public.town2070_moderated_messages to service_role;
+
+-- Admin API permanently deletes moderated messages using the service role.
+grant select, insert, delete on public.town2070_moderated_messages to service_role;
