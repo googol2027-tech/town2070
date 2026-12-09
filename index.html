@@ -1370,6 +1370,73 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-reader.is-fullscreen .book-reader-controls .book-reader-hint{
   color:#66736e!important;
 }
+/* Match short pages to the bottom alignment of long reading pages without changing long-page text flow. */
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner{
+  display:flex!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+  height:auto!important;
+  min-height:calc(100dvh - 150px)!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-copy{
+  flex:1 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin-bottom:64px!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-review{
+  flex:0 0 auto!important;
+  margin-top:0!important;
+  padding-top:0!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner{
+    min-height:calc(100dvh - 125px)!important;
+  }
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-page-copy{
+    margin-bottom:48px!important;
+  }
+}
+/* Restore the non-fullscreen page-navigation control row layout in fullscreen. */
+.book-reader.is-fullscreen .book-reader-controls,
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{
+  display:flex!important;
+  position:relative!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  grid-template-columns:none!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:8px!important;
+  margin:0!important;
+  padding:12px 0 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:inherit!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls button{
+  min-width:0!important;
+  padding:9px 13px!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:8px!important;
+  background:#fffdf8!important;
+  color:#35423e!important;
+  font-size:12px!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls .book-reader-hint{
+  color:#66736e!important;
+}
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
