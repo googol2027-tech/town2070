@@ -730,7 +730,7 @@ export default async function handler(req, res) {
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 댓글을 확인해 주세요.' });
       const { data: target, error: readError } = await supabase.from('town2070_archive_comments')
-        .select('id,author_name,comment,owner_account_id,item_type,item_id,page_number')
+        .select('id,author_name,author_profile_username,comment,owner_account_id,item_type,item_id,page_number')
         .eq('id', id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
@@ -753,10 +753,10 @@ export default async function handler(req, res) {
       if (!data || data.deleted !== true || data.notice_created !== false) return res.status(409).json({ error: '댓글 영구 삭제 처리를 확인하지 못했습니다.' });
       return res.status(200).json({
         deleted: true,
-        notificationSent: data.notification_sent === true,
-        message: data.notification_sent === true
-          ? '댓글을 완전히 삭제하고 작성자 받은 메시지함으로 삭제 안내를 보냈습니다.'
-          : '댓글은 완전히 삭제했습니다. 작성자 계정이 연결되어 있지 않아 개별 메시지는 보내지 못했습니다.'
+        notificationCreated: data.notification_created === true,
+        message: data.notification_created === true
+          ? '댓글을 영구 삭제하고 작성자의 다음 로그인 시 표시될 삭제 안내를 등록했습니다.'
+          : '댓글은 영구 삭제했지만 작성자 계정을 찾지 못해 로그인 안내는 등록하지 못했습니다.'
       });
     }
     if (action === 'archive-comment-resolve' && req.method === 'POST') {
