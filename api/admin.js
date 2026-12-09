@@ -363,7 +363,7 @@ export default async function handler(req, res) {
         .in('status', ['visible','hidden','resolved'])
         .order('created_at', { ascending: true }).limit(200);
       if (error) throw error;
-      const rows = data || [], byId = new Map(rows.map(row => [row.id,row]));
+      const rows = (data || []).filter(row => row.author_profile_username !== '__town2070_system_deleted__'), byId = new Map(rows.map(row => [row.id,row]));
       const mine = row => !!(account && row.owner_account_id === account.id) || row.owner_device_hash === deviceHash;
       const comments = rows.filter(row => {
         const parent = row.parent_id ? byId.get(row.parent_id) : null;
@@ -709,12 +709,19 @@ export default async function handler(req, res) {
       if (['visible', 'hidden', 'resolved'].includes(statusFilter)) query = query.eq('status', statusFilter);
       const { data, error } = await query;
       if (error) throw error;
-      return res.status(200).json({ comments: data || [] });
+      return res.status(200).json({ comments: (data || []).filter(row => row.author_profile_username !== '__town2070_system_deleted__') });
     }
 
     if (action === 'archive-comment-status' && req.method === 'POST') {
       const id = String(req.body?.id || ''), status = String(req.body?.status || '');
       if (!/^[0-9a-f-]{36}$/i.test(id) || !['visible','hidden'].includes(status)) return res.status(400).json({ error: '댓글 상태가 올바르지 않습니다.' });
+      const { data: target, error: readError } = await supabase.from('town2070_archive_comments')
+        .select('id,is_private,author_profile_username').eq('id', id).maybeSingle();
+      if (readError) throw readError;
+      if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
+      if (target.is_private || ['__town2070_system_deleted__','__town2070_system_resolved__'].includes(target.author_profile_username)) {
+        return res.status(409).json({ error: '비공개 댓글이나 시스템 안내 댓글은 공개 상태를 변경할 수 없습니다.' });
+      }
       const { data, error } = await supabase.from('town2070_archive_comments').update({ status, updated_at: new Date().toISOString() }).eq('id', id).select('id,status').single();
       if (error) throw error;
       return res.status(200).json({ comment: data });
