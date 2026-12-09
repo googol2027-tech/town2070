@@ -1200,28 +1200,32 @@ body.citizen-modal-open{overflow:hidden!important}
   box-sizing:border-box!important;
   display:flex!important;
   flex-direction:column!important;
-  min-height:calc(100dvh - 150px)!important;
-  height:auto!important;
+  height:calc(100dvh - 150px)!important;
+  min-height:0!important;
+  overflow-y:auto!important;
   padding:0!important;
 }
 .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc) .book-paper{
-  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  flex:1 0 auto!important;
   width:100%!important;
+  min-height:0!important;
 }
 .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc) .book-review{
   box-sizing:border-box!important;
+  flex:0 0 auto!important;
   width:calc(100% - 28px)!important;
-  margin: auto 14px 28px!important;
+  margin:0 14px 28px!important;
   padding:0!important;
   border:0!important;
 }
 @media(max-width:700px){
   .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc){
-    min-height:calc(100dvh - 125px)!important;
+    height:calc(100dvh - 125px)!important;
   }
   .book-reader.is-fullscreen .book-page:not([hidden]):not(.book-page-toc) .book-review{
     width:calc(100% - 24px)!important;
-    margin: auto 12px 24px!important;
+    margin:0 12px 24px!important;
   }
 }
 
