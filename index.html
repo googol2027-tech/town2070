@@ -1195,17 +1195,22 @@ body.citizen-modal-open{overflow:hidden!important}
   .book-reader.is-fullscreen .book-review{margin-top:18px!important}
 }
 
-/* Fullscreen reading pages: preserve the page flow and anchor reviews at the bottom.
-   The TOC and page navigation are deliberately excluded. */
+/* Fullscreen reading: apply to every reading page, never the TOC.
+   Short text fills the sheet so review sits lower; long text grows naturally
+   and the review follows it after a small gap, within the scrollable reader. */
 .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-paper{
-  min-height:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:calc(100dvh - 150px)!important;
   height:auto!important;
 }
 .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-page-inner{
   box-sizing:border-box!important;
   display:flex!important;
+  flex:1 0 auto!important;
   flex-direction:column!important;
-  min-height:calc(100dvh - 190px)!important;
+  min-height:0!important;
   height:auto!important;
 }
 .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-page-copy{
@@ -1220,17 +1225,23 @@ body.citizen-modal-open{overflow:hidden!important}
   box-sizing:border-box!important;
   flex:0 0 auto!important;
   width:calc(100% - 28px)!important;
-  margin:auto 14px 28px!important;
+  margin:22px 14px 28px!important;
   padding:0!important;
   border:0!important;
 }
+.book-reader.is-fullscreen .book-page:not(.book-page-toc)[data-book-page="0"] .book-review{
+  margin-top:38px!important;
+}
 @media(max-width:700px){
-  .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-page-inner{
-    min-height:calc(100dvh - 165px)!important;
+  .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-paper{
+    min-height:calc(100dvh - 125px)!important;
   }
   .book-reader.is-fullscreen .book-page:not(.book-page-toc) .book-review{
     width:calc(100% - 24px)!important;
-    margin:auto 12px 24px!important;
+    margin:18px 12px 24px!important;
+  }
+  .book-reader.is-fullscreen .book-page:not(.book-page-toc)[data-book-page="0"] .book-review{
+    margin-top:30px!important;
   }
 }
 
