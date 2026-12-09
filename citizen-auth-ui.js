@@ -84,6 +84,49 @@ function showCitizenshipStatusNotice(account,kind){
  const dialog=$citizen("citizenshipCelebrationDialog");
  if(!dialog.open)dialog.showModal();
 }
+let pendingArchiveDeletionNotices=[];
+let activeArchiveDeletionNotice=null;
+let archiveDeletionNoticeLoading=false;
+async function loadArchiveDeletionNotices(){
+ if(!currentCitizenAccount||archiveDeletionNoticeLoading)return;
+ const dialog=$citizen("citizenshipCelebrationDialog");
+ if(dialog?.open)return;
+ archiveDeletionNoticeLoading=true;
+ try{
+  const response=await fetch("/api/citizen?action=pending-login-notices",{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"삭제 안내를 불러오지 못했습니다.");
+  const notices=Array.isArray(data.notices)?data.notices:[];
+  const known=new Set([...(activeArchiveDeletionNotice?[activeArchiveDeletionNotice.id]:[]),...pendingArchiveDeletionNotices.map(item=>item.id)]);
+  pendingArchiveDeletionNotices.push(...notices.filter(item=>item?.id&&!known.has(item.id)));
+  showNextArchiveDeletionNotice();
+ }catch(error){console.warn("아카이브 삭제 안내 확인 실패:",error);}
+ finally{archiveDeletionNoticeLoading=false;}
+}
+function showNextArchiveDeletionNotice(){
+ const dialog=$citizen("citizenshipCelebrationDialog");
+ if(activeArchiveDeletionNotice||!pendingArchiveDeletionNotices.length||dialog?.open)return;
+ activeArchiveDeletionNotice=pendingArchiveDeletionNotices.shift();
+ $citizen("citizenshipCelebrationTitle").textContent=activeArchiveDeletionNotice.title||"아카이브 검수 의견 삭제 안내";
+ $citizen("citizenshipCelebrationText").textContent=activeArchiveDeletionNotice.body||"작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.";
+ if(!dialog.open)dialog.showModal();
+}
+async function acknowledgeActiveArchiveDeletionNotice(){
+ if(!activeArchiveDeletionNotice)return;
+ const notice=activeArchiveDeletionNotice;
+ activeArchiveDeletionNotice=null;
+ try{
+  const response=await fetch("/api/citizen?action=acknowledge-login-notice",{
+   method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:notice.id})
+  });
+  const data=await response.json();
+  if(!response.ok||data.acknowledged!==true)throw new Error(data.error||"안내 확인 상태를 저장하지 못했습니다.");
+  showNextArchiveDeletionNotice();
+ }catch(error){
+  pendingArchiveDeletionNotices.unshift(notice);
+  console.warn("아카이브 삭제 안내 확인 저장 실패:",error);
+ }
+}
 async function refreshCitizenAccount(){
  try{
   const response=await fetch("/api/citizen?action=me",{credentials:"same-origin",cache:"no-store"});
@@ -128,6 +171,7 @@ async function refreshCitizenAccount(){
    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
    renderCitizenAccount(account);
+   loadArchiveDeletionNotices();
   }else{
    window.town2070CurrentCitizenAccount=null;
    renderCitizenAccount(null);
@@ -363,6 +407,6 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
 });
 refreshCitizenAccount();
 
-$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();});
-$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog"))$citizen("citizenshipCelebrationDialog").close();});
+$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();acknowledgeActiveArchiveDeletionNotice();});
+$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog")){$citizen("citizenshipCelebrationDialog").close();acknowledgeActiveArchiveDeletionNotice();}});
 setInterval(refreshCitizenAccount,20000);
