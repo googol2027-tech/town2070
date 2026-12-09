@@ -723,11 +723,10 @@ export default async function handler(req, res) {
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 댓글을 확인해 주세요.' });
       const { data: target, error: readError } = await supabase.from('town2070_archive_comments')
-        .select('id,author_profile_username,author_name,comment,owner_account_id,item_type,item_id,page_number')
+        .select('id,author_name,comment,owner_account_id,item_type,item_id,page_number')
         .eq('id', id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
-      if (target.author_profile_username === '__town2070_system_deleted__') return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
       const context = [target.item_type === 'publication' ? '정기간행물' : '도서 아카이브', target.item_id, target.page_number ? (target.page_number + '쪽') : ''].filter(Boolean).join(' · ');
       const subject = '아카이브 검수 의견 삭제 안내';
       const body = [
@@ -735,24 +734,22 @@ export default async function handler(req, res) {
         '작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.',
         context ? '대상: ' + context : '',
         '삭제된 의견: ' + String(target.comment || '').slice(0, 3000),
-        '도서 페이지에는 개인정보가 포함되지 않은 삭제 안내가 표시됩니다.'
+        '해당 의견은 도서 페이지와 관리자 검수 목록에서 삭제되었습니다.'
       ].filter(Boolean).join('\n\n');
       const { data, error } = await supabase.rpc('town2070_admin_delete_archive_comment', {
         p_comment_id: id, p_message_subject: subject, p_message_body: body
       });
       if (error) {
         if (String(error.message || '').includes('COMMENT_NOT_FOUND')) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
-        if (String(error.message || '').includes('COMMENT_ALREADY_DELETED')) return res.status(409).json({ error: '이미 삭제 안내로 전환된 댓글입니다.' });
         throw error;
       }
-      if (!data || data.deleted !== true || data.notice_created !== true) return res.status(409).json({ error: '삭제 안내와 시민 메시지 처리를 확인하지 못했습니다.' });
+      if (!data || data.deleted !== true || data.notice_created !== false) return res.status(409).json({ error: '댓글 영구 삭제 처리를 확인하지 못했습니다.' });
       return res.status(200).json({
-        deleted: true, noticeCreated: true,
+        deleted: true,
         notificationSent: data.notification_sent === true,
-        comment: { id, status: 'visible', author_profile_username: '__town2070_system_deleted__' },
         message: data.notification_sent === true
-          ? '도서 페이지에 삭제 안내를 표시하고 작성자 받은 메시지함으로 안내를 발송했습니다.'
-          : '도서 페이지에 삭제 안내를 표시했습니다. 작성자 계정이 연결되지 않아 개별 메시지는 발송하지 못했습니다.'
+          ? '댓글을 완전히 삭제하고 작성자 받은 메시지함으로 삭제 안내를 보냈습니다.'
+          : '댓글은 완전히 삭제했습니다. 작성자 계정이 연결되어 있지 않아 개별 메시지는 보내지 못했습니다.'
       });
     }
     if (action === 'archive-comment-resolve' && req.method === 'POST') {
