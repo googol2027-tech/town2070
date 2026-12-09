@@ -57,6 +57,7 @@ set search_path = public
 as $$
 declare
   target public.town2070_archive_comments%rowtype;
+  recipient_id uuid;
   sent boolean := false;
 begin
   select * into target from public.town2070_archive_comments
@@ -87,11 +88,21 @@ begin
 
   delete from public.town2070_archive_comments where id = target.id;
 
-  if target.owner_account_id is not null then
+  -- Prefer the immutable account ID stored on the comment. For older
+  -- comments without it, resolve the author's existing account by username.
+  recipient_id := target.owner_account_id;
+  if recipient_id is null and nullif(btrim(target.author_profile_username), '') is not null then
+    select id into recipient_id
+      from public.town2070_citizen_accounts
+      where username = target.author_profile_username
+      limit 1;
+  end if;
+
+  if recipient_id is not null then
     insert into public.town2070_citizen_messages
       (recipient_account_id, source_comment_id, subject, body)
     values
-      (target.owner_account_id, target.id, p_message_subject, p_message_body);
+      (recipient_id, target.id, p_message_subject, p_message_body);
     sent := true;
   end if;
 
