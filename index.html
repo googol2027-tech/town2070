@@ -1722,6 +1722,23 @@ body.citizen-modal-open{overflow:hidden!important}
   .book-reader.is-fullscreen.book-controls-open .book-reader-controls{gap:4px!important}
 }
 
+
+/* Align the expanded fullscreen page controls to the right edge. */
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{
+  width:100%!important;
+  display:flex!important;
+  flex-direction:row!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  margin-left:auto!important;
+  margin-right:0!important;
+  text-align:right!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls>*{
+  margin-left:0!important;
+  margin-right:0!important;
+}
+
 </style>
 <dialog id="citizenshipCelebrationDialog">
  <div class="citizenship-celebration">
