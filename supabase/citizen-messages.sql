@@ -20,6 +20,17 @@ alter table public.town2070_citizen_messages enable row level security;
 revoke all on public.town2070_citizen_messages from public, anon, authenticated;
 grant select, insert, update, delete on public.town2070_citizen_messages to service_role;
 
+-- Remove legacy public deletion-notice rows only. Preserve their replies by lifting them
+-- to the deleted row's parent before deleting the marker rows.
+update public.town2070_archive_comments as child
+set parent_id = legacy.parent_id
+from public.town2070_archive_comments as legacy
+where child.parent_id = legacy.id
+  and legacy.author_profile_username = '__town2070_system_deleted__';
+
+delete from public.town2070_archive_comments
+where author_profile_username = '__town2070_system_deleted__';
+
 -- Permanently delete the archive comment and privately notify its author in one transaction.
 create or replace function public.town2070_admin_delete_archive_comment(
   p_comment_id uuid,
@@ -34,12 +45,18 @@ declare
   target public.town2070_archive_comments%rowtype;
   sent boolean := false;
 begin
-  delete from public.town2070_archive_comments
-    where id = p_comment_id
-    returning * into target;
+  select * into target from public.town2070_archive_comments
+    where id = p_comment_id for update;
   if not found then
     raise exception 'COMMENT_NOT_FOUND';
   end if;
+
+  -- Preserve replies when deleting a parent comment: lift direct replies to its parent thread.
+  update public.town2070_archive_comments
+    set parent_id = target.parent_id
+    where parent_id = target.id;
+
+  delete from public.town2070_archive_comments where id = target.id;
 
   if target.owner_account_id is not null then
     insert into public.town2070_citizen_messages
