@@ -62,7 +62,12 @@ function renderCitizenAccount(account){
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
 }
 const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_issued_v2:";
-function showCitizenshipStatusNotice(account,kind){
+let pendingArchiveDeletionNotices=[];
+let pendingCitizenshipStatusNotices=[];
+let activeArchiveDeletionNotice=null;
+let activeCitizenshipStatusNotice=null;
+let archiveDeletionNoticeLoading=false;
+function showCitizenshipStatusNotice(account,kind,occurredAt){
  const name=escapeHtml(account.nickname||account.username);
  let title="",message="";
  if(kind==="revoke_special"){
@@ -79,14 +84,8 @@ function showCitizenshipStatusNotice(account,kind){
   title=special?"특별시민권 취득 안내":"일반시민권 취득 안내";
   message="<strong>"+name+"</strong>님, "+(special?"특별시민권":"일반시민권")+"을 취득했습니다.";
  }
- $citizen("citizenshipCelebrationTitle").textContent=title;
- $citizen("citizenshipCelebrationText").innerHTML=message;
- const dialog=$citizen("citizenshipCelebrationDialog");
- if(!dialog.open)dialog.showModal();
+ pendingCitizenshipStatusNotices.push({title,message,created_at:occurredAt||new Date().toISOString()});
 }
-let pendingArchiveDeletionNotices=[];
-let activeArchiveDeletionNotice=null;
-let archiveDeletionNoticeLoading=false;
 async function loadArchiveDeletionNotices(){
  if(!currentCitizenAccount||archiveDeletionNoticeLoading)return;
  archiveDeletionNoticeLoading=true;
@@ -97,17 +96,27 @@ async function loadArchiveDeletionNotices(){
   const notices=Array.isArray(data.notices)?data.notices:[];
   const known=new Set([...(activeArchiveDeletionNotice?[activeArchiveDeletionNotice.id]:[]),...pendingArchiveDeletionNotices.map(item=>item.id)]);
   pendingArchiveDeletionNotices.push(...notices.filter(item=>item?.id&&!known.has(item.id)));
-  showNextArchiveDeletionNotice();
  }catch(error){console.warn("아카이브 삭제 안내 확인 실패:",error);}
- finally{archiveDeletionNoticeLoading=false;}
+ finally{archiveDeletionNoticeLoading=false;showNextCitizenNotice();}
 }
-function showNextArchiveDeletionNotice(){
+function showNextCitizenNotice(){
  const dialog=$citizen("citizenshipCelebrationDialog");
- if(activeArchiveDeletionNotice||!pendingArchiveDeletionNotices.length||dialog?.open)return;
- activeArchiveDeletionNotice=pendingArchiveDeletionNotices.shift();
- $citizen("citizenshipCelebrationTitle").textContent=activeArchiveDeletionNotice.title||"아카이브 검수 의견 삭제 안내";
- $citizen("citizenshipCelebrationText").textContent=activeArchiveDeletionNotice.body||"작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.";
- if(!dialog.open)dialog.showModal();
+ if(dialog?.open||activeArchiveDeletionNotice||activeCitizenshipStatusNotice)return;
+ const archive=pendingArchiveDeletionNotices[0]||null;
+ const citizenship=pendingCitizenshipStatusNotices[0]||null;
+ if(!archive&&!citizenship)return;
+ const archiveTime=archive?Date.parse(archive.created_at)||0:Infinity;
+ const citizenshipTime=citizenship?Date.parse(citizenship.created_at)||0:Infinity;
+ if(archive&&archiveTime<=citizenshipTime){
+  activeArchiveDeletionNotice=pendingArchiveDeletionNotices.shift();
+  $citizen("citizenshipCelebrationTitle").textContent=activeArchiveDeletionNotice.title||"아카이브 검수 의견 삭제 안내";
+  $citizen("citizenshipCelebrationText").textContent=activeArchiveDeletionNotice.body||"작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.";
+ }else{
+  activeCitizenshipStatusNotice=pendingCitizenshipStatusNotices.shift();
+  $citizen("citizenshipCelebrationTitle").textContent=activeCitizenshipStatusNotice.title;
+  $citizen("citizenshipCelebrationText").innerHTML=activeCitizenshipStatusNotice.message;
+ }
+ dialog.showModal();
 }
 async function acknowledgeActiveArchiveDeletionNotice(){
  if(!activeArchiveDeletionNotice)return;
@@ -119,11 +128,18 @@ async function acknowledgeActiveArchiveDeletionNotice(){
   });
   const data=await response.json();
   if(!response.ok||data.acknowledged!==true)throw new Error(data.error||"안내 확인 상태를 저장하지 못했습니다.");
-  showNextArchiveDeletionNotice();
+  showNextCitizenNotice();
  }catch(error){
   pendingArchiveDeletionNotices.unshift(notice);
   console.warn("아카이브 삭제 안내 확인 저장 실패:",error);
  }
+}
+function closeCitizenNotice(){
+ const dialog=$citizen("citizenshipCelebrationDialog");
+ if(dialog.open)dialog.close();
+ if(activeArchiveDeletionNotice)acknowledgeActiveArchiveDeletionNotice();
+ else if(activeCitizenshipStatusNotice){activeCitizenshipStatusNotice=null;showNextCitizenNotice();}
+ else showNextCitizenNotice();
 }
 async function refreshCitizenAccount(){
  try{
@@ -164,7 +180,7 @@ async function refreshCitizenAccount(){
    // Notify only for a verified transition observed between refreshes.
    // If rights were revoked and restored while logged out, previousType === currentType,
    // so no notice is shown even when the audit table contains newer records.
-   if(previousType!==null&&noticeKind)showCitizenshipStatusNotice(account,noticeKind);
+   if(previousType!==null&&noticeKind)showCitizenshipStatusNotice(account,noticeKind,change.occurredAt);
    try{localStorage.setItem(stateKey,currentType);}catch{}
    if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
    if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
@@ -405,6 +421,6 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
 });
 refreshCitizenAccount();
 
-$citizen("citizenshipCelebrationClose").addEventListener("click",()=>{$citizen("citizenshipCelebrationDialog").close();if(activeArchiveDeletionNotice)acknowledgeActiveArchiveDeletionNotice();else loadArchiveDeletionNotices();});
-$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog")){$citizen("citizenshipCelebrationDialog").close();if(activeArchiveDeletionNotice)acknowledgeActiveArchiveDeletionNotice();else loadArchiveDeletionNotices();}});
+$citizen("citizenshipCelebrationClose").addEventListener("click",closeCitizenNotice);
+$citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog"))closeCitizenNotice();});
 setInterval(refreshCitizenAccount,20000);
