@@ -746,7 +746,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
   }).join("")||'<p class="muted">해당 조건의 검수 댓글이 없습니다.</p>';
   host.querySelectorAll("[data-archive-comment-action]").forEach(button=>button.addEventListener("click",async()=>{
    const action=button.dataset.action,id=button.dataset.archiveCommentAction;
-   if(action==="delete"&&!confirm("이 검수 의견을 영구 삭제할까요? 도서 페이지와 관리자 목록에서 사라지며, 작성자에게만 받은 메시지로 삭제 안내를 보냅니다."))return;
+   if(action==="delete"&&!confirm("이 검수 의견을 영구 삭제할까요? 도서 페이지와 관리자 목록에서 사라지며, 작성자 계정의 다음 로그인 시 삭제 안내를 표시합니다."))return;
    if(action==="resolved"&&!confirm("TOWN 2070 공식 감사 답글을 등록하고 이 검수 건을 처리 완료할까요? 원래 검수 의견은 시민 화면에 유지됩니다."))return;
    button.disabled=true;
    try{
@@ -754,7 +754,7 @@ async function loadManagedArchiveComments({markSeen=false}={}){
     const payload=action==="delete"||action==="resolved"?{id}:{id,status:action};
     const result=await request("/api/admin?action="+endpoint,{method:"POST",body:JSON.stringify(payload)});
     if(action==="delete"&&result.deleted!==true)throw new Error("댓글 영구 삭제 처리를 확인하지 못했습니다.");
-    if(action==="delete"&&result.notificationSent!==true&&result.notificationSent!==false)throw new Error("작성자 받은 메시지함 발송 결과를 확인하지 못했습니다.");
+    if(action==="delete"&&typeof result.notificationCreated!=="boolean")throw new Error("작성자 로그인 안내 등록 결과를 확인하지 못했습니다.");
     await loadManagedArchiveComments();await refreshArchiveCommentBadge();
     status(action==="delete"?(result.message||"댓글을 영구 삭제했습니다."):action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
    }catch(error){status(error.message,true);button.disabled=false;}
