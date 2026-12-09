@@ -734,14 +734,26 @@ export default async function handler(req, res) {
         .eq('id', id).maybeSingle();
       if (readError) throw readError;
       if (!target) return res.status(404).json({ error: '댓글을 찾을 수 없습니다.' });
-      const context = [target.item_type === 'publication' ? '정기간행물' : '도서 아카이브', target.item_id, target.page_number ? (target.page_number + '쪽') : ''].filter(Boolean).join(' · ');
+      const archiveTitles = {
+        'library-singularity-after-2070': '특이점 이후의 세상'
+      };
+      const rawItemId = String(target.item_id || '');
+      const archiveTitle = archiveTitles[rawItemId] || rawItemId
+        .replace(/^library-/, '')
+        .replace(/-2070$/, '')
+        .replace(/-/g, ' ');
+      const context = [
+        target.item_type === 'publication' ? '정기간행물' : '도서',
+        archiveTitle,
+        target.page_number ? (target.page_number + '쪽') : ''
+      ].filter(Boolean).join(' · ');
       const subject = '아카이브 검수 의견 삭제 안내';
       const body = [
         (target.author_name || '시민') + '님, 안녕하세요. TOWN 2070 운영팀입니다.',
         '작성하신 아카이브 검수 의견이 운영 및 검수 기준에 따라 삭제 처리되었습니다.',
         context ? '대상: ' + context : '',
         '삭제된 의견: ' + String(target.comment || '').slice(0, 3000),
-        '해당 의견은 도서 페이지와 관리자 검수 목록에서 삭제되었습니다.'
+        '해당 의견은 도서 페이지 및 관리자 검수 목록에서 삭제되었습니다.'
       ].filter(Boolean).join('\n\n');
       const { data, error } = await supabase.rpc('town2070_admin_delete_archive_comment', {
         p_comment_id: id, p_message_subject: subject, p_message_body: body
