@@ -1280,6 +1280,44 @@ body.citizen-modal-open{overflow:hidden!important}
   }
 }
 
+/* Final reading flow: keep a real gap after all text, then scroll the page to reach reviews. */
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-page-copy{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin-bottom:64px!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-review{
+  flex:0 0 auto!important;
+  margin-top:0!important;
+  padding-top:0!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-page-copy{
+    margin-bottom:48px!important;
+  }
+}
+/* Preserve the reader toolbar's original light controls and accent borders in fullscreen. */
+.book-reader.is-fullscreen .book-reader-toolbar button,
+.book-reader.is-fullscreen .book-reader-toolbar select{
+  background:#fffdf8!important;
+  color:#35423e!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:7px!important;
+  box-shadow:0 1px 2px #44351a12!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar button:hover,
+.book-reader.is-fullscreen .book-reader-toolbar select:focus{
+  background:#f3efe6!important;
+  border-color:#9bada4!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar .book-font-picker,
+.book-reader.is-fullscreen .book-reader-toolbar .book-scale-picker{
+  color:#66736e!important;
+}
+
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
