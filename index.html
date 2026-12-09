@@ -1318,6 +1318,58 @@ body.citizen-modal-open{overflow:hidden!important}
   color:#66736e!important;
 }
 
+/* Short pages fill the same reading sheet as long pages; long-page text flow remains content-driven. */
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-page-copy{
+  flex:1 0 auto!important;
+  min-height:52vh!important;
+  margin-bottom:64px!important;
+}
+.book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-review{
+  flex:0 0 auto!important;
+  margin-top:0!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page:not([hidden]) .book-page-inner > .book-page-copy{
+    min-height:52vh!important;
+    margin-bottom:48px!important;
+  }
+}
+/* Match the non-fullscreen reader's warm panel, border, and button treatment. */
+.book-reader.is-fullscreen .book-reader-toolbar,
+.book-reader.is-fullscreen .book-reader-controls{
+  box-sizing:border-box!important;
+  background:#f3f0e8!important;
+  border:1px solid #ded8cb!important;
+  border-radius:12px!important;
+  padding:9px 12px!important;
+  box-shadow:inset 0 0 18px #8b795015!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar{
+  gap:7px!important;
+  max-width:calc(100% - 24px)!important;
+}
+.book-reader.is-fullscreen .book-reader-controls{
+  color:#35423e!important;
+  backdrop-filter:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls button,
+.book-reader.is-fullscreen .book-reader-toolbar button,
+.book-reader.is-fullscreen .book-reader-toolbar select{
+  background:#fffdf8!important;
+  color:#35423e!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:8px!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-controls button:hover,
+.book-reader.is-fullscreen .book-reader-toolbar button:hover,
+.book-reader.is-fullscreen .book-reader-toolbar select:focus{
+  background:#f3efe6!important;
+  border-color:#9bada4!important;
+}
+.book-reader.is-fullscreen .book-reader-controls .book-reader-hint{
+  color:#66736e!important;
+}
 /* Book font scale: final cascade rule for desktop and mobile */
 .book-reader{--book-font-scale:1}
 .book-reader .book-page-copy{
