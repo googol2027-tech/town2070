@@ -701,9 +701,9 @@ async function loadCitizenAccounts(){
    let rightsButtons="";
    if(!suspended){
     if(account.citizenship_type==="none")rightsButtons+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
-    if(account.citizenship_type==="general")actions+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
-    if(account.citizenship_type!=="special")actions+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
-    if(account.citizenship_type==="special")actions+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
+    if(account.citizenship_type==="general")rightsButtons+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
+    if(account.citizenship_type!=="special")rightsButtons+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
+    if(account.citizenship_type==="special")rightsButtons+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
    }
    return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">시민 아이디: '+usageEscape(account.username)+'</div><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+rightsButtons+'</div></div></article>';
   }).join("")||'<p class="muted">가입한 시민 계정이 없습니다.</p>';
