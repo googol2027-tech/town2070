@@ -541,6 +541,80 @@ main{min-width:0}
  .book-reader.is-fullscreen .book-reader-pages{grid-template-columns:1fr!important}
 }
 
+
+/* 전체 화면 책: 본문 스크롤과 투명 페이지 조작 영역 */
+.book-reader.is-fullscreen .book-reader-pages{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  align-content:start!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.book-reader.is-fullscreen .book-zoom-surface{
+  height:auto!important;
+  min-height:100%!important;
+}
+.book-reader.is-fullscreen .book-page{
+  height:auto!important;
+  min-height:calc(100dvh - 110px)!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-inner{
+  box-sizing:border-box!important;
+  height:auto!important;
+  min-height:calc(100dvh - 110px)!important;
+  padding-top:clamp(24px,3.2vh,38px)!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  flex:0 0 auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-reader-controls{
+  border:0!important;
+  outline:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{
+  display:grid!important;
+  position:absolute!important;
+  z-index:5!important;
+  left:50%!important;
+  bottom:14px!important;
+  transform:translateX(-50%)!important;
+  width:min(440px,calc(100vw - 24px))!important;
+  grid-template-columns:auto auto 1fr auto!important;
+  align-items:center!important;
+  gap:8px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls button{
+  background:#fffdf8!important;
+  color:#35423e!important;
+  border:1px solid #d8d2c6!important;
+  border-radius:8px!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-hint{color:#66736e!important}
+.book-reader.is-fullscreen .book-page-nav,
+.book-reader.is-fullscreen .book-reader-controls{border-top:0!important}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-page{min-height:calc(100dvh - 90px)!important}
+  .book-reader.is-fullscreen .book-page-inner{min-height:calc(100dvh - 90px)!important;padding-top:22px!important}
+  .book-reader.is-fullscreen.book-controls-open .book-reader-controls{bottom:10px!important}
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
