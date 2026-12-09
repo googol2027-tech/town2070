@@ -615,6 +615,85 @@ main{min-width:0}
   .book-reader.is-fullscreen.book-controls-open .book-reader-controls{bottom:10px!important}
 }
 
+
+/* Final fullscreen corrections: remove toolbar rule, restore right controls, enable page scrolling */
+.book-reader.is-fullscreen{
+  height:100dvh!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+}
+.book-reader.is-fullscreen .book-reader-toolbar{
+  border-bottom:0!important;
+  padding-bottom:0!important;
+  box-shadow:none!important;
+}
+.book-reader.is-fullscreen .book-reader-pages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  touch-action:pan-y!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+.book-reader.is-fullscreen .book-zoom-surface{
+  height:auto!important;
+  min-height:100%!important;
+}
+.book-reader.is-fullscreen .book-page{
+  overflow:visible!important;
+  height:auto!important;
+  max-height:none!important;
+}
+.book-reader.is-fullscreen .book-page-inner{
+  height:auto!important;
+  min-height:calc(100dvh - 115px)!important;
+}
+.book-reader.is-fullscreen .book-page-copy{
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.book-reader.is-fullscreen .book-reader-controls{
+  display:none!important;
+  position:relative!important;
+  inset:auto!important;
+  transform:none!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  gap:7px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-top:0!important;
+  border-bottom:0!important;
+  outline:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+.book-reader.is-fullscreen.book-controls-open .book-reader-controls{
+  display:flex!important;
+}
+.book-reader.is-fullscreen .book-reader-controls>button,
+.book-reader.is-fullscreen .book-reader-controls .book-reader-hint,
+.book-reader.is-fullscreen .book-reader-controls .book-page-strip:not([hidden]){
+  flex:0 0 auto!important;
+}
+.book-reader.is-fullscreen .book-reader-controls .book-page-strip:not([hidden]){
+  max-width:min(42vw,360px)!important;
+  width:auto!important;
+}
+@media(max-width:700px){
+  .book-reader.is-fullscreen .book-reader-pages{height:0!important;min-height:0!important}
+  .book-reader.is-fullscreen .book-reader-controls{gap:5px!important}
+}
+
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
