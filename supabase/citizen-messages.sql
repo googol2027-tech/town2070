@@ -94,7 +94,7 @@ begin
   if recipient_id is null and nullif(btrim(target.author_profile_username), '') is not null then
     select id into recipient_id
       from public.town2070_citizen_accounts
-      where username = target.author_profile_username
+      where username_key = lower(btrim(target.author_profile_username))
       limit 1;
   end if;
 
