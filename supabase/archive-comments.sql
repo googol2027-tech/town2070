@@ -19,3 +19,6 @@ create index if not exists town2070_archive_comments_visitor_time_idx
   on public.town2070_archive_comments (visitor_id, created_at desc);
 alter table public.town2070_archive_comments enable row level security;
 revoke all on public.town2070_archive_comments from anon, authenticated;
+
+-- Admin API reads, moderates and permanently deletes archive comments using the service role.
+grant select, insert, update, delete on public.town2070_archive_comments to service_role;
