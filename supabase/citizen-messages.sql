@@ -31,6 +31,20 @@ where child.parent_id = legacy.id
 delete from public.town2070_archive_comments
 where author_profile_username = '__town2070_system_deleted__';
 
+-- Clean up old resolved notices that the previous delete function detached
+-- from their deleted top-level comments by promoting them to standalone rows.
+-- Preserve any replies to those notices before removing the system rows.
+update public.town2070_archive_comments as child
+set parent_id = null
+from public.town2070_archive_comments as orphan_notice
+where child.parent_id = orphan_notice.id
+  and orphan_notice.parent_id is null
+  and orphan_notice.author_profile_username = '__town2070_system_resolved__';
+
+delete from public.town2070_archive_comments
+where parent_id is null
+  and author_profile_username = '__town2070_system_resolved__';
+
 -- Permanently delete the archive comment and privately notify its author in one transaction.
 create or replace function public.town2070_admin_delete_archive_comment(
   p_comment_id uuid,
