@@ -20,7 +20,7 @@ alter table public.town2070_citizen_messages enable row level security;
 revoke all on public.town2070_citizen_messages from public, anon, authenticated;
 grant select, insert, update, delete on public.town2070_citizen_messages to service_role;
 
--- Update the public archive notice and insert the private citizen message in one transaction.
+-- Permanently delete the archive comment and privately notify its author in one transaction.
 create or replace function public.town2070_admin_delete_archive_comment(
   p_comment_id uuid,
   p_message_subject text,
@@ -32,35 +32,14 @@ set search_path = public
 as $$
 declare
   target public.town2070_archive_comments%rowtype;
-  changed public.town2070_archive_comments%rowtype;
   sent boolean := false;
 begin
-  select * into target
-    from public.town2070_archive_comments
+  delete from public.town2070_archive_comments
     where id = p_comment_id
-    for update;
+    returning * into target;
   if not found then
     raise exception 'COMMENT_NOT_FOUND';
   end if;
-  if target.author_profile_username = '__town2070_system_deleted__' then
-    raise exception 'COMMENT_ALREADY_DELETED';
-  end if;
-
-  update public.town2070_archive_comments
-  set author_name = 'TOWN 2070',
-      author_type = 'citizen',
-      citizenship_type = null,
-      author_avatar = null,
-      author_profile_username = '__town2070_system_deleted__',
-      comment = '해당 검수 의견은 운영 및 검수 기준에 따라 삭제되었습니다.',
-      moderation_reason = target.comment,
-      is_private = false,
-      owner_account_id = null,
-      owner_device_hash = null,
-      status = 'visible',
-      updated_at = now()
-  where id = p_comment_id
-  returning * into changed;
 
   if target.owner_account_id is not null then
     insert into public.town2070_citizen_messages
@@ -72,9 +51,9 @@ begin
 
   return jsonb_build_object(
     'deleted', true,
-    'notice_created', true,
+    'notice_created', false,
     'notification_sent', sent,
-    'comment_id', changed.id
+    'comment_id', target.id
   );
 end;
 $$;
