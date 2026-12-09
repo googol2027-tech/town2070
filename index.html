@@ -2281,6 +2281,7 @@ window.loadBookReview=async function(panel){
  }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}
 };
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
+window.refreshLoadedBookReviews=function(){document.querySelectorAll("[data-review-panel]").forEach(panel=>{if(panel.dataset.loaded==="1"){panel.dataset.loaded="0";window.loadBookReview(panel);}});};
 if(!window.__townArchiveReviewBound){
  window.__townArchiveReviewBound=true;
  document.addEventListener("toggle",event=>{const details=event.target;if(details?.matches?.(".archive-reader-details")&&details.open){const reader=details.querySelector("[data-book-reader]");if(reader&&typeof window.goToBookPage==="function")window.goToBookPage(reader,Number(reader.dataset.currentPage)||0);const panel=details.querySelector("[data-review-panel]");if(panel&&typeof window.loadBookReview==="function")window.loadBookReview(panel);}},true);
