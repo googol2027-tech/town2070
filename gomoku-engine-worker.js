@@ -166,11 +166,55 @@ async function downloadEngineAsset(db, file) {
 
       if (reachedEnd) break;
       if (!response || response.status !== 206) {
-        throw new Error("Rapfi 분할 다운로드 3회 실패: " + file + " / " +
-          (lastError && lastError.message ? lastError.message : "응답 없음"));
+        // If an 8 MiB range repeatedly fails at the transport layer, retry that
+        // same byte window as smaller 1 MiB ranges. This avoids restarting the
+        // already persisted earlier chunks and never requests the whole object.
+        const fallbackSize = 1024 * 1024;
+        const fallbackChunks = [];
+        for (let subStart = start; subStart <= end; subStart += fallbackSize) {
+          const subEnd = Math.min(end, subStart + fallbackSize - 1);
+          let subResponse = null;
+          let subError = null;
+          for (let subAttempt = 1; subAttempt <= 3; subAttempt++) {
+            try {
+              rapfiLoadStage = "최초 설치 소분할 재시도 " + (index + 1) +
+                "." + (fallbackChunks.length + 1) + " (" + subAttempt +
+                "/3): " + file;
+              subResponse = await fetch(url, {
+                headers:{Range:"bytes=" + subStart + "-" + subEnd},
+                cache:"no-store"
+              });
+              if (subResponse.status === 206) break;
+              const subStatus = subResponse.status;
+              try { if (subResponse.body) await subResponse.body.cancel(); } catch (_) {}
+              subError = new Error("Rapfi 소분할 다운로드 HTTP " + subStatus);
+              subResponse = null;
+              if (subStatus < 500 && subStatus !== 429) break;
+            } catch (error) {
+              subError = error;
+              subResponse = null;
+            }
+            if (subAttempt < 3) {
+              await new Promise(resolve => setTimeout(resolve, subAttempt * 800));
+            }
+          }
+          if (!subResponse || subResponse.status !== 206) {
+            throw new Error("Rapfi 소분할 다운로드 실패 [" + subStart + "-" +
+              subEnd + "]: " + (subError && subError.message ? subError.message :
+              (lastError && lastError.message ? lastError.message : "응답 없음")));
+          }
+          const subBlob = await subResponse.blob();
+          if (!subBlob || subBlob.size < 1 || subBlob.size > fallbackSize) {
+            throw new Error("Rapfi 소분할 크기 검증 실패 [" + subStart + "-" +
+              subEnd + "]: " + (subBlob ? subBlob.size : 0));
+          }
+          fallbackChunks.push(subBlob);
+        }
+        chunk = new Blob(fallbackChunks, {type:"application/octet-stream"});
+      } else {
+        chunk = await response.blob();
       }
 
-      chunk = await response.blob();
       if (!chunk || chunk.size < 1 || chunk.size > chunkSize) {
         throw new Error("Rapfi 분할 파일 크기 검증 실패: " + file +
           " (받은 크기 " + (chunk ? chunk.size : 0) + ")");
