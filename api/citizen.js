@@ -233,18 +233,20 @@ export default async function handler(req, res) {
       if (visitError) throw visitError;
       const issuedDate = account.citizenship_issued_at ? new Date(account.citizenship_issued_at) : new Date(account.created_at);
       const issuedDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(issuedDate);
-      const [visits, talks, conversationDays, specialVisits, testProgress] = await Promise.all([
+      const [visits, talks, conversationDays, specialVisits, testProgress, unreadMessages] = await Promise.all([
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversations').select('id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gte('conversation_date', issuedDay),
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id).gte('visit_date', issuedDay),
-        supabase.from('town2070_citizen_test_progress').select('stage,day_no').eq('account_id', account.id)
+        supabase.from('town2070_citizen_test_progress').select('stage,day_no').eq('account_id', account.id),
+        supabase.from('town2070_citizen_messages').select('id', { count: 'exact', head: true }).eq('recipient_account_id', account.id).eq('sender_type', 'admin').is('read_at', null)
       ]);
       if (visits.error) throw visits.error;
       if (talks.error) throw talks.error;
       if (conversationDays.error) throw conversationDays.error;
       if (specialVisits.error) throw specialVisits.error;
       if (testProgress.error) throw testProgress.error;
+      if (unreadMessages.error) throw unreadMessages.error;
       const { data: latestRightsChange, error: rightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
         .select('id,action,previous_type,next_type,created_at')
         .eq('account_id', account.id)
@@ -285,7 +287,7 @@ export default async function handler(req, res) {
         ...publicAccount(current, visitDays, conversations),
         conversationDays: conversationDayCount,
         specialProgress: { visitDays: specialVisitDays + specialTestDays, conversationDays: specialConversationDays + specialTestDays, required: 30 },
-        unreadMessageCount: 0,
+        unreadMessageCount: unreadMessages.count || 0,
         latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null
       } });
     }
