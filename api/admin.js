@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI } from '@google/genai';
 import { generateInquiryAnswer } from './inquiry.js';
 import { readCitizenSession, ensureCitizenDevice } from '../lib/citizen-auth.js';
+import { contentViolation } from '../lib/content-moderation.js';
 
 const COOKIE = 'town2070_admin';
 const DAY = 60 * 60 * 24;
@@ -792,10 +793,16 @@ export default async function handler(req, res) {
     }
 
     if (action === 'citizen-admin-messages' && req.method === 'GET') {
-      const { data, error } = await supabase.from('town2070_citizen_messages')
-        .select('id,recipient_account_id,subject,body,created_at,read_at,admin_read_at,sender_type,message_kind,parent_message_id')
-        .order('created_at', { ascending: false }).limit(300);
+      const [messageResult, unreadResult] = await Promise.all([
+        supabase.from('town2070_citizen_messages')
+          .select('id,recipient_account_id,subject,body,created_at,read_at,admin_read_at,sender_type,message_kind,parent_message_id')
+          .order('created_at', { ascending: false }).limit(300),
+        supabase.from('town2070_citizen_messages').select('id', { count: 'exact', head: true })
+          .eq('sender_type', 'citizen').is('admin_read_at', null)
+      ]);
+      const { data, error } = messageResult;
       if (error) throw error;
+      if (unreadResult.error) throw unreadResult.error;
       const ids = [...new Set((data || []).map(row => row.recipient_account_id))];
       let accounts = [];
       if (ids.length) {
@@ -808,7 +815,7 @@ export default async function handler(req, res) {
       const messages = (data || []).map(row => ({ ...row, account: byId.get(row.recipient_account_id) || null }));
       return res.status(200).json({
         messages,
-        unreadCitizenReplies: messages.filter(row => row.sender_type === 'citizen' && !row.admin_read_at).length
+        unreadCitizenReplies: unreadResult.count || 0
       });
     }
 
@@ -820,6 +827,9 @@ export default async function handler(req, res) {
       const parentId = String(req.body?.parentMessageId || '');
       if (!/^[0-9a-f-]{36}$/i.test(accountId) || subject.length < 1 || body.length < 1 || !['admin_message','special_invitation'].includes(kind)) {
         return res.status(400).json({ error: '메시지 대상, 제목 또는 내용이 올바르지 않습니다.' });
+      }
+      if (contentViolation(`${subject}\n${body}`)) {
+        return res.status(400).json({ error: '비속어, 폭력·잔혹 표현, 선정적·성적 표현 및 강력범죄를 연상시키는 표현은 메시지에 사용할 수 없습니다.' });
       }
       if (parentId) {
         if (!/^[0-9a-f-]{36}$/i.test(parentId)) return res.status(400).json({ error: '답장 연결 정보가 올바르지 않습니다.' });
@@ -844,6 +854,9 @@ export default async function handler(req, res) {
       const body = String(req.body?.body || '').trim().slice(0,5000);
       if (!/^[0-9a-f-]{36}$/i.test(id) || !subject || !body) {
         return res.status(400).json({ error: '메시지 번호, 제목 또는 내용이 올바르지 않습니다.' });
+      }
+      if (contentViolation(`${subject}\n${body}`)) {
+        return res.status(400).json({ error: '비속어, 폭력·잔혹 표현, 선정적·성적 표현 및 강력범죄를 연상시키는 표현은 메시지에 사용할 수 없습니다.' });
       }
       const { data, error } = await supabase.from('town2070_citizen_messages')
         .update({ subject, body })
