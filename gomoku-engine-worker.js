@@ -108,88 +108,81 @@ async function downloadEngineAsset(db, file) {
   const url = ENGINE_BASE + file;
   const chunkSize = 8 * 1024 * 1024;
   const partialPrefix = "__rapfi_partial__" + file + "__";
-
-  // Supabase Storage supports byte ranges. Persist each verified chunk so a
-  // failed large .data transfer resumes instead of restarting from byte zero.
-  const probe = await fetchEngineResponse(
-    url,
-    {headers:{Range:"bytes=0-0"},cache:"default"},
-    file,
-    "최초 설치 파일 크기 확인"
-  );
-
-  if (probe.status !== 206) {
-    // Never accept HTTP 200 here: that would download the entire large .data
-    // object and defeat resumable chunking. Cancel its body immediately.
-    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
-    throw new Error(
-      "Rapfi 서버가 부분 다운로드를 지원하지 않습니다: " + file +
-      " (HTTP " + probe.status + "). 전체 파일 다운로드는 차단했습니다."
-    );
-  }
-
-  const contentRange = probe.headers && probe.headers.get("content-range");
-  const rangeMatch = contentRange && contentRange.match(/^bytes\s+0-0\/(\d+)$/i);
-  if (!rangeMatch) {
-    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
-    throw new Error(
-      "Rapfi 부분 다운로드 크기 정보를 확인할 수 없습니다: " + file +
-      ". 전체 파일 다운로드는 차단했습니다."
-    );
-  }
-
-  const totalSize = Number(rangeMatch[1]);
-  if (!Number.isSafeInteger(totalSize) || totalSize < 1) {
-    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
-    throw new Error("Rapfi 파일 크기 응답이 올바르지 않습니다: " + file);
-  }
-
-  // The probe contains only byte 0; release it before requesting full chunks.
-  try { if (probe.body) await probe.body.cancel(); } catch (_) {}
-
   const chunks = [];
-  for (let start = 0, index = 0; start < totalSize; start += chunkSize, index++) {
-    const end = Math.min(totalSize - 1, start + chunkSize - 1);
-    const expectedSize = end - start + 1;
+
+  // Do not depend on Content-Range being exposed by the storage CORS policy.
+  // Read sequential 8 MiB byte ranges; a short final chunk or HTTP 416 ends it.
+  for (let index = 0; ; index++) {
+    const start = index * chunkSize;
+    const end = start + chunkSize - 1;
     const partialKey = partialPrefix + index;
     let chunk = await readEngineBlob(db, partialKey);
 
-    if (!chunk || chunk.size !== expectedSize) {
-      if (chunk) await deleteEngineBlob(db, partialKey);
-      const response = await fetchEngineResponse(
-        url,
-        {headers:{Range:"bytes=" + start + "-" + end},cache:"default"},
-        file,
-        "최초 설치 분할 다운로드 " + (index + 1)
-      );
-      if (response.status !== 206) {
-        try { if (response.body) await response.body.cancel(); } catch (_) {}
-        throw new Error("Rapfi 분할 다운로드가 범위 응답을 반환하지 않았습니다: " +
-          file + " (HTTP " + response.status + ")");
+    if (chunk && (chunk.size < 1 || chunk.size > chunkSize)) {
+      await deleteEngineBlob(db, partialKey);
+      chunk = null;
+    }
+
+    if (!chunk) {
+      let response = null;
+      let lastError = null;
+      let reachedEnd = false;
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          rapfiLoadStage = "최초 설치 분할 다운로드 " + (index + 1) +
+            " (" + attempt + "/3): " + file;
+          response = await fetch(url, {
+            headers:{Range:"bytes=" + start + "-" + end},
+            cache:"default"
+          });
+
+          if (response.status === 416) {
+            try { if (response.body) await response.body.cancel(); } catch (_) {}
+            reachedEnd = true;
+            break;
+          }
+
+          if (response.status === 206) break;
+
+          const status = response.status;
+          try { if (response.body) await response.body.cancel(); } catch (_) {}
+          throw new Error(
+            status === 200
+              ? "서버가 Range 요청 대신 전체 파일 응답(HTTP 200)을 반환했습니다. 전체 다운로드는 차단했습니다."
+              : "Rapfi 분할 다운로드 HTTP " + status
+          );
+        } catch (error) {
+          lastError = error;
+          if (attempt < 3) {
+            await new Promise(resolve => setTimeout(resolve, attempt * 800));
+          }
+        }
       }
-      const chunkRange = response.headers && response.headers.get("content-range");
-      const expectedRange = new RegExp("^bytes\\s+" + start + "-" + end + "/" + totalSize + "$", "i");
-      if (!chunkRange || !expectedRange.test(chunkRange)) {
-        try { if (response.body) await response.body.cancel(); } catch (_) {}
-        throw new Error("Rapfi 분할 응답 범위가 올바르지 않습니다: " + file +
-          " (예상 " + start + "-" + end + "/" + totalSize +
-          ", 실제 " + (chunkRange || "Content-Range 없음") + ")");
+
+      if (reachedEnd) break;
+      if (!response || response.status !== 206) {
+        throw new Error("Rapfi 분할 다운로드 3회 실패: " + file + " / " +
+          (lastError && lastError.message ? lastError.message : "응답 없음"));
       }
+
       chunk = await response.blob();
-      if (!chunk || chunk.size !== expectedSize) {
+      if (!chunk || chunk.size < 1 || chunk.size > chunkSize) {
         throw new Error("Rapfi 분할 파일 크기 검증 실패: " + file +
-          " (" + start + "-" + end + ", 받은 크기 " + (chunk ? chunk.size : 0) + ")");
+          " (받은 크기 " + (chunk ? chunk.size : 0) + ")");
       }
       await writeEngineBlob(db, partialKey, chunk);
     }
+
     chunks.push(chunk);
+    if (chunk.size < chunkSize) break;
+  }
+
+  if (!chunks.length) {
+    throw new Error("Rapfi 서버가 빈 엔진 파일을 반환했습니다: " + file);
   }
 
   const completeBlob = new Blob(chunks, {type:"application/octet-stream"});
-  if (completeBlob.size !== totalSize) {
-    throw new Error("Rapfi 파일 조립 크기 검증 실패: " + file);
-  }
-
   await writeEngineBlob(db, file, completeBlob);
   for (let index = 0; index < chunks.length; index++) {
     await deleteEngineBlob(db, partialPrefix + index);
