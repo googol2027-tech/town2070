@@ -762,6 +762,22 @@ async function loadCitizenAccounts(){
   await loadCitizenAdminMessages();
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
+async function refreshCitizenMessageUnreadBadge(){
+ try{
+  const data=await request("/api/admin?action=citizen-admin-messages");
+  const unread=Number(data.unreadCitizenReplies||0);
+  ["citizenMessageUnreadBadge","citizenAccountsUnreadBadge"].forEach(id=>{
+   const badge=$(id);if(!badge)return;
+   badge.textContent=unread>99?"99+":String(unread);badge.hidden=unread===0;
+  });
+ }catch(error){console.warn("Citizen message badge refresh failed:",error);}
+}
+let citizenMessageBadgeTimer=null;
+function startCitizenMessageBadgePolling(){
+ if(citizenMessageBadgeTimer)clearInterval(citizenMessageBadgeTimer);
+ refreshCitizenMessageUnreadBadge();
+ citizenMessageBadgeTimer=setInterval(refreshCitizenMessageUnreadBadge,60000);
+}
 async function loadCitizenAdminMessages(){
  const host=$("citizenAdminMessages"),badge=$("citizenMessageUnreadBadge");if(!host)return;
  try{
@@ -785,7 +801,7 @@ async function loadCitizenAdminMessages(){
   }));
   host.querySelectorAll("[data-admin-reply-to]").forEach(button=>button.addEventListener("click",()=>{
    $("citizenMessageRecipient").value=button.dataset.adminReplyTo;
-   $("citizenMessageSubject").value="Re: "+button.dataset.replySubject;
+   $("citizenMessageSubject").value="재발신: "+String(button.dataset.replySubject||"").replace(/^(?:(?:re|재발신)\\s*:\\s*)+/i,"").trim();
    $("citizenMessageBody").focus();
    $("citizenMessageBody").dataset.parentMessageId=button.dataset.parentMessage;
   }));
@@ -1179,6 +1195,7 @@ async function initializeAdminAccess(){
    await load();
    startArchiveCommentBadgePolling();
    startInquiryUnreadBadgePolling();
+   startCitizenMessageBadgePolling();
    if(typeof loadServiceUsage==="function")loadServiceUsage();
   }catch(error){
    status("관리자 화면을 불러오지 못했습니다: "+error.message,true);
