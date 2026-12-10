@@ -159,11 +159,26 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
  <div id="adminInquiryList"><p class="muted">문의를 불러오는 중…</p></div>
  <h3>AI 자동 답변 기록(관리자 전용)</h3><div id="inquiryAiLogs"><p class="muted">AI 기록을 불러오는 중…</p></div>
  <h3>금칙어 필터 제한 기록</h3><div id="inquiryFilterLogs"><p class="muted">필터 기록을 불러오는 중…</p></div>
+ <hr style="border:0;border-top:1px solid #e5e9eb;margin:22px 0">
+ <div class="row"><div><h3 style="margin:0">TOWN 2070 AI 지식 베이스</h3><div class="muted">관리자 전용 · AI 문의 안내 운영 기준 및 참고 문서</div></div><button type="button" class="secondary" id="refreshKnowledgeBase">문서 새로고침</button></div>
+ <label for="knowledgeSearch">문서 검색</label><input id="knowledgeSearch" type="search" placeholder="문서 제목 또는 내용 검색">
+ <div id="knowledgeBaseRevision" class="muted" style="margin:10px 0">문서 버전을 불러오는 중…</div>
+ <div id="knowledgeBaseDocuments"><p class="muted">관리자 인증 후 문서를 불러옵니다.</p></div>
 </div></section><section id="citizenAccountsPanel" class="hidden">
 <div class="card">
  <div class="row"><div><h2>시민 계정 및 시민권 관리</h2><div class="muted">일반시민권·특별시민권 발급과 회수. 특별시민권은 관리자가 직접 부여합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
  <div class="row"><button type="button" class="secondary" id="refreshCitizenAccounts">계정 목록 새로고침</button><span id="citizenAccountsCount" class="muted"></span></div>
- <div id="citizenAccountsList" style="display:grid;gap:9px;margin-top:12px"><p class="muted">계정 목록을 불러오는 중…</p></div>
+ <div class="muted">예비시민: 7일 출석 + 서로 다른 7일 대화 후 일반시민권 자동 발급 · 일반시민: 발급 이후 30일 출석 + 서로 다른 30일 대화 후 특별시민 후보 공모</div>
+ <div id="citizenAccountsList" style="display:grid;gap:9px;margin-top:12px"><p class="muted">시민 계정을 불러오는 중…</p></div>
+ <hr style="border:0;border-top:1px solid #e5e9eb;margin:22px 0">
+ <h3>시민 메시지함 <span id="citizenMessageUnreadBadge" class="admin-unread-badge" hidden>0</span></h3>
+ <p class="muted">관리자 발신, 시민 답장, 특별시민 후보 공모 메시지를 한곳에서 확인합니다.</p>
+ <div class="row"><div><label for="citizenMessageRecipient">받는 시민</label><select id="citizenMessageRecipient"></select></div><div><label for="citizenMessageKind">메시지 유형</label><select id="citizenMessageKind"><option value="admin_message">일반 안내</option><option value="special_invitation">특별시민 후보 공모</option></select></div></div>
+ <label for="citizenMessageSubject">제목</label><input id="citizenMessageSubject" maxlength="160" placeholder="메시지 제목">
+ <label for="citizenMessageBody">내용</label><textarea id="citizenMessageBody" maxlength="5000" placeholder="시민에게 전달할 내용을 작성하세요."></textarea>
+ <button type="button" id="sendCitizenMessage">시민에게 메시지 보내기</button>
+ <div id="citizenMessageStatus" class="muted" aria-live="polite"></div>
+ <div id="citizenAdminMessages"><p class="muted">메시지를 불러오는 중…</p></div>
 </div>
 </section>
 <div class="row"><button id="saveBtn">변경사항 저장</button><button class="secondary" id="reloadBtn">다시 불러오기</button></div>
@@ -694,20 +709,35 @@ async function loadCitizenAccounts(){
  const host=$("citizenAccountsList"),count=$("citizenAccountsCount");
  host.innerHTML='<p class="muted">시민 계정을 불러오는 중…</p>';
  try{
-  const data=await request("/api/admin?action=citizen-accounts");
+  const [data,progressData]=await Promise.all([
+   request("/api/admin?action=citizen-accounts"),
+   request("/api/admin?action=citizen-progress")
+  ]);
   const accounts=Array.isArray(data.accounts)?data.accounts:[];
+  const progressMap=new Map((progressData.progress||[]).map(item=>[item.account_id,item]));
   count.textContent="총 "+accounts.length+"개 계정";
+  const recipient=$("citizenMessageRecipient");
+  if(recipient)recipient.innerHTML=accounts.map(a=>'<option value="'+usageEscape(a.id)+'">'+usageEscape(a.nickname||a.username)+' ('+usageEscape(a.username)+')</option>').join("");
   host.innerHTML=accounts.map(account=>{
-   const type=account.citizenship_type==="special"?"특별시민권":account.citizenship_type==="general"?"일반시민권":"미취득";
-   const suspended=account.status!=="active",id=usageEscape(account.id);
-   let rightsButtons="";
+   const type=account.citizenship_type==="special"?"특별시민권":account.citizenship_type==="general"?"일반시민권":"예비시민";
+   const suspended=account.status!=="active",id=usageEscape(account.id),p=progressMap.get(account.id)||{};
+   const generalVisit=Number(p.attendance_days||0)+Number(p.test_general_attendance_days||0);
+   const generalTalk=Number(p.conversation_days||0)+Number(p.test_general_conversation_days||0);
+   const specialVisit=Number(p.special_attendance_days||0)+Number(p.test_special_attendance_days||0);
+   const specialTalk=Number(p.special_conversation_days||0)+Number(p.test_special_conversation_days||0);
+   let rightsButtons="",testButtons="";
    if(!suspended){
     if(account.citizenship_type==="none")rightsButtons+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
     if(account.citizenship_type==="general")rightsButtons+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
     if(account.citizenship_type!=="special")rightsButtons+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
     if(account.citizenship_type==="special")rightsButtons+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
+    if(account.citizenship_type==="none")testButtons+='<div class="citizen-test-controls" style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><label>출석 <input type="number" min="0" max="7" value="7" data-test-attendance="general" data-account-id="'+id+'" style="width:64px"></label><label>대화 <input type="number" min="0" max="7" value="7" data-test-conversation="general" data-account-id="'+id+'" style="width:64px"></label><button type="button" class="secondary" data-citizen-test="general" data-account-id="'+id+'">7일 기준 테스트 적용</button></div>';
+    if(account.citizenship_type==="general")testButtons+='<div class="citizen-test-controls" style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><label>출석 <input type="number" min="0" max="30" value="30" data-test-attendance="special" data-account-id="'+id+'" style="width:64px"></label><label>대화 <input type="number" min="0" max="30" value="30" data-test-conversation="special" data-account-id="'+id+'" style="width:64px"></label><button type="button" class="secondary" data-citizen-test="special" data-account-id="'+id+'">30일 기준 테스트 적용</button></div>';
    }
-   return '<article class="citizen"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">시민 아이디: '+usageEscape(account.username)+'</div><div class="muted">상태: '+(suspended?'정지':'정상')+' · 시민권: '+type+'</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+rightsButtons+'</div></div></article>';
+   const progressText=account.citizenship_type==="general"||account.citizenship_type==="special"
+    ?'특별시민 후보 진행률 · 출석 '+specialVisit+'/30일 · 대화 '+specialTalk+'/30일'
+    :'일반시민권 진행률 · 출석 '+generalVisit+'/7일 · 대화 '+generalTalk+'/7일';
+   return '<article class="citizen"><div style="padding:12px"><div class="row"><div><strong>'+usageEscape(account.nickname||account.username)+'</strong><div class="muted">아이디: '+usageEscape(account.username)+' · '+(suspended?'정지':'정상')+' · '+type+'</div><div class="muted">'+progressText+'</div><div class="muted">받은 메시지 미확인 '+Number(p.unread_citizen_messages||0)+'건 · 시민 답장 미확인 '+Number(p.unread_admin_messages||0)+'건</div><div class="muted">가입: '+usageEscape(account.created_at?new Date(account.created_at).toLocaleString("ko-KR"):"-")+'</div></div><div class="citizen-actions">'+rightsButtons+'</div></div><div class="citizen-actions" style="justify-content:flex-start;flex-wrap:wrap">'+testButtons+'</div></div></article>';
   }).join("")||'<p class="muted">가입한 시민 계정이 없습니다.</p>';
   host.querySelectorAll("[data-citizen-rights]").forEach(button=>button.addEventListener("click",async()=>{
    const labels={grant_general:"일반시민권 발급",revoke_general:"일반시민권 회수",grant_special:"특별시민권 발급",revoke_special:"특별시민권 회수"};
@@ -717,7 +747,80 @@ async function loadCitizenAccounts(){
    try{await request("/api/admin?action=citizen-rights",{method:"POST",body:JSON.stringify({accountId:button.dataset.accountId,operation})});status(labels[operation]+"을 완료했습니다.");await loadCitizenAccounts();}
    catch(error){status(error.message,true);button.disabled=false;}
   }));
+  host.querySelectorAll("[data-citizen-test]").forEach(button=>button.addEventListener("click",async()=>{
+   const stage=button.dataset.citizenTest,label=stage==="general"?"예비시민":"일반시민 특별시민 후보";
+   const accountId=button.dataset.accountId;
+   const attendanceDays=Number(host.querySelector('[data-test-attendance="'+stage+'"][data-account-id="'+accountId+'"]')?.value);
+   const conversationDays=Number(host.querySelector('[data-test-conversation="'+stage+'"][data-account-id="'+accountId+'"]')?.value);
+   const max=stage==="general"?7:30;
+   if(!Number.isInteger(attendanceDays)||!Number.isInteger(conversationDays)||attendanceDays<0||attendanceDays>max||conversationDays<0||conversationDays>max){status("출석과 대화 일수를 각각 0~"+max+" 사이로 입력해 주세요.",true);return;}
+   if(!confirm(label+" 테스트 진행도를 출석 "+attendanceDays+"일, 대화 "+conversationDays+"일로 설정할까요? 기존 테스트 진행도는 이 값으로 교체되며 실제 활동 기록은 변경하지 않습니다."))return;
+   button.disabled=true;
+   try{await request("/api/admin?action=citizen-test-progress",{method:"POST",body:JSON.stringify({accountId,stage,attendanceDays,conversationDays})});status(label+" 테스트 진행도를 적용했습니다.");await loadCitizenAccounts();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+  await loadCitizenAdminMessages();
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+}
+async function loadCitizenAdminMessages(){
+ const host=$("citizenAdminMessages"),badge=$("citizenMessageUnreadBadge");if(!host)return;
+ try{
+  const data=await request("/api/admin?action=citizen-admin-messages");
+  const messages=Array.isArray(data.messages)?data.messages:[];
+  const unread=Number(data.unreadCitizenReplies||0);
+  if(badge){badge.textContent=unread>99?"99+":String(unread);badge.hidden=unread===0;}
+  host.innerHTML=messages.map(m=>{
+   const account=m.account||{},isCitizen=m.sender_type==="citizen";
+   const title=usageEscape(m.subject||"메시지");
+   const messageId=usageEscape(m.id);
+   const recipientId=usageEscape(m.recipient_account_id||"");
+   const senderLabel=isCitizen?"시민 답장":"관리자 발신";
+   const actions=(isCitizen&&!m.admin_read_at?'<button type="button" class="secondary" data-admin-message-read="'+messageId+'">읽음 처리</button>':"")
+    +(isCitizen?'<button type="button" class="secondary" data-admin-reply-to="'+usageEscape(account.id||"")+'" data-parent-message="'+messageId+'" data-reply-subject="'+title+'">이 시민에게 답장</button>':'<button type="button" class="secondary" data-admin-message-edit="'+messageId+'" data-message-subject="'+title+'" data-message-body="'+usageEscape(m.body)+'">수정</button>')
+    +'<button type="button" class="secondary" data-admin-message-delete="'+messageId+'">대화 묶음 삭제</button>';
+   return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(account.nickname||account.username||"시민")+' · '+senderLabel+'</strong><span class="muted">'+usageEscape(new Date(m.created_at).toLocaleString("ko-KR"))+'</span></div><strong>'+title+'</strong><p style="white-space:pre-wrap">'+usageEscape(m.body)+'</p><div class="row" style="gap:6px;flex-wrap:wrap">'+actions+'</div></article>';
+  }).join("")||'<p class="muted">시민 메시지가 없습니다.</p>';
+  host.querySelectorAll("[data-admin-message-read]").forEach(button=>button.addEventListener("click",async()=>{
+   button.disabled=true;try{await request("/api/admin?action=citizen-admin-message-read",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageRead})});await loadCitizenAdminMessages();}catch(error){status(error.message,true);button.disabled=false;}
+  }));
+  host.querySelectorAll("[data-admin-reply-to]").forEach(button=>button.addEventListener("click",()=>{
+   $("citizenMessageRecipient").value=button.dataset.adminReplyTo;
+   $("citizenMessageSubject").value="Re: "+button.dataset.replySubject;
+   $("citizenMessageBody").focus();
+   $("citizenMessageBody").dataset.parentMessageId=button.dataset.parentMessage;
+  }));
+  host.querySelectorAll("[data-admin-message-edit]").forEach(button=>button.addEventListener("click",async()=>{
+   const subject=prompt("메시지 제목을 수정하세요.",button.dataset.messageSubject||"");
+   if(subject===null)return;
+   const body=prompt("메시지 내용을 수정하세요.",button.dataset.messageBody||"");
+   if(body===null)return;
+   if(!subject.trim()||!body.trim()){status("제목과 내용을 비워둘 수 없습니다.",true);return;}
+   if(!confirm("수정한 내용은 시민 메시지함에도 동일하게 반영됩니다. 계속할까요?"))return;
+   button.disabled=true;
+   try{await request("/api/admin?action=citizen-admin-message-update",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageEdit,subject,body})});status("메시지를 수정했습니다.");await loadCitizenAdminMessages();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+  host.querySelectorAll("[data-admin-message-delete]").forEach(button=>button.addEventListener("click",async()=>{
+   if(!confirm("이 메시지가 속한 대화 묶음과 모든 답장을 삭제합니다. 시민 메시지함과 관리자 메시지함 양쪽에서 모두 사라집니다. 복구할 수 없습니다. 삭제할까요?"))return;
+   button.disabled=true;
+   try{const result=await request("/api/admin?action=citizen-admin-message-delete",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageDelete})});status("대화 묶음을 삭제했습니다. ("+Number(result.deletedMessages||0)+"개 메시지)");await loadCitizenAdminMessages();await loadCitizenAccounts();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+ }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+}
+async function sendCitizenAdminMessage(){
+ const statusNode=$("citizenMessageStatus"),button=$("sendCitizenMessage");
+ const accountId=$("citizenMessageRecipient").value,subject=$("citizenMessageSubject").value.trim(),body=$("citizenMessageBody").value.trim(),kind=$("citizenMessageKind").value;
+ if(!accountId||!subject||!body){statusNode.textContent="받는 시민, 제목, 내용을 입력해 주세요.";return;}
+ button.disabled=true;statusNode.textContent="전송 중…";
+ try{
+  const parentMessageId=$("citizenMessageBody").dataset.parentMessageId||"";
+  await request("/api/admin?action=citizen-admin-messages",{method:"POST",body:JSON.stringify({accountId,subject,body,kind,parentMessageId})});
+  $("citizenMessageSubject").value="";$("citizenMessageBody").value="";delete $("citizenMessageBody").dataset.parentMessageId;
+  statusNode.textContent="시민에게 메시지를 보냈습니다.";
+  await loadCitizenAdminMessages();await loadCitizenAccounts();
+ }catch(error){statusNode.textContent=error.message;}
+ finally{button.disabled=false;}
 }
 
 
@@ -792,6 +895,7 @@ function showAdminSection(section){
  if(target)target.classList.remove("hidden");
  if(section==="events")loadManagedEvents().catch(e=>status(e.message,true));
  if(section==="stats")loadStats().catch(e=>status(e.message,true));
+ if(section==="inquiries")loadAdminKnowledgeBase().catch(e=>status(e.message,true));
  if(section==="display"||section==="citizens")render();
  if(section==="archive"){renderArchiveManager();loadManagedArchiveComments({markSeen:true});}
  if(section==="relationships")renderRelationshipManager();
@@ -962,6 +1066,30 @@ $("openCitizenAccounts").addEventListener("click",()=>showAdminSection("citizenA
 $("openSignupPolicy").addEventListener("click",()=>showAdminSection("signupPolicy"));
 $("openInquiries").addEventListener("click",()=>showAdminSection("inquiries"));
 $("refreshInquiries").addEventListener("click",()=>loadAdminInquiries());
+$("refreshKnowledgeBase").addEventListener("click",()=>loadAdminKnowledgeBase());
+$("knowledgeSearch").addEventListener("input",()=>renderKnowledgeBaseDocuments());
+let knowledgeBaseDocuments=[];
+function renderKnowledgeBaseDocuments(){
+ const host=$("knowledgeBaseDocuments");if(!host)return;
+ const q=String($("knowledgeSearch")?.value||"").trim().toLocaleLowerCase("ko-KR");
+ const filtered=knowledgeBaseDocuments.filter(doc=>!q||(doc.title+"\\n"+doc.content).toLocaleLowerCase("ko-KR").includes(q));
+ host.innerHTML=filtered.map(doc=>'<details class="citizen" style="padding:0"><summary class="citizen-summary"><strong>'+usageEscape(doc.title)+'</strong><span>전체 문서 보기</span></summary><div class="citizen-detail"><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 system-ui,-apple-system,sans-serif;margin:0">'+usageEscape(doc.content)+'</pre></div></details>').join("")||'<p class="muted">검색 결과가 없습니다.</p>';
+}
+async function loadAdminKnowledgeBase(){
+ const host=$("knowledgeBaseDocuments"),revision=$("knowledgeBaseRevision");
+ if(!host||!revision)return;
+ host.innerHTML='<p class="muted">관리자 전용 문서를 불러오는 중…</p>';
+ try{
+  const data=await request("/api/admin?action=knowledge-base",{cache:"no-store"});
+  knowledgeBaseDocuments=Array.isArray(data.documents)?data.documents:[];
+  revision.textContent="배포 버전: "+String(data.revision||"확인 불가")+" · 조회 시각: "+new Date(data.generatedAt||Date.now()).toLocaleString("ko-KR");
+  renderKnowledgeBaseDocuments();
+ }catch(error){
+  knowledgeBaseDocuments=[];
+  revision.textContent="문서 조회 실패";
+  host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';
+ }
+}
 async function loadAdminInquiries(){
  const host=$("adminInquiryList"),note=$("inquiryAdminStatus");host.innerHTML='<p class="muted">문의를 불러오는 중…</p>';
  try{
@@ -1032,6 +1160,7 @@ function startInquiryUnreadBadgePolling(){if(inquiryUnreadPollTimer)clearInterva
 $("refreshSignupPolicy").addEventListener("click",()=>loadSignupPolicy());
 $("openModeratedMessages").addEventListener("click",()=>showAdminSection("moderatedMessages"));
 $("refreshCitizenAccounts").addEventListener("click",()=>loadCitizenAccounts());
+$("sendCitizenMessage").addEventListener("click",sendCitizenAdminMessage);
 $("refreshModeratedMessages").addEventListener("click",()=>loadModeratedMessages());
 $("moderatedSource").addEventListener("change",()=>loadModeratedMessages());
 

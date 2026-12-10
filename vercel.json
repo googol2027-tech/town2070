@@ -5,5 +5,15 @@
       "path": "/api/cron/citizen-publication",
       "schedule": "0 15 * * 0"
     }
-  ]
+  ],
+  "functions": {
+    "api/admin.js": {
+      "includeFiles": ".github/town2070-knowledge/**",
+      "maxDuration": 60
+    },
+    "api/inquiry.js": {
+      "includeFiles": ".github/town2070-knowledge/**",
+      "maxDuration": 60
+    }
+  }
 }

@@ -53,10 +53,15 @@ function renderCitizenAccount(account){
  const openButton=$citizen("citizenAuthOpen"),summary=$citizen("citizenAccountSummary");
  if(!account){openButton.classList.remove("hidden");summary.classList.add("hidden");return;}
  openButton.classList.add("hidden");summary.classList.remove("hidden");
+ const isSpecial=account.citizenshipType==="special";
+ const isGeneral=account.citizenshipType==="general";
+ const visitRequired=isGeneral?30:7, talkRequired=isGeneral?30:7;
+ const progress=isGeneral?(account.specialProgress||{visitDays:0,conversationDays:0}):{visitDays:account.visitDays||0,conversationDays:account.conversationDays||0};
+ const unread=Number(account.unreadMessageCount||0);
  summary.innerHTML='<strong>'+escapeHtml(account.nickname||account.username)+'</strong> · '+citizenshipLabel(account.citizenshipType)+
-  '<small>누적 방문 '+Number(account.visitDays||0)+'/14일 · 유효 대화 '+Number(account.conversations||0)+'/14회</small>'+
+  (isSpecial?'<small>특별시민권이 발급되었습니다.</small>':'<small>'+ (isGeneral?'특별시민 후보 조건':'일반시민권 취득 조건') +' · 출석 '+Number(progress.visitDays||0)+'/'+visitRequired+'일 · 하루 1회 대화 '+Number(progress.conversationDays||0)+'/'+talkRequired+'일</small>')+
   (account.citizenshipType==="special"?'<button type="button" id="citizenEventOpen">도시 사건 등록</button>':'')+
-  '<button type="button" id="citizenProfileOpen">개인정보 수정</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
+  '<button type="button" id="citizenProfileOpen">개인정보 수정 · 메시지함'+(unread?' <span class="admin-unread-badge">'+(unread>99?'99+':unread)+'</span>':'')+'</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
  if(account.citizenshipType==="special")$citizen("citizenEventOpen").addEventListener("click",openCitizenEventDialog);
  $citizen("citizenProfileOpen").addEventListener("click",openCitizenProfile);
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
@@ -300,12 +305,33 @@ async function loadCitizenInbox(){
    const card=document.createElement("article");
    card.style.cssText="border:1px solid #e2e9ec;border-radius:9px;padding:10px;background:"+(message.read_at?"#fff":"#f1f7f9");
    const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:start";
-   const subject=document.createElement("strong");subject.style.cssText="font-size:12px";subject.textContent=message.subject||"안내 메시지";
+   const subject=document.createElement("strong");subject.style.cssText="font-size:12px";subject.textContent=(message.sender_type==="citizen"?"내 답장 · ":"관리자 · ")+(message.subject||"안내 메시지");
    const date=document.createElement("small");date.style.cssText="font-size:10px;color:#73818c;white-space:nowrap";
    const parsedDate=new Date(message.created_at);date.textContent=Number.isNaN(parsedDate.getTime())?"":parsedDate.toLocaleString("ko-KR");
    head.append(subject,date);
    const body=document.createElement("p");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7;color:#52616b;margin:8px 0 0";body.textContent=message.body||"";
    card.append(head,body);
+   if(message.sender_type==="admin" && message.message_kind==="special_invitation"){
+    const invite=document.createElement("strong");invite.textContent="특별시민 후보 공모 제안";invite.style.cssText="display:block;margin-top:8px;color:#245b6e;font-size:11px";card.append(invite);
+   }
+   if(message.sender_type==="admin"){
+    const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:6px;margin-top:10px";
+    const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="Re: "+(message.subject||"관리자 메시지");replyTitle.setAttribute("aria-label","답장 제목");
+    const replyBody=document.createElement("textarea");replyBody.maxLength=5000;replyBody.required=true;replyBody.placeholder="관리자에게 답장을 작성하세요.";replyBody.setAttribute("aria-label","답장 내용");
+    const replyButton=document.createElement("button");replyButton.type="submit";replyButton.className="secondary";replyButton.textContent="관리자에게 답장";
+    const replyStatus=document.createElement("small");replyStatus.style.color="#a43f3f";
+    replyForm.append(replyTitle,replyBody,replyButton,replyStatus);
+    replyForm.addEventListener("submit",async event=>{
+     event.preventDefault();replyButton.disabled=true;replyStatus.textContent="전송 중…";
+     try{
+      const sent=await fetch("/api/citizen-messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reply",parentMessageId:message.id,subject:replyTitle.value.trim(),body:replyBody.value.trim()})});
+      const result=await sent.json();if(!sent.ok)throw new Error(result.error||"답장을 보내지 못했습니다.");
+      replyStatus.textContent="답장을 보냈습니다.";replyBody.value="";
+      await loadCitizenInbox();
+     }catch(error){replyStatus.textContent=error.message;replyButton.disabled=false;}
+    });
+    card.append(replyForm);
+   }
    if(!message.read_at){
     const readButton=document.createElement("button");readButton.type="button";readButton.className="secondary";readButton.textContent="읽음으로 표시";readButton.style.marginTop="8px";
     readButton.addEventListener("click",async()=>{
