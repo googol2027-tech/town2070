@@ -152,21 +152,26 @@ async function downloadEngineAsset(db, file) {
 
     if (!chunk || chunk.size !== expectedSize) {
       if (chunk) await deleteEngineBlob(db, partialKey);
-      if (start === 0) {
-        chunk = await probe.blob();
-      } else {
-        const response = await fetchEngineResponse(
-          url,
-          {headers:{Range:"bytes=" + start + "-" + end},cache:"default"},
-          file,
-          "최초 설치 분할 다운로드 " + (index + 1)
-        );
-        if (response.status !== 206) {
-          throw new Error("Rapfi 분할 다운로드가 범위 응답을 반환하지 않았습니다: " +
-            file + " (HTTP " + response.status + ")");
-        }
-        chunk = await response.blob();
+      const response = await fetchEngineResponse(
+        url,
+        {headers:{Range:"bytes=" + start + "-" + end},cache:"default"},
+        file,
+        "최초 설치 분할 다운로드 " + (index + 1)
+      );
+      if (response.status !== 206) {
+        try { if (response.body) await response.body.cancel(); } catch (_) {}
+        throw new Error("Rapfi 분할 다운로드가 범위 응답을 반환하지 않았습니다: " +
+          file + " (HTTP " + response.status + ")");
       }
+      const chunkRange = response.headers && response.headers.get("content-range");
+      const expectedRange = new RegExp("^bytes\\s+" + start + "-" + end + "/" + totalSize + "$", "i");
+      if (!chunkRange || !expectedRange.test(chunkRange)) {
+        try { if (response.body) await response.body.cancel(); } catch (_) {}
+        throw new Error("Rapfi 분할 응답 범위가 올바르지 않습니다: " + file +
+          " (예상 " + start + "-" + end + "/" + totalSize +
+          ", 실제 " + (chunkRange || "Content-Range 없음") + ")");
+      }
+      chunk = await response.blob();
       if (!chunk || chunk.size !== expectedSize) {
         throw new Error("Rapfi 분할 파일 크기 검증 실패: " + file +
           " (" + start + "-" + end + ", 받은 크기 " + (chunk ? chunk.size : 0) + ")");
