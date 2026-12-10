@@ -129,7 +129,7 @@ async function downloadEngineAsset(db, file) {
   }
 
   const contentRange = probe.headers && probe.headers.get("content-range");
-  const rangeMatch = contentRange && contentRange.match(/^bytes\\s+0-0\\/(\\d+)$/i);
+  const rangeMatch = contentRange && contentRange.match(/^bytes\s+0-0\/(\d+)$/i);
   if (!rangeMatch) {
     try { if (probe.body) await probe.body.cancel(); } catch (_) {}
     throw new Error(
