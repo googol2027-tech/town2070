@@ -521,4 +521,8 @@ refreshCitizenAccount();
 
 $citizen("citizenshipCelebrationClose").addEventListener("click",closeCitizenNotice);
 $citizen("citizenshipCelebrationDialog").addEventListener("click",event=>{if(event.target===$citizen("citizenshipCelebrationDialog"))closeCitizenNotice();});
-setInterval(refreshCitizenAccount,20000);
+// 시민 계정 갱신은 2분 간격으로 줄이고, 백그라운드 탭에서는 요청하지 않는다.
+let citizenAccountPollTimer=null;
+function pollCitizenAccount(){if(citizenAccountPollTimer)clearInterval(citizenAccountPollTimer);citizenAccountPollTimer=setInterval(()=>{if(document.visibilityState==="visible")refreshCitizenAccount();},120000);}
+pollCitizenAccount();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshCitizenAccount();});
