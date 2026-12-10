@@ -914,6 +914,7 @@
   let engineReady = false;
   let engineRequestId = 0;
   const engineWaiters = new Map();
+  let engineWorkerPromise = null;
 
   function rejectAllEngineWaiters(error) {
     for (const waiter of engineWaiters.values()) {
@@ -975,89 +976,134 @@
   }
 
   function ensureEngineWorker() {
-    if (engineWorker) return;
+    if (engineWorker) return Promise.resolve();
+    if (engineWorkerPromise) return engineWorkerPromise;
 
-    if (typeof Worker === "undefined") {
-      throw new Error(
-        "이 브라우저에서는 오목 AI 엔진을 실행할 수 없습니다."
-      );
-    }
-
-    engineWorker = new Worker("./gomoku-engine-worker.js");
-
-    engineWorker.onmessage = event => {
-      const data = event.data || {};
-
-      if (data.type === "ready") {
-        engineReady = true;
-        setStatus("Rapfi 렌주 엔진 준비 완료. 대국을 진행합니다.");
-        return;
+    engineWorkerPromise = (async () => {
+      if (typeof Worker === "undefined") {
+        throw new Error(
+          "이 브라우저에서는 오목 AI 엔진을 실행할 수 없습니다."
+        );
       }
 
-      if (data.type === "error") {
-        const waiter = engineWaiters.get(data.requestId);
+      // Install and activate the service worker before starting Rapfi.
+      // It keeps the three large engine assets in persistent browser Cache Storage.
+      if ("serviceWorker" in navigator) {
+        try {
+          await navigator.serviceWorker.register("/town2070-sw.js", {
+            scope: "/"
+          });
+          await navigator.serviceWorker.ready;
 
-        if (waiter) {
-          engineWaiters.delete(data.requestId);
-          waiter.reject(
-            new Error(data.message || "Rapfi 엔진 오류")
-          );
-        } else {
-          setStatus(
-            "Rapfi 엔진 초기화 오류\n" +
-            (data.message || "상세 오류가 전달되지 않았습니다.")
-          );
+          if (!navigator.serviceWorker.controller) {
+            await new Promise(resolve => {
+              let settled = false;
+              const finish = () => {
+                if (settled) return;
+                settled = true;
+                navigator.serviceWorker.removeEventListener(
+                  "controllerchange",
+                  finish
+                );
+                resolve();
+              };
+              navigator.serviceWorker.addEventListener(
+                "controllerchange",
+                finish,
+                {once:true}
+              );
+              setTimeout(finish, 5000);
+            });
+          }
+        } catch (error) {
+          console.warn("Rapfi asset cache service worker unavailable:", error);
+        }
+      }
+
+      if (engineWorker) return;
+
+      engineWorker = new Worker("./gomoku-engine-worker.js");
+
+      engineWorker.onmessage = event => {
+        const data = event.data || {};
+
+        if (data.type === "ready") {
+          engineReady = true;
+          setStatus("Rapfi 렌주 엔진 준비 완료. 대국을 진행합니다.");
+          return;
         }
 
-        return;
-      }
+        if (data.type === "error") {
+          const waiter = engineWaiters.get(data.requestId);
 
-      if (data.type === "move") {
-        const waiter = engineWaiters.get(data.requestId);
+          if (waiter) {
+            engineWaiters.delete(data.requestId);
+            waiter.reject(
+              new Error(data.message || "Rapfi 엔진 오류")
+            );
+          } else {
+            setStatus(
+              "Rapfi 엔진 초기화 오류\\n" +
+              (data.message || "상세 오류가 전달되지 않았습니다.")
+            );
+          }
 
-        if (waiter) {
-          engineWaiters.delete(data.requestId);
-          waiter.resolve([data.y,data.x]);
+          return;
         }
 
-        return;
+        if (data.type === "move") {
+          const waiter = engineWaiters.get(data.requestId);
+
+          if (waiter) {
+            engineWaiters.delete(data.requestId);
+            waiter.resolve([data.y,data.x]);
+          }
+
+          return;
+        }
+
+        if (data.type === "log") {
+          console.debug("Rapfi:",data.message);
+        }
+      };
+
+      engineWorker.onerror = event => {
+        if (event && typeof event.preventDefault === "function") {
+          event.preventDefault();
+        }
+
+        handleWorkerFailure(
+          "Worker에서 오류 이벤트가 발생했습니다.\\n" +
+          describeWorkerError(event)
+        );
+      };
+
+      engineWorker.onmessageerror = event => {
+        handleWorkerFailure(
+          "Worker 메시지를 해석하지 못했습니다.\\n" +
+          describeWorkerError(event)
+        );
+      };
+
+      try {
+        engineWorker.postMessage({type:"init"});
+      } catch (error) {
+        handleWorkerFailure(
+          "Worker 초기화 메시지 전송 실패: " +
+          (error.message || String(error))
+        );
+        throw error;
       }
+    })().catch(error => {
+      engineWorkerPromise = null;
+      throw error;
+    });
 
-      if (data.type === "log") {
-        console.debug("Rapfi:",data.message);
-      }
-    };
-
-    engineWorker.onerror = event => {
-      if (event && typeof event.preventDefault === "function") {
-        event.preventDefault();
-      }
-
-      handleWorkerFailure(
-        "Worker에서 오류 이벤트가 발생했습니다.\n" +
-        describeWorkerError(event)
-      );
-    };
-
-    engineWorker.onmessageerror = event => {
-      handleWorkerFailure(
-        "Worker 메시지를 해석하지 못했습니다.\n" +
-        describeWorkerError(event)
-      );
-    };
-
-    try {
-      engineWorker.postMessage({type:"init"});
-    } catch (error) {
-      handleWorkerFailure(
-        "Worker 초기화 메시지 전송 실패: " +
-        (error.message || String(error))
-      );
-    }
+    return engineWorkerPromise;
   }
 
-  function askRapfiForMove() {
-    ensureEngineWorker();
+  async function askRapfiForMove() {
+    await ensureEngineWorker();
 
     const requestId = ++engineRequestId;
 
@@ -1274,11 +1320,9 @@
 
   byId("gmStart").addEventListener("click",() => {
     if (byId("gmLevel").value === "advanced") {
-      try {
-        ensureEngineWorker();
-      } catch (err) {
-        setStatus(err.message);
-      }
+      ensureEngineWorker().catch(err => {
+        setStatus(err.message || "Rapfi 엔진 초기화에 실패했습니다.");
+      });
     }
 
     startGame();
