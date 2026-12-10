@@ -67,7 +67,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
 <button type="button" class="secondary" id="openArchive">시민의 아카이브 관리 <span id="archiveUnreadBadge" class="admin-unread-badge" hidden>0</span></button>
 <button type="button" class="secondary" id="openDisplaySettings">홈페이지 표시 설정</button>
-<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openCitizenAccounts">시민 계정·시민권 관리</button><button type="button" class="secondary" id="openSignupPolicy">가입 및 보안 정책</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button><button type="button" class="secondary" id="openModeratedMessages">블라인드 메시지 보관함</button><button type="button" class="secondary" id="openInquiries">문의하기 관리</button>
+<button type="button" class="secondary" id="openCitizenManagement">시민 추가</button><button type="button" class="secondary" id="openCitizenAccounts">시민 계정·시민권 관리</button><button type="button" class="secondary" id="openSignupPolicy">가입 및 보안 정책</button><button type="button" class="secondary" id="openRelationshipManagement">시민 관계 관리</button><button type="button" class="secondary" id="openModeratedMessages">블라인드 메시지 보관함</button><button type="button" class="secondary" id="openInquiries">문의하기 관리 <span id="inquiryUnreadBadge" class="admin-unread-badge" hidden>0</span></button>
 </div>
 <section id="statsPanel" class="hidden">
 <div class="card"><div class="row"><div><h2>도시 운영 통계</h2><div class="muted">저장된 시민 게시물과 좋아요 기록을 집계합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -154,9 +154,11 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 </div>
 </section>
 <section id="inquiriesPanel" class="hidden"><div class="card">
- <div class="row"><div><h2>문의하기 관리</h2><div class="muted">방문자·시민의 문의와 AI 챗 답변을 확인하고 처리 상태를 관리합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
+ <div class="row"><div><h2>문의하기 관리</h2><div class="muted">문의 내용 수정·삭제, 관리자 답변 작성, AI 응답 점검 및 오류 기록 관리를 할 수 있습니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
  <div class="row"><button type="button" class="secondary" id="refreshInquiries">문의 새로고침</button><span id="inquiryAdminStatus" class="muted"></span></div>
  <div id="adminInquiryList"><p class="muted">문의를 불러오는 중…</p></div>
+ <h3>AI 자동 답변 기록(관리자 전용)</h3><div id="inquiryAiLogs"><p class="muted">AI 기록을 불러오는 중…</p></div>
+ <h3>금칙어 필터 제한 기록</h3><div id="inquiryFilterLogs"><p class="muted">필터 기록을 불러오는 중…</p></div>
 </div></section><section id="citizenAccountsPanel" class="hidden">
 <div class="card">
  <div class="row"><div><h2>시민 계정 및 시민권 관리</h2><div class="muted">일반시민권·특별시민권 발급과 회수. 특별시민권은 관리자가 직접 부여합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -721,6 +723,7 @@ async function loadCitizenAccounts(){
 
 const ARCHIVE_COMMENT_SEEN_KEY="town2070_admin_archive_comments_seen_at";
 let archiveCommentPollTimer=null;
+let inquiryUnreadPollTimer=null;
 function archiveCommentSeenAt(){
  try{const value=localStorage.getItem(ARCHIVE_COMMENT_SEEN_KEY);return value?Date.parse(value):Date.now();}
  catch{return Date.now();}
@@ -965,17 +968,66 @@ async function loadAdminInquiries(){
   const data=await request("/api/admin?action=inquiries"),rows=Array.isArray(data.inquiries)?data.inquiries:[];
   note.textContent="총 "+rows.length+"건";
   host.innerHTML=rows.map(item=>{
-   const labels={new:"신규",in_review:"검토 중",resolved:"처리 완료",rejected:"종결"};
+   const id=usageEscape(item.id),labels={new:"신규",in_review:"검토 중",resolved:"처리 완료",rejected:"종결"};
    const opts=["new","in_review","resolved","rejected"].map(v=>'<option value="'+v+'" '+(item.status===v?'selected':'')+'>'+labels[v]+'</option>').join("");
-   return '<article class="citizen" style="padding:14px;margin:12px 0"><div class="row"><strong>'+usageEscape(item.reference||"문의")+' · '+usageEscape(item.category)+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><h3>'+usageEscape(item.title)+'</h3><p class="muted">작성자: '+usageEscape(item.display_name||"익명 방문자")+' · 관련 아이디: '+usageEscape(item.account_username||"미기재")+'</p><p style="white-space:pre-wrap">'+usageEscape(item.message)+'</p><div style="background:#f3f7f8;border-radius:10px;padding:12px"><strong>AI 챗 답변</strong><p style="white-space:pre-wrap;margin-bottom:0">'+usageEscape(item.ai_answer||"AI 답변 없음")+'</p></div><div class="row" style="margin-top:10px"><select data-inquiry-status="'+usageEscape(item.id)+'">'+opts+'</select><button type="button" data-save-inquiry="'+usageEscape(item.id)+'">상태 저장</button></div></article>';
+   return '<article class="citizen" style="padding:14px;margin:12px 0"><div class="row"><strong>'+usageEscape(item.reference||"문의")+' · '+usageEscape(item.category)+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><label>문의 제목</label><input data-inquiry-title="'+id+'" value="'+usageEscape(item.title)+'" maxlength="120"><label>문의 내용</label><textarea data-inquiry-message="'+id+'" rows="5" maxlength="4000">'+usageEscape(item.message)+'</textarea><p class="muted">작성자: '+usageEscape(item.display_name||"익명 방문자")+' · 관련 아이디: '+usageEscape(item.account_username||"미기재")+'</p><div class="row"><button type="button" data-edit-inquiry="'+id+'">문의 수정 저장</button><button type="button" class="secondary" data-check-inquiry-ai="'+id+'">AI 답변 점검</button><button type="button" class="secondary" data-delete-inquiry="'+id+'">문의 삭제</button></div><label>관리자 답변</label><textarea data-inquiry-reply="'+id+'" rows="4" maxlength="5000" placeholder="방문자에게 전달할 답변을 작성하세요.">'+usageEscape(item.admin_reply||"")+'</textarea><div class="row"><select data-inquiry-status="'+id+'">'+opts+'</select><button type="button" data-save-inquiry="'+id+'">답변·상태 저장</button></div></article>';
   }).join("")||'<p class="muted">접수된 문의가 없습니다.</p>';
-  host.querySelectorAll("[data-save-inquiry]").forEach(button=>button.addEventListener("click",async()=>{
-   const id=button.dataset.saveInquiry,select=host.querySelector('[data-inquiry-status="'+CSS.escape(id)+'"]');button.disabled=true;
-   try{await request("/api/admin?action=inquiry-status",{method:"POST",body:JSON.stringify({id,status:select.value})});note.textContent="문의 상태를 저장했습니다.";await loadAdminInquiries();}
+  host.querySelectorAll("[data-edit-inquiry]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.editInquiry;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-update",{method:"POST",body:JSON.stringify({id,title:host.querySelector('[data-inquiry-title="'+CSS.escape(id)+'"]').value,message:host.querySelector('[data-inquiry-message="'+CSS.escape(id)+'"]').value})});note.textContent="문의 내용을 수정했습니다.";await loadAdminInquiries();}
    catch(error){note.textContent=error.message;button.disabled=false;}
   }));
+  host.querySelectorAll("[data-save-inquiry]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.saveInquiry;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-reply",{method:"POST",body:JSON.stringify({id,reply:host.querySelector('[data-inquiry-reply="'+CSS.escape(id)+'"]').value})});const select=host.querySelector('[data-inquiry-status="'+CSS.escape(id)+'"]');await request("/api/admin?action=inquiry-status",{method:"POST",body:JSON.stringify({id,status:select.value})});note.textContent="관리자 답변과 문의 상태를 저장했습니다.";await loadAdminInquiries();}
+   catch(error){note.textContent=error.message;button.disabled=false;}
+  }));
+  host.querySelectorAll("[data-check-inquiry-ai]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.checkInquiryAi;button.disabled=true;note.textContent="Gemini AI 답변을 점검하고 있습니다…";
+   try{const result=await request("/api/admin?action=inquiry-ai-check",{method:"POST",body:JSON.stringify({id})});alert("AI 점검 성공\n\n"+result.answer);note.textContent="AI 답변 점검 성공 · "+new Date(result.checkedAt).toLocaleString("ko-KR");await loadInquiryAiLogs();}
+   catch(error){note.textContent=error.message;await loadInquiryAiLogs();}
+   finally{button.disabled=false;}
+  }));
+  host.querySelectorAll("[data-delete-inquiry]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.deleteInquiry;if(!confirm("이 문의와 관리자 답변을 영구 삭제할까요?"))return;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-delete",{method:"POST",body:JSON.stringify({id})});note.textContent="문의를 삭제했습니다.";await loadAdminInquiries();}
+   catch(error){note.textContent=error.message;button.disabled=false;}
+  }));
+  await loadInquiryAiLogs();
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
+async function loadInquiryAiLogs(){
+ const host=$("inquiryAiLogs");if(!host)return;
+ try{
+  const data=await request("/api/admin?action=inquiry-ai-logs"),logs=Array.isArray(data.logs)?data.logs:[];
+  host.innerHTML=logs.map(item=>{
+   const success=item.status==="success";
+   return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(item.reference||"문의 연결 기록")+' · '+usageEscape(item.category||"")+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><strong>'+usageEscape(item.title||"")+' · '+(success?"AI 답변 성공":"AI 답변 실패")+'</strong>'+(success?'<p style="white-space:pre-wrap">'+usageEscape(item.ai_answer||"")+'</p>':'<p style="white-space:pre-wrap;color:#a43f3f">'+usageEscape(item.error_message||"오류 내용 없음")+'</p>')+'<details><summary>관련 문의 내용</summary><p style="white-space:pre-wrap">'+usageEscape(item.message||"")+'</p></details><button type="button" class="secondary" data-delete-inquiry-ai-log="'+usageEscape(item.id)+'">AI 기록 삭제</button></article>';
+  }).join("")||'<p class="muted">AI 기록이 없습니다.</p>';
+  host.querySelectorAll("[data-delete-inquiry-ai-log]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.deleteInquiryAiLog;if(!confirm("이 AI 기록을 영구 삭제할까요?"))return;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-ai-log-delete",{method:"POST",body:JSON.stringify({id})});await loadInquiryAiLogs();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+ }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+ const filterHost=$("inquiryFilterLogs");if(!filterHost)return;
+ try{
+  const data=await request("/api/admin?action=inquiry-filter-logs"),logs=Array.isArray(data.logs)?data.logs:[];
+  filterHost.innerHTML=logs.map(item=>'<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(item.category||"문의 필터")+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><strong>'+usageEscape(item.title||"")+'</strong><p style="white-space:pre-wrap">'+usageEscape(item.reason||"")+'</p><details><summary>제한된 문의 내용</summary><p style="white-space:pre-wrap">'+usageEscape(item.message||"")+'</p></details><button type="button" class="secondary" data-delete-inquiry-filter-log="'+usageEscape(item.id)+'">필터 기록 삭제</button></article>').join("")||'<p class="muted">필터 제한 기록이 없습니다.</p>';
+  filterHost.querySelectorAll("[data-delete-inquiry-filter-log]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.deleteInquiryFilterLog;if(!confirm("이 필터 기록을 영구 삭제할까요?"))return;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-filter-log-delete",{method:"POST",body:JSON.stringify({id})});await loadInquiryAiLogs();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+ }catch(error){filterHost.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+}
+async function refreshInquiryUnreadBadge(){
+ const badge=$("inquiryUnreadBadge");if(!badge)return;
+ try{const data=await request("/api/admin?action=inquiries");const count=(data.inquiries||[]).filter(item=>item.status==="new").length;badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;}
+ catch(error){console.warn("Inquiry unread badge refresh failed:",error);}
+}
+function startInquiryUnreadBadgePolling(){if(inquiryUnreadPollTimer)clearInterval(inquiryUnreadPollTimer);refreshInquiryUnreadBadge();inquiryUnreadPollTimer=setInterval(refreshInquiryUnreadBadge,60000);}
+
 
 $("refreshSignupPolicy").addEventListener("click",()=>loadSignupPolicy());
 $("openModeratedMessages").addEventListener("click",()=>showAdminSection("moderatedMessages"));
@@ -997,6 +1049,7 @@ async function initializeAdminAccess(){
   try{
    await load();
    startArchiveCommentBadgePolling();
+   startInquiryUnreadBadgePolling();
    if(typeof loadServiceUsage==="function")loadServiceUsage();
   }catch(error){
    status("관리자 화면을 불러오지 못했습니다: "+error.message,true);
