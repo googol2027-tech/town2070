@@ -51,6 +51,7 @@ export default async function handler(req, res) {
         .update({ read_at: new Date().toISOString() })
         .eq('id', id)
         .eq('recipient_account_id', account.id)
+        .eq('sender_type', 'admin')
         .select('id,read_at')
         .maybeSingle();
       if (error) throw error;
