@@ -157,3 +157,50 @@ as $$
 $$;
 revoke all on function public.town2070_admin_citizen_progress() from public, anon, authenticated;
 grant execute on function public.town2070_admin_citizen_progress() to service_role;
+
+
+-- 메시지 대화 묶음 삭제: 선택한 메시지의 상위 루트와 모든 하위 답장을 함께 삭제합니다.
+create or replace function public.town2070_admin_delete_citizen_message_thread(p_message_id uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  root_id uuid;
+  deleted_count integer;
+begin
+  with recursive ancestors(id, parent_message_id) as (
+    select id, parent_message_id
+      from public.town2070_citizen_messages
+     where id = p_message_id
+    union all
+    select parent.id, parent.parent_message_id
+      from public.town2070_citizen_messages parent
+      join ancestors child on child.parent_message_id = parent.id
+  )
+  select id into root_id
+    from ancestors
+   where parent_message_id is null
+   limit 1;
+
+  if root_id is null then
+    raise exception 'MESSAGE_NOT_FOUND';
+  end if;
+
+  with recursive descendants(id) as (
+    select root_id
+    union all
+    select child.id
+      from public.town2070_citizen_messages child
+      join descendants parent on child.parent_message_id = parent.id
+  )
+  delete from public.town2070_citizen_messages
+   where id in (select id from descendants);
+
+  get diagnostics deleted_count = row_count;
+  return deleted_count;
+end;
+$$;
+revoke all on function public.town2070_admin_delete_citizen_message_thread(uuid) from public, anon, authenticated;
+grant execute on function public.town2070_admin_delete_citizen_message_thread(uuid) to service_role;
