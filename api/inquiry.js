@@ -56,7 +56,7 @@ export async function generateInquiryAnswer(category, title, message) {
     if (Array.isArray(value)) return value.map(extractText).filter(Boolean).join('\\n');
     if (!value || typeof value !== 'object') return '';
     if (typeof value.text === 'string') return value.text;
-    for (const key of ['output_text', 'outputs', 'steps', 'content', 'parts', 'output', 'response', 'message']) {
+    for (const key of ['output_text', 'outputs', 'steps', 'step', 'content', 'parts', 'output', 'response', 'message']) {
       if (value[key] !== undefined) {
         const found = extractText(value[key]);
         if (found) return found;
