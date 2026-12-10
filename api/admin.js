@@ -766,6 +766,84 @@ export default async function handler(req, res) {
       return res.status(200).json({ accounts: data || [] });
     }
 
+    if (action === 'citizen-progress' && req.method === 'GET') {
+      const { data, error } = await supabase.rpc('town2070_admin_citizen_progress');
+      if (error) throw error;
+      return res.status(200).json({ progress: data || [] });
+    }
+
+    if (action === 'citizen-test-progress' && req.method === 'POST') {
+      const accountId = String(req.body?.accountId || '');
+      const stageName = String(req.body?.stage || '');
+      if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['general','special'].includes(stageName)) {
+        return res.status(400).json({ error: '테스트 대상 시민 또는 진행 단계가 올바르지 않습니다.' });
+      }
+      const { data, error } = await supabase.rpc('town2070_admin_fill_citizen_progress', {
+        p_account_id: accountId, p_stage: stageName
+      });
+      if (error) throw error;
+      return res.status(200).json({ success: true, filledDays: data, stage: stageName });
+    }
+
+    if (action === 'citizen-admin-messages' && req.method === 'GET') {
+      const { data, error } = await supabase.from('town2070_citizen_messages')
+        .select('id,recipient_account_id,subject,body,created_at,read_at,admin_read_at,sender_type,message_kind,parent_message_id')
+        .order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      const ids = [...new Set((data || []).map(row => row.recipient_account_id))];
+      let accounts = [];
+      if (ids.length) {
+        const result = await supabase.from('town2070_citizen_accounts')
+          .select('id,username,nickname,citizenship_type').in('id', ids);
+        if (result.error) throw result.error;
+        accounts = result.data || [];
+      }
+      const byId = new Map(accounts.map(row => [row.id, row]));
+      const messages = (data || []).map(row => ({ ...row, account: byId.get(row.recipient_account_id) || null }));
+      return res.status(200).json({
+        messages,
+        unreadCitizenReplies: messages.filter(row => row.sender_type === 'citizen' && !row.admin_read_at).length
+      });
+    }
+
+    if (action === 'citizen-admin-messages' && req.method === 'POST') {
+      const accountId = String(req.body?.accountId || '');
+      const subject = String(req.body?.subject || '').trim().slice(0,160);
+      const body = String(req.body?.body || '').trim().slice(0,5000);
+      const kind = String(req.body?.kind || 'admin_message');
+      const parentId = String(req.body?.parentMessageId || '');
+      if (!/^[0-9a-f-]{36}$/i.test(accountId) || subject.length < 1 || body.length < 1 || !['admin_message','special_invitation'].includes(kind)) {
+        return res.status(400).json({ error: '메시지 대상, 제목 또는 내용이 올바르지 않습니다.' });
+      }
+      if (parentId) {
+        if (!/^[0-9a-f-]{36}$/i.test(parentId)) return res.status(400).json({ error: '답장 연결 정보가 올바르지 않습니다.' });
+        const { data: parent, error: parentError } = await supabase.from('town2070_citizen_messages')
+          .select('id,recipient_account_id,sender_type,subject').eq('id', parentId).maybeSingle();
+        if (parentError) throw parentError;
+        if (!parent || parent.recipient_account_id !== accountId || parent.sender_type !== 'citizen') {
+          return res.status(404).json({ error: '시민 답장 메시지를 찾을 수 없습니다.' });
+        }
+      }
+      const { data, error } = await supabase.from('town2070_citizen_messages').insert({
+        recipient_account_id: accountId, sender_type: 'admin', message_kind: kind,
+        parent_message_id: parentId || null, subject, body
+      }).select('id,recipient_account_id,subject,body,created_at,read_at,admin_read_at,sender_type,message_kind,parent_message_id').single();
+      if (error) throw error;
+      return res.status(201).json({ message: data });
+    }
+
+    if (action === 'citizen-admin-message-read' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '메시지 번호가 올바르지 않습니다.' });
+      const { data, error } = await supabase.from('town2070_citizen_messages')
+        .update({ admin_read_at: new Date().toISOString() })
+        .eq('id', id).eq('sender_type', 'citizen')
+        .select('id,admin_read_at').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: '시민 답장 메시지를 찾을 수 없습니다.' });
+      return res.status(200).json({ message: data });
+    }
+
     if (action === 'citizen-rights' && req.method === 'POST') {
       const accountId = String(req.body?.accountId || '');
       const operation = String(req.body?.operation || '');
@@ -797,6 +875,15 @@ export default async function handler(req, res) {
         previous_type: previous.citizenship_type, next_type: nextType
       });
       if (auditError) throw auditError;
+      if (['grant_general','grant_special'].includes(operation)) {
+        const label = operation === 'grant_general' ? '일반시민권' : '특별시민권';
+        const { error: messageError } = await supabase.from('town2070_citizen_messages').insert({
+          recipient_account_id: accountId, sender_type: 'admin', message_kind: 'citizenship_issued',
+          subject: label + ' 발급 안내',
+          body: '관리자가 ' + label + '을 발급했습니다. 시민권 상태와 이용 조건은 시민 로그인 화면에서 확인할 수 있습니다.'
+        });
+        if (messageError) console.error('Citizenship issuance message failed:', messageError.message);
+      }
       return res.status(200).json({ account: updated });
     }
 
