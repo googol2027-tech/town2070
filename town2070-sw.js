@@ -6,7 +6,7 @@ const ENGINE_ORIGIN = "https://quhppvskgbnvngqmlijj.supabase.co";
 const ENGINE_PATH_PREFIX = "/storage/v1/object/public/gomoku-engine/";
 const ENGINE_FILE_PATTERN = /^rapfi-single-simd128\.(?:js|wasm|data)$/;
 const CACHE_PREFIX = "town2070-rapfi-engine-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
