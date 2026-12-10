@@ -48,7 +48,7 @@
     over: false,
     busy: false,
     citizen: null,
-    level: "beginner",
+    level: "advanced",
     moveCount: 0,
     history: [],
     chatHistory: [],
@@ -226,7 +226,7 @@
         <select id="gmLevel">
           <option value="beginner">초급 · 기본 전략</option>
           <option value="intermediate" selected>중급 · 전술 대응</option>
-          <option value="advanced">상급 · Rapfi 강화 엔진</option>
+          <option value="advanced" selected>상급 · Rapfi 강화 엔진</option>
         </select>
       </div>
       <p class="gm-muted" id="gmCitizenBio"></p>
@@ -1155,16 +1155,9 @@
       let move;
 
       if (useRapfi) {
-        try {
-          move = await askRapfiForMove();
-        } catch (rapfiError) {
-          console.error("Rapfi failed; using built-in Gomoku AI fallback:", rapfiError);
-          const candidate = chooseAIMove();
-          move = candidate
-            ? [candidate[0],candidate[1]]
-            : null;
-          setStatus("Rapfi 엔진 연결 실패. 기본 AI로 대국을 계속합니다.");
-        }
+        // 상급은 Rapfi 엔진만 사용한다. 엔진 실패 시 하위 AI로
+        // 자동 강등하지 않고 오류를 표시해 실제 난이도를 보장한다.
+        move = await askRapfiForMove();
       } else {
         const candidate = chooseAIMove();
 
