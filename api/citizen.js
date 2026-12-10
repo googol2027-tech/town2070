@@ -11,7 +11,7 @@ function publicAccount(account, visitDays = 0, conversations = 0) {
     id: account.id, username: account.username, nickname: account.nickname || account.username,
     avatarDataUrl: account.avatar_data_url || '', status: account.status,
     citizenshipType: account.citizenship_type, citizenshipIssuedAt: account.citizenship_issued_at,
-    visitDays, conversations, requirements: { visitDays: 14, conversations: 14 }
+    visitDays, conversations, requirements: { visitDays: account.citizenship_type === 'general' ? 30 : 7, conversations: account.citizenship_type === 'general' ? 30 : 7 }
   };
 }
 function validNickname(value) { return /^[A-Za-z0-9가-힣_ -]{2,16}$/u.test(value); }
@@ -231,20 +231,33 @@ export default async function handler(req, res) {
       const { error: visitError } = await supabase.from('town2070_citizen_attendance')
         .upsert({ account_id: account.id, visit_date: koreaDateKey() }, { onConflict: 'account_id,visit_date', ignoreDuplicates: true });
       if (visitError) throw visitError;
-      const [visits, talks] = await Promise.all([
+      const issuedDate = account.citizenship_issued_at ? new Date(account.citizenship_issued_at) : new Date(account.created_at);
+      const issuedDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(issuedDate);
+      const [visits, talks, conversationDays, testProgress] = await Promise.all([
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id),
-        supabase.from('town2070_citizen_conversations').select('id', { count: 'exact', head: true }).eq('account_id', account.id)
+        supabase.from('town2070_citizen_conversations').select('id', { count: 'exact', head: true }).eq('account_id', account.id),
+        supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gte('conversation_date', issuedDay),
+        supabase.from('town2070_citizen_test_progress').select('stage,day_no').eq('account_id', account.id)
       ]);
       if (visits.error) throw visits.error;
       if (talks.error) throw talks.error;
+      if (conversationDays.error) throw conversationDays.error;
+      if (testProgress.error) throw testProgress.error;
       const { data: latestRightsChange, error: rightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
         .select('id,action,previous_type,next_type,created_at')
         .eq('account_id', account.id)
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (rightsAuditError) throw rightsAuditError;
-      const visitDays = visits.count || 0, conversations = talks.count || 0;
+      const realVisitDays = visits.count || 0;
+      const realConversationDays = conversationDays.count || 0;
+      const testRows = testProgress.data || [];
+      const testGeneralDays = testRows.filter(row => row.stage === 'general').length;
+      const testSpecialDays = testRows.filter(row => row.stage === 'special').length;
+      const visitDays = realVisitDays + testGeneralDays;
+      const conversations = (talks.count || 0);
+      const conversationDayCount = realConversationDays + testGeneralDays;
       let current = account;
-      if (account.citizenship_type === 'none' && visitDays >= 14 && conversations >= 14) {
+      if (account.citizenship_type === 'none' && visitDays >= 7 && conversationDayCount >= 7) {
         const { data, error } = await supabase.from('town2070_citizen_accounts')
           .update({ citizenship_type: 'general', citizenship_issued_at: new Date().toISOString(), updated_at: new Date().toISOString() })
           .eq('id', account.id).eq('citizenship_type', 'none')
@@ -252,7 +265,27 @@ export default async function handler(req, res) {
         if (error) throw error;
         if (data) current = data;
       }
-      return res.status(200).json({ authenticated: true, account: { ...publicAccount(current, visitDays, conversations), latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null } });
+      const specialVisitDays = Math.max(0, realVisitDays - (account.citizenship_type === 'general' && account.citizenship_issued_at ? 0 : 0));
+      const specialConversationDays = realConversationDays;
+      const specialTestDays = testSpecialDays;
+      const specialEligible = current.citizenship_type === 'general'
+        && (specialVisitDays + specialTestDays) >= 30
+        && (specialConversationDays + specialTestDays) >= 30;
+      if (specialEligible) {
+        const invitation = {
+          recipient_account_id: account.id, sender_type: 'admin', message_kind: 'special_invitation',
+          subject: '특별시민 후보 공모 제안', body: '축하합니다. 일반시민으로서 30일 출석과 30일 대화 조건을 충족했습니다. TOWN 2070 관리자가 특별시민 후보 공모를 제안합니다. 참여 의사를 받은 메시지함에서 답장해 주세요.'
+        };
+        const { error: invitationError } = await supabase.from('town2070_citizen_messages').insert(invitation);
+        if (invitationError && invitationError.code !== '23505') throw invitationError;
+      }
+      return res.status(200).json({ authenticated: true, account: {
+        ...publicAccount(current, visitDays, conversations),
+        conversationDays: conversationDayCount,
+        specialProgress: { visitDays: specialVisitDays + specialTestDays, conversationDays: specialConversationDays + specialTestDays, required: 30 },
+        unreadMessageCount: 0,
+        latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null
+      } });
     }
     return res.status(404).json({ error: '요청한 시민 계정 기능을 찾을 수 없습니다.' });
   } catch (error) {
