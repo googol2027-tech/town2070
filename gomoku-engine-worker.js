@@ -20,7 +20,7 @@ const engineAssetObjectUrls = new Map();
 
 const ENGINE_DB_NAME = "town2070-rapfi-assets";
 const ENGINE_DB_STORE = "files";
-const RAPFI_WORKER_BUILD = "2026-12-11-diagnostic4";
+const RAPFI_WORKER_BUILD = "2026-12-11-diagnostic5";
 
 // Track the exact asset-loading phase and URL behind browser "Failed to fetch".
 let rapfiLoadStage = "워커 시작";
