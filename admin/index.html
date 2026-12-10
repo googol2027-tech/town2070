@@ -157,7 +157,8 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
  <div class="row"><div><h2>문의하기 관리</h2><div class="muted">문의 내용 수정·삭제, 관리자 답변 작성, AI 응답 점검 및 오류 기록 관리를 할 수 있습니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
  <div class="row"><button type="button" class="secondary" id="refreshInquiries">문의 새로고침</button><span id="inquiryAdminStatus" class="muted"></span></div>
  <div id="adminInquiryList"><p class="muted">문의를 불러오는 중…</p></div>
- <h3>AI 자동 답변 오류 기록</h3><div id="inquiryAiLogs"><p class="muted">오류 기록을 불러오는 중…</p></div>
+ <h3>AI 자동 답변 기록(관리자 전용)</h3><div id="inquiryAiLogs"><p class="muted">AI 기록을 불러오는 중…</p></div>
+ <h3>금칙어 필터 제한 기록</h3><div id="inquiryFilterLogs"><p class="muted">필터 기록을 불러오는 중…</p></div>
 </div></section><section id="citizenAccountsPanel" class="hidden">
 <div class="card">
  <div class="row"><div><h2>시민 계정 및 시민권 관리</h2><div class="muted">일반시민권·특별시민권 발급과 회수. 특별시민권은 관리자가 직접 부여합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -999,13 +1000,26 @@ async function loadInquiryAiLogs(){
  const host=$("inquiryAiLogs");if(!host)return;
  try{
   const data=await request("/api/admin?action=inquiry-ai-logs"),logs=Array.isArray(data.logs)?data.logs:[];
-  host.innerHTML=logs.map(item=>'<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(item.reference||"문의 연결 기록")+' · '+usageEscape(item.category||"")+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><strong>'+usageEscape(item.title||"")+'</strong><p style="white-space:pre-wrap">'+usageEscape(item.error_message)+'</p><details><summary>관련 문의 내용</summary><p style="white-space:pre-wrap">'+usageEscape(item.message||"")+'</p></details><button type="button" class="secondary" data-delete-inquiry-ai-log="'+usageEscape(item.id)+'">오류 기록 삭제</button></article>').join("")||'<p class="muted">AI 오류 기록이 없습니다.</p>';
+  host.innerHTML=logs.map(item=>{
+   const success=item.status==="success";
+   return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(item.reference||"문의 연결 기록")+' · '+usageEscape(item.category||"")+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><strong>'+usageEscape(item.title||"")+' · '+(success?"AI 답변 성공":"AI 답변 실패")+'</strong>'+(success?'<p style="white-space:pre-wrap">'+usageEscape(item.ai_answer||"")+'</p>':'<p style="white-space:pre-wrap;color:#a43f3f">'+usageEscape(item.error_message||"오류 내용 없음")+'</p>')+'<details><summary>관련 문의 내용</summary><p style="white-space:pre-wrap">'+usageEscape(item.message||"")+'</p></details><button type="button" class="secondary" data-delete-inquiry-ai-log="'+usageEscape(item.id)+'">AI 기록 삭제</button></article>';
+  }).join("")||'<p class="muted">AI 기록이 없습니다.</p>';
   host.querySelectorAll("[data-delete-inquiry-ai-log]").forEach(button=>button.addEventListener("click",async()=>{
-   const id=button.dataset.deleteInquiryAiLog;if(!confirm("이 AI 오류 기록을 영구 삭제할까요?"))return;button.disabled=true;
+   const id=button.dataset.deleteInquiryAiLog;if(!confirm("이 AI 기록을 영구 삭제할까요?"))return;button.disabled=true;
    try{await request("/api/admin?action=inquiry-ai-log-delete",{method:"POST",body:JSON.stringify({id})});await loadInquiryAiLogs();}
    catch(error){status(error.message,true);button.disabled=false;}
   }));
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
+ const filterHost=$("inquiryFilterLogs");if(!filterHost)return;
+ try{
+  const data=await request("/api/admin?action=inquiry-filter-logs"),logs=Array.isArray(data.logs)?data.logs:[];
+  filterHost.innerHTML=logs.map(item=>'<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(item.category||"문의 필터")+'</strong><span class="muted">'+usageEscape(item.created_at?new Date(item.created_at).toLocaleString("ko-KR"):"")+'</span></div><strong>'+usageEscape(item.title||"")+'</strong><p style="white-space:pre-wrap">'+usageEscape(item.reason||"")+'</p><details><summary>제한된 문의 내용</summary><p style="white-space:pre-wrap">'+usageEscape(item.message||"")+'</p></details><button type="button" class="secondary" data-delete-inquiry-filter-log="'+usageEscape(item.id)+'">필터 기록 삭제</button></article>').join("")||'<p class="muted">필터 제한 기록이 없습니다.</p>';
+  filterHost.querySelectorAll("[data-delete-inquiry-filter-log]").forEach(button=>button.addEventListener("click",async()=>{
+   const id=button.dataset.deleteInquiryFilterLog;if(!confirm("이 필터 기록을 영구 삭제할까요?"))return;button.disabled=true;
+   try{await request("/api/admin?action=inquiry-filter-log-delete",{method:"POST",body:JSON.stringify({id})});await loadInquiryAiLogs();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+ }catch(error){filterHost.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
 async function refreshInquiryUnreadBadge(){
  const badge=$("inquiryUnreadBadge");if(!badge)return;
