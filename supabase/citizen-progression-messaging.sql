@@ -19,9 +19,20 @@ create table if not exists public.town2070_citizen_test_progress (
   account_id uuid not null references public.town2070_citizen_accounts(id) on delete cascade,
   stage text not null check (stage in ('general','special')),
   day_no integer not null check (day_no between 1 and 30),
-  created_at timestamptz not null default now(),
-  primary key (account_id, stage, day_no)
+  activity_type text not null default 'both' check (activity_type in ('both','attendance','conversation')),
+  created_at timestamptz not null default now()
 );
+alter table public.town2070_citizen_test_progress
+  add column if not exists activity_type text not null default 'both';
+alter table public.town2070_citizen_test_progress
+  drop constraint if exists town2070_citizen_test_progress_pkey;
+alter table public.town2070_citizen_test_progress
+  add constraint town2070_citizen_test_progress_pkey primary key (account_id, stage, activity_type, day_no);
+alter table public.town2070_citizen_test_progress
+  drop constraint if exists town2070_citizen_test_progress_activity_type_check;
+alter table public.town2070_citizen_test_progress
+  add constraint town2070_citizen_test_progress_activity_type_check
+  check (activity_type in ('both','attendance','conversation'));
 
 alter table public.town2070_citizen_conversation_days enable row level security;
 alter table public.town2070_citizen_test_progress enable row level security;
@@ -55,24 +66,27 @@ create index if not exists town2070_citizen_messages_admin_inbox_idx
   on public.town2070_citizen_messages(sender_type, admin_read_at, created_at desc);
 
 -- 관리자 테스트 버튼: 7/7 또는 30/30 진행도를 실제 이력과 분리해 한 번에 채웁니다.
+drop function if exists public.town2070_admin_fill_citizen_progress(uuid,text);
 create or replace function public.town2070_admin_fill_citizen_progress(
   p_account_id uuid,
-  p_stage text
-) returns integer
+  p_stage text,
+  p_attendance_days integer,
+  p_conversation_days integer
+) returns jsonb
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  target_days integer;
+  max_days integer;
 begin
   if p_stage = 'general' then
-    target_days := 7;
+    max_days := 7;
     if not exists (select 1 from public.town2070_citizen_accounts where id = p_account_id and status = 'active' and citizenship_type = 'none') then
       raise exception 'GENERAL_TEST_REQUIRES_RESIDENT';
     end if;
   elsif p_stage = 'special' then
-    target_days := 30;
+    max_days := 30;
     if not exists (select 1 from public.town2070_citizen_accounts where id = p_account_id and status = 'active' and citizenship_type = 'general') then
       raise exception 'SPECIAL_TEST_REQUIRES_GENERAL_CITIZEN';
     end if;
@@ -80,16 +94,28 @@ begin
     raise exception 'INVALID_STAGE';
   end if;
 
-  insert into public.town2070_citizen_test_progress(account_id, stage, day_no)
-  select p_account_id, p_stage, n
-  from generate_series(1, target_days) as n
-  on conflict (account_id, stage, day_no) do nothing;
+  if p_attendance_days is null or p_conversation_days is null
+     or p_attendance_days < 0 or p_conversation_days < 0
+     or p_attendance_days > max_days or p_conversation_days > max_days then
+    raise exception 'INVALID_TEST_DAY_RANGE';
+  end if;
 
-  return target_days;
+  delete from public.town2070_citizen_test_progress
+   where account_id = p_account_id and stage = p_stage;
+
+  insert into public.town2070_citizen_test_progress(account_id, stage, day_no, activity_type)
+  select p_account_id, p_stage, n, 'attendance'
+    from generate_series(1, p_attendance_days) as n;
+
+  insert into public.town2070_citizen_test_progress(account_id, stage, day_no, activity_type)
+  select p_account_id, p_stage, n, 'conversation'
+    from generate_series(1, p_conversation_days) as n;
+
+  return jsonb_build_object('attendanceDays',p_attendance_days,'conversationDays',p_conversation_days,'stage',p_stage);
 end;
 $$;
-revoke all on function public.town2070_admin_fill_citizen_progress(uuid,text) from public, anon, authenticated;
-grant execute on function public.town2070_admin_fill_citizen_progress(uuid,text) to service_role;
+revoke all on function public.town2070_admin_fill_citizen_progress(uuid,text,integer,integer) from public, anon, authenticated;
+grant execute on function public.town2070_admin_fill_citizen_progress(uuid,text,integer,integer) to service_role;
 
 -- 관리자 시민 계정 목록에서 단계별 진행도와 메시지함 안 읽은 수를 한 번에 조회합니다.
 create or replace function public.town2070_admin_citizen_progress()
@@ -99,8 +125,10 @@ returns table (
   conversation_days integer,
   special_attendance_days integer,
   special_conversation_days integer,
-  test_general_days integer,
-  test_special_days integer,
+  test_general_attendance_days integer,
+  test_general_conversation_days integer,
+  test_special_attendance_days integer,
+  test_special_conversation_days integer,
   unread_citizen_messages integer,
   unread_admin_messages integer
 )
@@ -118,8 +146,10 @@ as $$
     (select count(*)::integer from public.town2070_citizen_conversation_days c
       where c.account_id = a.id
         and c.conversation_date >= coalesce((a.citizenship_issued_at at time zone 'Asia/Seoul')::date, (a.created_at at time zone 'Asia/Seoul')::date)),
-    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'general'),
-    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'special'),
+    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'general' and t.activity_type in ('both','attendance')),
+    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'general' and t.activity_type in ('both','conversation')),
+    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'special' and t.activity_type in ('both','attendance')),
+    (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'special' and t.activity_type in ('both','conversation')),
     (select count(*)::integer from public.town2070_citizen_messages m where m.recipient_account_id = a.id and m.sender_type = 'admin' and m.read_at is null),
     (select count(*)::integer from public.town2070_citizen_messages m where m.recipient_account_id = a.id and m.sender_type = 'citizen' and m.admin_read_at is null)
   from public.town2070_citizen_accounts a
