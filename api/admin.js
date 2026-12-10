@@ -625,10 +625,24 @@ export default async function handler(req, res) {
     }
     if (action === 'inquiry-ai-logs' && req.method === 'GET') {
       const { data, error } = await supabase.from('town2070_inquiry_ai_logs')
-        .select('id,inquiry_id,reference,category,title,message,error_message,created_at')
+        .select('id,inquiry_id,reference,category,title,message,status,ai_answer,error_message,created_at')
         .order('created_at', { ascending: false }).limit(300);
       if (error) throw error;
       return res.status(200).json({ logs: data || [] });
+    }
+    if (action === 'inquiry-filter-logs' && req.method === 'GET') {
+      const { data, error } = await supabase.from('town2070_inquiry_moderation_logs')
+        .select('id,category,title,message,reason,created_at')
+        .order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return res.status(200).json({ logs: data || [] });
+    }
+    if (action === 'inquiry-filter-log-delete' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '필터 기록 번호가 올바르지 않습니다.' });
+      const { error } = await supabase.from('town2070_inquiry_moderation_logs').delete().eq('id', id);
+      if (error) throw error;
+      return res.status(200).json({ deleted: true, id });
     }
     if (action === 'inquiry-ai-check' && req.method === 'POST') {
       const id = String(req.body?.id || '');
@@ -639,6 +653,12 @@ export default async function handler(req, res) {
       if (!item) return res.status(404).json({ error: '문의를 찾을 수 없습니다.' });
       try {
         const answer = await generateInquiryAnswer(item.category, item.title, item.message);
+        const { error: logError } = await supabase.from('town2070_inquiry_ai_logs').insert({
+          inquiry_id: item.id, reference: item.reference, category: item.category,
+          title: item.title, message: item.message, status: 'success',
+          ai_answer: answer, error_message: null
+        });
+        if (logError) console.error('Inquiry AI success log insert failed:', logError.message);
         return res.status(200).json({ answer, checkedAt: new Date().toISOString() });
       } catch (aiError) {
         const { error: logError } = await supabase.from('town2070_inquiry_ai_logs').insert({
@@ -660,8 +680,8 @@ export default async function handler(req, res) {
     }
     if (action === 'inquiry-reply' && req.method === 'POST') {
       const id = String(req.body?.id || ''), reply = String(req.body?.reply || '').trim().slice(0, 5000);
-      if (!/^[0-9a-f-]{36}$/i.test(id) || !reply) return res.status(400).json({ error: '답변 내용을 입력해 주세요.' });
-      const { data, error } = await supabase.from('town2070_inquiries').update({ admin_reply: reply, admin_replied_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', id).select('id,admin_reply,admin_replied_at').maybeSingle();
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '문의 번호가 올바르지 않습니다.' });
+      const { data, error } = await supabase.from('town2070_inquiries').update({ admin_reply: reply || null, admin_replied_at: reply ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq('id', id).select('id,admin_reply,admin_replied_at').maybeSingle();
       if (error) throw error;
       if (!data) return res.status(404).json({ error: '문의를 찾을 수 없습니다.' });
       return res.status(200).json({ inquiry: data });
