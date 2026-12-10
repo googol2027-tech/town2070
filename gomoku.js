@@ -225,7 +225,7 @@
         <label class="gm-muted" for="gmLevel">난이도</label>
         <select id="gmLevel">
           <option value="beginner">초급 · 기본 전략</option>
-          <option value="intermediate" selected>중급 · 전술 대응</option>
+          <option value="intermediate">중급 · 전술 대응</option>
           <option value="advanced" selected>상급 · Rapfi 강화 엔진</option>
         </select>
       </div>
@@ -1321,14 +1321,34 @@
     byId("gmIntro").classList.remove("gm-hidden");
   });
 
-  byId("gmStart").addEventListener("click",() => {
-    if (byId("gmLevel").value === "advanced") {
-      ensureEngineWorker().catch(err => {
-        setStatus(err.message || "Rapfi 엔진 초기화에 실패했습니다.");
-      });
+  byId("gmStart").addEventListener("click",async () => {
+    const button = byId("gmStart");
+    const level = byId("gmLevel").value;
+
+    if (level === "advanced") {
+      button.disabled = true;
+      button.textContent = "Rapfi 상급 엔진 준비 중…";
+      byId("gmCitizenBio").textContent = "상급 Rapfi 엔진과 모델 파일을 확인하고 있습니다.";
+
+      try {
+        await ensureEngineWorker();
+      } catch (err) {
+        byId("gmCitizenBio").textContent =
+          "상급 엔진 초기화 실패: " + (err.message || "알 수 없는 오류") +
+          " · 하급 AI로 대체하지 않았습니다.";
+        button.disabled = false;
+        button.textContent = "대국 시작";
+        return;
+      }
     }
 
     startGame();
+
+    if (level === "advanced") {
+      setStatus("Rapfi 상급 렌주 엔진 준비 완료. 상급 엔진으로 대국합니다.");
+      button.disabled = false;
+      button.textContent = "대국 시작";
+    }
   });
 
   byId("gmNew").addEventListener("click",resetGame);
