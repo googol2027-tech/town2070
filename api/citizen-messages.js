@@ -1,4 +1,5 @@
 import { citizenDb, readCitizenSession } from '../lib/citizen-auth.js';
+import { contentViolation } from '../lib/content-moderation.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -27,6 +28,12 @@ export default async function handler(req, res) {
       const body = String(req.body?.body || '').trim().slice(0, 5000);
       if (!/^[0-9a-f-]{36}$/i.test(parentId) || !subject || !body) {
         return res.status(400).json({ error: '답장할 메시지와 제목·내용을 입력해 주세요.' });
+      }
+      if (account.citizenship_type !== 'special') {
+        return res.status(403).json({ error: '관리자에게 답장하는 기능은 특별시민에게만 제공됩니다.' });
+      }
+      if (contentViolation(`${subject}\n${body}`)) {
+        return res.status(400).json({ error: '비속어, 폭력·잔혹 표현, 선정적·성적 표현 및 강력범죄를 연상시키는 표현은 메시지에 사용할 수 없습니다.' });
       }
       const { data: parent, error: parentError } = await db.from('town2070_citizen_messages')
         .select('id,recipient_account_id,sender_type').eq('id', parentId).maybeSingle();
