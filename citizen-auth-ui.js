@@ -69,6 +69,7 @@ function renderCitizenAccount(account){
 const CITIZENSHIP_NOTICE_PREFIX="town2070_citizenship_issued_v2:";
 let pendingArchiveDeletionNotices=[];
 let pendingCitizenshipStatusNotices=[];
+let citizenshipLoginBaselineChecked=false;
 let activeArchiveDeletionNotice=null;
 let activeCitizenshipStatusNotice=null;
 let archiveDeletionNoticeLoading=false;
@@ -102,10 +103,16 @@ function showCitizenshipStatusNotice(account,kind,occurredAt){
  }else if(kind==="first_general"){
   title="일반시민권 취득을 축하합니다!";
   message="축하합니다, <strong>"+name+"</strong>님! 타운 2070의 정식 시민이 되셨습니다.";
+ }else if(kind==="reacquire_general"||kind==="reacquire_special"){
+  const special=kind==="reacquire_special";
+  title=special?"특별시민권 재취득 안내":"일반시민권 재취득 안내";
+  message="<strong>"+name+"</strong>님, 박탈되었던 "+(special?"특별시민권":"일반시민권")+"을 다시 취득했습니다.";
  }else{
   const special=kind==="grant_special";
-  title=special?"특별시민권 취득 안내":"일반시민권 취득 안내";
-  message="<strong>"+name+"</strong>님, "+(special?"특별시민권":"일반시민권")+"을 취득했습니다.";
+  title=special?"특별시민권 취득을 축하합니다!":"일반시민권 취득 안내";
+  message=special
+   ? "축하합니다, <strong>"+name+"</strong>님! 타운 2070의 특별시민이 되셨습니다."
+   : "<strong>"+name+"</strong>님, 일반시민권을 취득했습니다.";
  }
  pendingCitizenshipStatusNotices.push({title,message,created_at:occurredAt||new Date().toISOString()});
 }
@@ -193,40 +200,43 @@ async function refreshCitizenAccount(){
    const account=data.account;
    window.town2070CurrentCitizenAccount=account;
    const stateKey="town2070_citizenship_observed_v4:"+account.id;
-   const everKey="town2070_citizenship_ever_held_v1:"+account.id;
-   const eventKey="town2070_citizenship_last_audit_v1:"+account.id;
+   const everGeneralKey="town2070_citizenship_ever_general_v1:"+account.id;
+   const everSpecialKey="town2070_citizenship_ever_special_v1:"+account.id;
    const currentType=account.citizenshipType||"none";
    const change=account.latestRightsChange||null;
-   let previousType=null,everHeld=false,seenEvent="";
+   let previousType=null,everGeneral=false,everSpecial=false;
    try{
     const saved=localStorage.getItem(stateKey);
     previousType=saved===null?null:saved;
-    everHeld=localStorage.getItem(everKey)==="1";
-    seenEvent=localStorage.getItem(eventKey)||"";
+    everGeneral=localStorage.getItem(everGeneralKey)==="1";
+    everSpecial=localStorage.getItem(everSpecialKey)==="1";
    }catch{}
-   let noticeKind=null;
-   // Compare the last status observed while logged in with the current status.
-   // Audit metadata provides a timestamp but cannot veto a real observed transition.
-   if(previousType!==null&&currentType!==previousType){
-    if(previousType==="special"&&currentType==="general")noticeKind="revoke_special";
-    else if(previousType==="general"&&currentType==="none")noticeKind="revoke_general";
-    else if(currentType==="special")noticeKind="grant_special";
-    else if(previousType==="none"&&currentType==="general")noticeKind=everHeld?"grant_general":"first_general";
-    else if(currentType==="general")noticeKind="grant_general";
-    else if(currentType==="none")noticeKind="revoke_general";
+   // 시민권 기준 상태는 로그인 시점에 한 번만 비교한다.
+   // 주기적 계정 갱신이 로그인 간 변경 이력을 덮어쓰지 않도록 한다.
+   if(!citizenshipLoginBaselineChecked){
+    let noticeKind=null;
+    if(previousType!==null&&currentType!==previousType){
+     if(previousType==="special"&&currentType==="general")noticeKind="revoke_special";
+     else if(previousType==="general"&&currentType==="none")noticeKind="revoke_general";
+     else if(currentType==="special")noticeKind=everSpecial?"reacquire_special":"grant_special";
+     else if(previousType==="none"&&currentType==="general")noticeKind=everGeneral?"reacquire_general":"first_general";
+     else if(currentType==="general")noticeKind="grant_general";
+     else if(currentType==="none")noticeKind="revoke_general";
+    }
+    if(previousType!==null&&noticeKind){
+     const occurredAt=change&&change.nextType===currentType&&change.occurredAt?change.occurredAt:new Date().toISOString();
+     showCitizenshipStatusNotice(account,noticeKind,occurredAt);
+    }
+    try{localStorage.setItem(stateKey,currentType);}catch{}
+    citizenshipLoginBaselineChecked=true;
    }
-   if(previousType!==null&&noticeKind){
-    const occurredAt=change&&change.nextType===currentType&&change.occurredAt?change.occurredAt:new Date().toISOString();
-    showCitizenshipStatusNotice(account,noticeKind,occurredAt);
-   }
-   try{localStorage.setItem(stateKey,currentType);}catch{}
-   const eventId=change&&change.id?String(change.id):"";
-   if(eventId)try{localStorage.setItem(eventKey,eventId);}catch{}
-   if(currentType!=="none")try{localStorage.setItem(everKey,"1");}catch{}
+   if(currentType==="general")try{localStorage.setItem(everGeneralKey,"1");}catch{}
+   if(currentType==="special")try{localStorage.setItem(everSpecialKey,"1");}catch{}
    renderCitizenAccount(account);
    loadArchiveDeletionNotices();
   }else{
    window.town2070CurrentCitizenAccount=null;
+   citizenshipLoginBaselineChecked=false;
    renderCitizenAccount(null);
   }
   if(typeof window.updateParticipantStatus==="function")window.updateParticipantStatus();
@@ -255,6 +265,7 @@ async function citizenLogout(){
  try{
   await citizenAuthRequest("logout",{});
   renderCitizenAccount(null);
+  citizenshipLoginBaselineChecked=false;
   if(citizenAuthDialog.open)citizenAuthDialog.close();
   citizenAuthDialog.classList.remove("profile-mode");
   showPage("overview");
