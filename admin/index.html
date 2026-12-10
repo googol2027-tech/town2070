@@ -159,6 +159,11 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
  <div id="adminInquiryList"><p class="muted">문의를 불러오는 중…</p></div>
  <h3>AI 자동 답변 기록(관리자 전용)</h3><div id="inquiryAiLogs"><p class="muted">AI 기록을 불러오는 중…</p></div>
  <h3>금칙어 필터 제한 기록</h3><div id="inquiryFilterLogs"><p class="muted">필터 기록을 불러오는 중…</p></div>
+ <hr style="border:0;border-top:1px solid #e5e9eb;margin:22px 0">
+ <div class="row"><div><h3 style="margin:0">TOWN 2070 AI 지식 베이스</h3><div class="muted">관리자 전용 · AI 문의 안내가 참고하는 전체 문서</div></div><button type="button" class="secondary" id="refreshKnowledgeBase">문서 새로고침</button></div>
+ <label for="knowledgeSearch">문서 검색</label><input id="knowledgeSearch" type="search" placeholder="문서 제목 또는 내용 검색">
+ <div id="knowledgeBaseRevision" class="muted" style="margin:10px 0">문서 버전을 불러오는 중…</div>
+ <div id="knowledgeBaseDocuments"><p class="muted">관리자 인증 후 문서를 불러옵니다.</p></div>
 </div></section><section id="citizenAccountsPanel" class="hidden">
 <div class="card">
  <div class="row"><div><h2>시민 계정 및 시민권 관리</h2><div class="muted">일반시민권·특별시민권 발급과 회수. 특별시민권은 관리자가 직접 부여합니다.</div></div><button type="button" class="secondary" data-back>처음으로</button></div>
@@ -792,6 +797,7 @@ function showAdminSection(section){
  if(target)target.classList.remove("hidden");
  if(section==="events")loadManagedEvents().catch(e=>status(e.message,true));
  if(section==="stats")loadStats().catch(e=>status(e.message,true));
+ if(section==="inquiries")loadAdminKnowledgeBase().catch(e=>status(e.message,true));
  if(section==="display"||section==="citizens")render();
  if(section==="archive"){renderArchiveManager();loadManagedArchiveComments({markSeen:true});}
  if(section==="relationships")renderRelationshipManager();
@@ -962,6 +968,30 @@ $("openCitizenAccounts").addEventListener("click",()=>showAdminSection("citizenA
 $("openSignupPolicy").addEventListener("click",()=>showAdminSection("signupPolicy"));
 $("openInquiries").addEventListener("click",()=>showAdminSection("inquiries"));
 $("refreshInquiries").addEventListener("click",()=>loadAdminInquiries());
+$("refreshKnowledgeBase").addEventListener("click",()=>loadAdminKnowledgeBase());
+$("knowledgeSearch").addEventListener("input",()=>renderKnowledgeBaseDocuments());
+let knowledgeBaseDocuments=[];
+function renderKnowledgeBaseDocuments(){
+ const host=$("knowledgeBaseDocuments");if(!host)return;
+ const q=String($("knowledgeSearch")?.value||"").trim().toLocaleLowerCase("ko-KR");
+ const filtered=knowledgeBaseDocuments.filter(doc=>!q||(doc.title+"\\n"+doc.content).toLocaleLowerCase("ko-KR").includes(q));
+ host.innerHTML=filtered.map(doc=>'<details class="citizen" style="padding:0"><summary class="citizen-summary"><strong>'+usageEscape(doc.title)+'</strong><span>전체 문서 보기</span></summary><div class="citizen-detail"><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 system-ui,-apple-system,sans-serif;margin:0">'+usageEscape(doc.content)+'</pre></div></details>').join("")||'<p class="muted">검색 결과가 없습니다.</p>';
+}
+async function loadAdminKnowledgeBase(){
+ const host=$("knowledgeBaseDocuments"),revision=$("knowledgeBaseRevision");
+ if(!host||!revision)return;
+ host.innerHTML='<p class="muted">관리자 전용 문서를 불러오는 중…</p>';
+ try{
+  const data=await request("/api/admin?action=knowledge-base",{cache:"no-store"});
+  knowledgeBaseDocuments=Array.isArray(data.documents)?data.documents:[];
+  revision.textContent="배포 버전: "+String(data.revision||"확인 불가")+" · 조회 시각: "+new Date(data.generatedAt||Date.now()).toLocaleString("ko-KR");
+  renderKnowledgeBaseDocuments();
+ }catch(error){
+  knowledgeBaseDocuments=[];
+  revision.textContent="문서 조회 실패";
+  host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';
+ }
+}
 async function loadAdminInquiries(){
  const host=$("adminInquiryList"),note=$("inquiryAdminStatus");host.innerHTML='<p class="muted">문의를 불러오는 중…</p>';
  try{
