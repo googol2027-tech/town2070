@@ -1023,7 +1023,7 @@
 
       if (engineWorker) return;
 
-      engineWorker = new Worker("./gomoku-engine-worker.js?v=rapfi-cache-diagnostics-20261211");
+      engineWorker = new Worker("./gomoku-engine-worker.js?v=rapfi-resumable-20261211");
 
       engineWorker.onmessage = event => {
         const data = event.data || {};
