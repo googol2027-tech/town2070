@@ -301,11 +301,15 @@ export default async function handler(req, res) {
         const { error: invitationError } = await supabase.from('town2070_citizen_messages').insert(invitation);
         if (invitationError && invitationError.code !== '23505') throw invitationError;
       }
+      const { count: latestUnreadMessageCount, error: latestUnreadMessageError } = await supabase.from('town2070_citizen_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('recipient_account_id', account.id).eq('sender_type', 'admin').is('read_at', null);
+      if (latestUnreadMessageError) throw latestUnreadMessageError;
       return res.status(200).json({ authenticated: true, account: {
         ...publicAccount(current, visitDays, conversations),
         conversationDays: conversationDayCount,
         specialProgress: { visitDays: specialVisitDays + testSpecialAttendance, conversationDays: specialConversationDays + testSpecialConversation, required: 30 },
-        unreadMessageCount: unreadMessages.count || 0,
+        unreadMessageCount: latestUnreadMessageCount || 0,
         latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null
       } });
     }
