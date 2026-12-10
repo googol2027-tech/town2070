@@ -18,37 +18,118 @@ const ENGINE_FILES = [
 const engineAssetUrls = new Map();
 const engineAssetObjectUrls = new Map();
 
+const ENGINE_DB_NAME = "town2070-rapfi-assets";
+const ENGINE_DB_STORE = "files";
+
+function openEngineDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(ENGINE_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(ENGINE_DB_STORE)) {
+        db.createObjectStore(ENGINE_DB_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB 열기 실패"));
+  });
+}
+
+async function readEngineBlob(db, file) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ENGINE_DB_STORE, "readonly");
+    const request = tx.objectStore(ENGINE_DB_STORE).get(file);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error("IndexedDB 읽기 실패"));
+  });
+}
+
+async function writeEngineBlob(db, file, blob) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ENGINE_DB_STORE, "readwrite");
+    tx.objectStore(ENGINE_DB_STORE).put(blob, file);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("IndexedDB 저장 실패"));
+    tx.onabort = () => reject(tx.error || new Error("IndexedDB 저장 중단"));
+  });
+}
+
 async function loadCachedEngineAssets() {
-  if (!("caches" in self) || typeof URL.createObjectURL !== "function") {
-    throw new Error("이 브라우저는 엔진 파일의 영구 캐시를 지원하지 않습니다. 반복 다운로드 방지를 위해 엔진 실행을 중단했습니다.");
+  if (typeof URL.createObjectURL !== "function") {
+    throw new Error("이 브라우저는 엔진 파일을 불러오는 기능을 지원하지 않습니다.");
   }
 
-  const cache = await caches.open(ENGINE_CACHE_NAME);
+  let cache = null;
+  try {
+    if ("caches" in self) cache = await caches.open(ENGINE_CACHE_NAME);
+  } catch (error) {
+    self.postMessage({type:"log",message:"Cache Storage 열기 실패, IndexedDB 대체 저장소 사용: " + (error.message || error)});
+  }
+
+  let db = null;
+  try {
+    db = await openEngineDb();
+  } catch (error) {
+    self.postMessage({type:"log",message:"IndexedDB 열기 실패: " + (error.message || error)});
+  }
 
   await Promise.all(ENGINE_FILES.map(async file => {
     const url = ENGINE_BASE + file;
-    let response = await cache.match(url);
+    let blob = null;
 
-    if (!response) {
-      // Network is used only on a true cache miss. Do not silently continue
-      // when Cache Storage cannot persist the downloaded asset.
-      response = await fetch(url, { cache: "no-store" });
+    if (cache) {
+      try {
+        const cached = await cache.match(url);
+        if (cached) blob = await cached.blob();
+      } catch (error) {
+        self.postMessage({type:"log",message:"Cache Storage 읽기 실패 (" + file + "): " + (error.message || error)});
+      }
+    }
+
+    if (!blob && db) {
+      try {
+        blob = await readEngineBlob(db, file);
+      } catch (error) {
+        self.postMessage({type:"log",message:"IndexedDB 읽기 실패 (" + file + "): " + (error.message || error)});
+      }
+    }
+
+    if (!blob) {
+      const response = await fetch(url, { cache: "no-store" });
       if (!response || !response.ok) {
         throw new Error("Rapfi 파일 다운로드 실패: " + file + " (HTTP " + (response ? response.status : "응답 없음") + ")");
       }
 
-      await cache.put(url, response.clone());
-    }
+      blob = await response.blob();
+      if (!blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
 
-    const blob = await response.blob();
-    if (!blob.size) {
-      throw new Error("Rapfi 캐시 파일이 비어 있습니다: " + file);
+      // Cache.put can fail on some browser/server response combinations.
+      // Never fail AI initialization for that optional cache write.
+      if (cache) {
+        try {
+          await cache.put(url, new Response(blob, {
+            headers: {"Content-Type": blob.type || "application/octet-stream"}
+          }));
+        } catch (error) {
+          self.postMessage({type:"log",message:"Cache Storage 저장 실패 (" + file + "), IndexedDB로 전환: " + (error.message || error)});
+        }
+      }
+
+      if (db) {
+        try {
+          await writeEngineBlob(db, file, blob);
+        } catch (error) {
+          self.postMessage({type:"log",message:"IndexedDB 저장 실패 (" + file + "): " + (error.message || error)});
+        }
+      }
     }
 
     const objectUrl = URL.createObjectURL(blob);
     engineAssetUrls.set(file, objectUrl);
     engineAssetObjectUrls.set(file, objectUrl);
   }));
+
+  if (db) db.close();
 }
 
 function engineAssetUrl(file) {
