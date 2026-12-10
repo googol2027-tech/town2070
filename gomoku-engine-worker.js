@@ -7,6 +7,55 @@
 const ENGINE_BASE =
   "https://quhppvskgbnvngqmlijj.supabase.co/storage/v1/object/public/gomoku-engine/";
 
+// Cache the large immutable assets inside the dedicated engine Worker itself.
+// This avoids relying on whether a page's Service Worker intercepts Worker fetches.
+const ENGINE_CACHE_NAME = "town2070-rapfi-worker-assets-v1";
+const ENGINE_FILES = [
+  "rapfi-single-simd128.js",
+  "rapfi-single-simd128.wasm",
+  "rapfi-single-simd128.data"
+];
+const engineAssetUrls = new Map();
+const engineAssetObjectUrls = new Map();
+
+async function loadCachedEngineAssets() {
+  if (!("caches" in self) || typeof URL.createObjectURL !== "function") {
+    throw new Error("이 브라우저는 엔진 파일의 영구 캐시를 지원하지 않습니다. 반복 다운로드 방지를 위해 엔진 실행을 중단했습니다.");
+  }
+
+  const cache = await caches.open(ENGINE_CACHE_NAME);
+
+  await Promise.all(ENGINE_FILES.map(async file => {
+    const url = ENGINE_BASE + file;
+    let response = await cache.match(url);
+
+    if (!response) {
+      // Network is used only on a true cache miss. Do not silently continue
+      // when Cache Storage cannot persist the downloaded asset.
+      response = await fetch(url, { cache: "no-store" });
+      if (!response || !response.ok) {
+        throw new Error("Rapfi 파일 다운로드 실패: " + file + " (HTTP " + (response ? response.status : "응답 없음") + ")");
+      }
+
+      await cache.put(url, response.clone());
+    }
+
+    const blob = await response.blob();
+    if (!blob.size) {
+      throw new Error("Rapfi 캐시 파일이 비어 있습니다: " + file);
+    }
+
+    const objectUrl = URL.createObjectURL(blob);
+    engineAssetUrls.set(file, objectUrl);
+    engineAssetObjectUrls.set(file, objectUrl);
+  }));
+}
+
+function engineAssetUrl(file) {
+  const name = String(file || "").split("/").pop();
+  return engineAssetUrls.get(name) || (ENGINE_BASE + file);
+}
+
 let loaderReady = false;
 let loaderError = "";
 let busy = false;
@@ -53,14 +102,13 @@ function isNormalExit(error) {
   );
 }
 
-function loadEngineScript() {
+async function loadEngineScript() {
   if (loaderError) throw new Error(loaderError);
   if (loaderReady) return;
 
   try {
-    importScripts(
-      ENGINE_BASE + "rapfi-single-simd128.js"
-    );
+    await loadCachedEngineAssets();
+    importScripts(engineAssetUrl("rapfi-single-simd128.js"));
 
     if (typeof self.Rapfi !== "function") {
       throw new Error("Rapfi JS 로더를 찾을 수 없습니다.");
@@ -78,11 +126,11 @@ function ensureEngineInstance() {
   if (enginePromise) return enginePromise;
 
   enginePromise = (async () => {
-    loadEngineScript();
+    await loadEngineScript();
 
     const ai = await self.Rapfi({
       noExitRuntime: true,
-      locateFile: file => ENGINE_BASE + file,
+      locateFile: file => engineAssetUrl(file),
 
       onReceiveStdout: line => {
         const raw = String(line || "").trim();
