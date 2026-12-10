@@ -46,7 +46,7 @@ export async function generateInquiryAnswer(category, title, message) {
     '문의 내용:\n' + message
   ].join('\n\n');
   const result = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     contents: prompt,
     config: { maxOutputTokens: 700, temperature: 0.25 }
   });
