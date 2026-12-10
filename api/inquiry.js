@@ -45,12 +45,26 @@ export async function generateInquiryAnswer(category, title, message) {
     '제목: ' + title,
     '문의 내용:\n' + message
   ].join('\n\n');
-  const result = await ai.models.generateContent({
+  const result = await ai.interactions.create({
     model: 'gemini-3.5-flash-lite',
-    contents: prompt,
-    config: { maxOutputTokens: 700, temperature: 0.25 }
+    store: false,
+    input: prompt,
+    generation_config: { max_output_tokens: 700, temperature: 0.25 }
   });
-  const answer = String(result.text || '').trim();
+  const extractText = value => {
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) return value.map(extractText).filter(Boolean).join('\\n');
+    if (!value || typeof value !== 'object') return '';
+    if (typeof value.text === 'string') return value.text;
+    for (const key of ['output_text', 'outputs', 'steps', 'content', 'parts', 'output', 'response', 'message']) {
+      if (value[key] !== undefined) {
+        const found = extractText(value[key]);
+        if (found) return found;
+      }
+    }
+    return '';
+  };
+  const answer = String(extractText(result.steps?.at(-1)) || extractText(result.outputs) || extractText(result)).trim();
   if (!answer) throw new Error('Gemini가 빈 답변을 반환했습니다.');
   return answer.slice(0, 5000);
 }
