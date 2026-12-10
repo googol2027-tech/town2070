@@ -870,9 +870,18 @@ export default async function handler(req, res) {
     if (action === 'citizen-admin-message-delete' && req.method === 'POST') {
       const id = String(req.body?.id || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '메시지 번호가 올바르지 않습니다.' });
-      const { data, error } = await supabase.rpc('town2070_admin_delete_citizen_message_thread', { p_message_id: id });
+      const { data, error } = await supabase.from('town2070_citizen_messages')
+        .delete().eq('id', id).select('id').maybeSingle();
       if (error) throw error;
-      return res.status(200).json({ success: true, deletedMessages: data });
+      if (!data) return res.status(404).json({ error: '삭제할 메시지를 찾을 수 없습니다.' });
+      return res.status(200).json({ success: true, deletedMessages: 1 });
+    }
+
+    if (action === 'citizen-admin-message-delete-all' && req.method === 'POST') {
+      const { data, error } = await supabase.from('town2070_citizen_messages')
+        .delete().not('id', 'is', null).select('id');
+      if (error) throw error;
+      return res.status(200).json({ success: true, deletedMessages: data?.length || 0 });
     }
 
     if (action === 'citizen-admin-message-read' && req.method === 'POST') {
