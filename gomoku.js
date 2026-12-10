@@ -1155,7 +1155,16 @@
       let move;
 
       if (useRapfi) {
-        move = await askRapfiForMove();
+        try {
+          move = await askRapfiForMove();
+        } catch (rapfiError) {
+          console.error("Rapfi failed; using built-in Gomoku AI fallback:", rapfiError);
+          const candidate = chooseAIMove();
+          move = candidate
+            ? [candidate[0],candidate[1]]
+            : null;
+          setStatus("Rapfi 엔진 연결 실패. 기본 AI로 대국을 계속합니다.");
+        }
       } else {
         const candidate = chooseAIMove();
 
