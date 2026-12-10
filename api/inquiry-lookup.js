@@ -23,9 +23,15 @@ export default async function handler(req,res){
   if(!allowed)return res.status(429).json({error:'문의 조회 시도가 많습니다. 한 시간 후 다시 시도해 주세요.'});
   const reference=clean(req.body?.reference,80),password=String(req.body?.password||'');
   if(!reference||password.length<8||password.length>128)return res.status(400).json({error:'문의 번호와 비밀번호를 확인해 주세요.'});
-  const {data,error}=await db().from('town2070_inquiries').select('reference,title,message,ai_answer,status,created_at,password_hash').eq('reference',reference).maybeSingle();
+  const supabase=db();
+  const {data,error}=await supabase.from('town2070_inquiries').select('id,reference,title,message,status,created_at,password_hash,admin_reply').eq('reference',reference).maybeSingle();
   if(error)throw error;
   if(!data||!(await verifyPassword(password,data.password_hash)))return res.status(401).json({error:'문의 번호 또는 비밀번호가 올바르지 않습니다.'});
-  return res.status(200).json({reference:data.reference,title:data.title,message:data.message,aiAnswer:data.ai_answer,status:data.status,createdAt:data.created_at});
+  if(req.body?.action==='delete'){
+   const {error:deleteError}=await supabase.from('town2070_inquiries').delete().eq('id',data.id);
+   if(deleteError)throw deleteError;
+   return res.status(200).json({deleted:true,reference:data.reference});
+  }
+  return res.status(200).json({reference:data.reference,title:data.title,message:data.message,adminReply:data.admin_reply||'',status:data.status,createdAt:data.created_at});
  }catch(error){console.error('Inquiry lookup failed:',error?.message);return res.status(500).json({error:'문의 조회 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'});}
 }
