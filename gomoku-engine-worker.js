@@ -127,6 +127,7 @@ async function downloadEngineAsset(db, file) {
       let response = null;
       let lastError = null;
       let reachedEnd = false;
+      let fatalResponseError = false;
 
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
@@ -147,13 +148,16 @@ async function downloadEngineAsset(db, file) {
 
           const status = response.status;
           try { if (response.body) await response.body.cancel(); } catch (_) {}
-          throw new Error(
+          lastError = new Error(
             status === 200
               ? "서버가 Range 요청 대신 전체 파일 응답(HTTP 200)을 반환했습니다. 전체 다운로드는 차단했습니다."
               : "Rapfi 분할 다운로드 HTTP " + status
           );
+          fatalResponseError = status < 500 && status !== 429;
+          if (fatalResponseError) break;
         } catch (error) {
           lastError = error;
+          if (fatalResponseError) break;
           if (attempt < 3) {
             await new Promise(resolve => setTimeout(resolve, attempt * 800));
           }
