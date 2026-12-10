@@ -225,7 +225,8 @@ async function downloadEngineAsset(db, file) {
               }
             }
 
-            if (subFatal || !subResponse || subResponse.status !== 206) {
+            if (subFatal || !subResponse || subResponse.status !== 206 ||
+                !subBlob || subBlob.size !== expectedSize) {
               throw new Error("Rapfi 소분할 다운로드 실패 [" + subStart + "-" +
                 subEnd + "]: " + (subError && subError.message
                   ? subError.message
