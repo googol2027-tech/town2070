@@ -7,6 +7,13 @@
 const ENGINE_BASE =
   "https://quhppvskgbnvngqmlijj.supabase.co/storage/v1/object/public/gomoku-engine/";
 
+// Immutable Rapfi runtime assets required by the advanced engine.
+const ENGINE_FILES = [
+  "rapfi-single-simd128.js",
+  "rapfi-single-simd128.wasm",
+  "rapfi-single-simd128.data"
+];
+
 // The dedicated engine Worker owns the single persistent IndexedDB asset store.
 const engineAssetUrls = new Map();
 const engineAssetObjectUrls = new Map();
