@@ -44,12 +44,13 @@ export async function generateInquiryAnswer(category, title, message) {
   return answer.slice(0, 5000);
 }
 
-async function writeAiLog(supabase, inquiryId, reference, category, title, message, error) {
+async function writeAiLog(supabase, inquiryId, reference, category, title, message, { status, answer = null, error = null }) {
   const { error: logError } = await supabase.from('town2070_inquiry_ai_logs').insert({
-    inquiry_id: inquiryId, reference, category, title, message,
-    error_message: String(error?.message || error || 'AI 답변 생성 실패').slice(0, 2000)
+    inquiry_id: inquiryId, reference, category, title, message, status,
+    ai_answer: answer,
+    error_message: error ? String(error?.message || error).slice(0, 2000) : null
   });
-  if (logError) console.error('Inquiry AI error log insert failed:', logError.message);
+  if (logError) console.error('Inquiry AI history insert failed:', logError.message);
 }
 
 export default async function handler(req, res) {
@@ -90,9 +91,12 @@ export default async function handler(req, res) {
       aiAnswer = await generateInquiryAnswer(category, title, message);
     } catch (aiError) {
       aiStatus = 'failed';
-      await writeAiLog(supabase, data.id, data.reference, category, title, message, aiError);
+      await writeAiLog(supabase, data.id, data.reference, category, title, message, { status: 'failed', error: aiError });
       console.error('Inquiry AI answer failed:', aiError?.message);
       aiAnswer = '문의가 정상적으로 접수되었습니다. 현재 AI 자동 답변을 생성하지 못했습니다. 관리자 페이지에서 문의를 확인하고 직접 답변할 수 있습니다.';
+    }
+    if (aiStatus === 'success') {
+      await writeAiLog(supabase, data.id, data.reference, category, title, message, { status: 'success', answer: aiAnswer });
     }
     return res.status(201).json({ reference: data.reference, aiAnswer, aiStatus, status: 'new', createdAt: data.created_at });
   } catch (error) {
