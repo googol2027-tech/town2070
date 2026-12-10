@@ -912,6 +912,9 @@ export default async function handler(req, res) {
       const nextType = operation === 'grant_special' ? 'special' : operation === 'revoke_special' ? 'general' : operation === 'grant_general' ? 'general' : 'none';
       const validFrom = operation === 'grant_general' ? ['none'] : operation === 'revoke_general' ? ['general'] : operation === 'grant_special' ? ['none','general','special'] : ['special'];
       if (!validFrom.includes(previous.citizenship_type)) return res.status(409).json({ error: '현재 시민권 상태에서는 실행할 수 없는 작업입니다.' });
+      const { data: previousAudit, error: previousAuditError } = await supabase.from('town2070_citizen_rights_audit')
+        .select('action').eq('account_id', accountId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (previousAuditError) throw previousAuditError;
       const { data: updated, error: updateError } = await supabase.from('town2070_citizen_accounts')
         .update({
           citizenship_type: nextType,
@@ -927,15 +930,22 @@ export default async function handler(req, res) {
         previous_type: previous.citizenship_type, next_type: nextType
       });
       if (auditError) throw auditError;
-      if (['grant_general','grant_special'].includes(operation)) {
-        const label = operation === 'grant_general' ? '일반시민권' : '특별시민권';
-        const { error: messageError } = await supabase.from('town2070_citizen_messages').insert({
-          recipient_account_id: accountId, sender_type: 'admin', message_kind: 'citizenship_issued',
-          subject: label + ' 발급 안내',
-          body: '관리자가 ' + label + '을 발급했습니다. 시민권 상태와 이용 조건은 시민 로그인 화면에서 확인할 수 있습니다.'
-        });
-        if (messageError) console.error('Citizenship issuance message failed:', messageError.message);
-      }
+      const isGrant = ['grant_general','grant_special'].includes(operation);
+      const label = nextType === 'special' || previous.citizenship_type === 'special' ? '특별시민권' : '일반시민권';
+      const isReacquisition = isGrant && previousAudit?.action === (operation === 'grant_special' ? 'revoke_special' : 'revoke_general');
+      const subject = isGrant
+        ? label + (isReacquisition ? ' 재취득 안내' : ' 발급 안내')
+        : label + ' 박탈 안내';
+      const body = isGrant
+        ? (isReacquisition
+          ? '축하합니다. 박탈되었던 ' + label + 을 다시 취득했습니다. 시민권이 재취득되었습니다.'
+          : '축하합니다. 관리자가 ' + label + '을 발급했습니다. 시민권 상태와 이용 조건은 시민 로그인 화면에서 확인할 수 있습니다.')
+        : '관리자 결정에 따라 ' + label + '이 박탈되었습니다.' + (nextType === 'general' ? ' 일반시민권은 유지됩니다.' : ' 현재 계정은 방문자 상태입니다.');
+      const { error: messageError } = await supabase.from('town2070_citizen_messages').insert({
+        recipient_account_id: accountId, sender_type: 'admin', message_kind: 'citizenship_issued',
+        subject, body
+      });
+      if (messageError) console.error('Citizenship status message failed:', messageError.message);
       return res.status(200).json({ account: updated });
     }
 
