@@ -228,10 +228,10 @@ async function refreshCitizenAccount(){
      showCitizenshipStatusNotice(account,noticeKind,occurredAt);
     }
     try{localStorage.setItem(stateKey,currentType);}catch{}
+    if(currentType==="general")try{localStorage.setItem(everGeneralKey,"1");}catch{}
+    if(currentType==="special")try{localStorage.setItem(everSpecialKey,"1");}catch{}
     citizenshipLoginBaselineChecked=true;
    }
-   if(currentType==="general")try{localStorage.setItem(everGeneralKey,"1");}catch{}
-   if(currentType==="special")try{localStorage.setItem(everSpecialKey,"1");}catch{}
    renderCitizenAccount(account);
    loadArchiveDeletionNotices();
   }else{
