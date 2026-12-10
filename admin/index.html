@@ -804,7 +804,7 @@ async function loadCitizenAdminMessages(){
     status("메시지 전체 삭제를 완료했습니다. ("+Number(result.deletedMessages||0)+"개 메시지)");
     await loadCitizenAdminMessages();await loadCitizenAccounts();
    }catch(error){status(error.message,true);button.disabled=false;}
-  }));
+  });
   host.querySelectorAll("[data-admin-message-read]").forEach(button=>button.addEventListener("click",async()=>{
    button.disabled=true;try{await request("/api/admin?action=citizen-admin-message-read",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageRead})});await loadCitizenAdminMessages();}catch(error){status(error.message,true);button.disabled=false;}
   }));
