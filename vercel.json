@@ -8,7 +8,12 @@
   ],
   "functions": {
     "api/admin.js": {
-      "includeFiles": ".github/town2070-knowledge/**"
+      "includeFiles": ".github/town2070-knowledge/**",
+      "maxDuration": 60
+    },
+    "api/inquiry.js": {
+      "includeFiles": ".github/town2070-knowledge/**",
+      "maxDuration": 60
     }
   }
 }
