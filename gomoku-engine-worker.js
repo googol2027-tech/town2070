@@ -187,9 +187,27 @@ async function loadEngineScript() {
   if (loaderError) throw new Error(loaderError);
   if (loaderReady) return;
 
+  let cachedAssetsReady = false;
+
   try {
     await loadCachedEngineAssets();
-    importScripts(engineAssetUrl("rapfi-single-simd128.js"));
+    cachedAssetsReady = ENGINE_FILES.every(file => engineAssetUrls.has(file));
+  } catch (error) {
+    // Pre-fetching is an optimization, not a prerequisite for the engine.
+    // Restore the original direct-loading path if fetch/CORS/network access
+    // or either browser storage API fails.
+    self.postMessage({
+      type:"log",
+      message:"Rapfi 사전 캐시 로딩 실패. 기존 네트워크 로딩으로 전환합니다: " + errorText(error)
+    });
+  }
+
+  try {
+    const loaderUrl = cachedAssetsReady
+      ? engineAssetUrl("rapfi-single-simd128.js")
+      : ENGINE_BASE + "rapfi-single-simd128.js";
+
+    importScripts(loaderUrl);
 
     if (typeof self.Rapfi !== "function") {
       throw new Error("Rapfi JS 로더를 찾을 수 없습니다.");
