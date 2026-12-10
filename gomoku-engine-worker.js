@@ -63,7 +63,7 @@ async function loadCachedEngineAssets() {
   try {
     if ("caches" in self) cache = await caches.open(ENGINE_CACHE_NAME);
   } catch (error) {
-    self.postMessage({type:"log",message:"Cache Storage 열기 실패, IndexedDB 대체 저장소 사용: " + (error.message || error)});
+    self.postMessage({type:"log",message:"Cache Storage 열기 실패: " + (error.message || error)});
   }
 
   let db = null;
@@ -73,68 +73,88 @@ async function loadCachedEngineAssets() {
     self.postMessage({type:"log",message:"IndexedDB 열기 실패: " + (error.message || error)});
   }
 
-  await Promise.all(ENGINE_FILES.map(async file => {
-    const url = ENGINE_BASE + file;
-    let blob = null;
+  if (!cache && !db) {
+    throw new Error("엔진 파일을 보관할 브라우저 저장소를 사용할 수 없습니다. 재다운로드 방지를 위해 원격 우회 로딩을 중단했습니다.");
+  }
 
-    if (cache) {
-      try {
-        const cached = await cache.match(url);
-        if (cached) blob = await cached.blob();
-      } catch (error) {
-        self.postMessage({type:"log",message:"Cache Storage 읽기 실패 (" + file + "): " + (error.message || error)});
-      }
-    }
+  try {
+    for (const file of ENGINE_FILES) {
+      const url = ENGINE_BASE + file;
+      let blob = null;
 
-    if (!blob && db) {
-      try {
-        blob = await readEngineBlob(db, file);
-      } catch (error) {
-        self.postMessage({type:"log",message:"IndexedDB 읽기 실패 (" + file + "): " + (error.message || error)});
-      }
-    }
-
-    if (!blob) {
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response || !response.ok) {
-        throw new Error("Rapfi 파일 다운로드 실패: " + file + " (HTTP " + (response ? response.status : "응답 없음") + ")");
-      }
-
-      blob = await response.blob();
-      if (!blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
-
-      // Cache.put can fail on some browser/server response combinations.
-      // Never fail AI initialization for that optional cache write.
       if (cache) {
         try {
-          await cache.put(url, new Response(blob, {
-            headers: {"Content-Type": blob.type || "application/octet-stream"}
-          }));
+          const cached = await cache.match(url);
+          if (cached) blob = await cached.blob();
         } catch (error) {
-          self.postMessage({type:"log",message:"Cache Storage 저장 실패 (" + file + "), IndexedDB로 전환: " + (error.message || error)});
+          self.postMessage({type:"log",message:"Cache Storage 읽기 실패 (" + file + "): " + (error.message || error)});
         }
       }
 
-      if (db) {
+      if ((!blob || !blob.size) && db) {
         try {
-          await writeEngineBlob(db, file, blob);
+          blob = await readEngineBlob(db, file);
         } catch (error) {
-          self.postMessage({type:"log",message:"IndexedDB 저장 실패 (" + file + "): " + (error.message || error)});
+          self.postMessage({type:"log",message:"IndexedDB 읽기 실패 (" + file + "): " + (error.message || error)});
         }
       }
+
+      if (!blob || !blob.size) {
+        // Use the browser's normal HTTP cache. The durable Cache Storage /
+        // IndexedDB copies below are the primary reuse mechanism.
+        const response = await fetch(url);
+        if (!response || !response.ok) {
+          throw new Error("Rapfi 파일 다운로드 실패: " + file + " (HTTP " + (response ? response.status : "응답 없음") + ")");
+        }
+
+        blob = await response.blob();
+        if (!blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
+
+        let persisted = false;
+
+        if (cache) {
+          try {
+            await cache.put(url, new Response(blob, {
+              headers: {"Content-Type": blob.type || "application/octet-stream"}
+            }));
+            const saved = await cache.match(url);
+            persisted = !!saved && (Number(saved.headers.get("content-length")) > 0 || (await saved.clone().blob()).size > 0);
+          } catch (error) {
+            self.postMessage({type:"log",message:"Cache Storage 저장/검증 실패 (" + file + "): " + (error.message || error)});
+          }
+        }
+
+        if (db) {
+          try {
+            await writeEngineBlob(db, file, blob);
+            const savedBlob = await readEngineBlob(db, file);
+            if (savedBlob && savedBlob.size > 0) persisted = true;
+          } catch (error) {
+            self.postMessage({type:"log",message:"IndexedDB 저장/검증 실패 (" + file + "): " + (error.message || error)});
+          }
+        }
+
+        if (!persisted) {
+          throw new Error("Rapfi 파일을 영구 캐시에 저장하지 못했습니다: " + file + ". 반복 다운로드를 막기 위해 엔진 실행을 중단했습니다.");
+        }
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      engineAssetUrls.set(file, objectUrl);
+      engineAssetObjectUrls.set(file, objectUrl);
     }
-
-    const objectUrl = URL.createObjectURL(blob);
-    engineAssetUrls.set(file, objectUrl);
-    engineAssetObjectUrls.set(file, objectUrl);
-  }));
-
-  if (db) db.close();
+  } finally {
+    if (db) db.close();
+  }
 }
 
 function engineAssetUrl(file) {
   const name = String(file || "").split("/").pop();
-  return engineAssetUrls.get(name) || (ENGINE_BASE + file);
+  const cachedUrl = engineAssetUrls.get(name);
+  if (!cachedUrl) {
+    throw new Error("엔진 파일이 로컬 캐시에 없습니다: " + name + ". 원격 우회 다운로드는 차단했습니다.");
+  }
+  return cachedUrl;
 }
 
 let loaderReady = false;
@@ -187,27 +207,17 @@ async function loadEngineScript() {
   if (loaderError) throw new Error(loaderError);
   if (loaderReady) return;
 
-  let cachedAssetsReady = false;
-
   try {
     await loadCachedEngineAssets();
-    cachedAssetsReady = ENGINE_FILES.every(file => engineAssetUrls.has(file));
-  } catch (error) {
-    // Pre-fetching is an optimization, not a prerequisite for the engine.
-    // Restore the original direct-loading path if fetch/CORS/network access
-    // or either browser storage API fails.
-    self.postMessage({
-      type:"log",
-      message:"Rapfi 사전 캐시 로딩 실패. 기존 네트워크 로딩으로 전환합니다: " + errorText(error)
-    });
-  }
 
-  try {
-    const loaderUrl = cachedAssetsReady
-      ? engineAssetUrl("rapfi-single-simd128.js")
-      : ENGINE_BASE + "rapfi-single-simd128.js";
+    const missing = ENGINE_FILES.filter(file => !engineAssetUrls.has(file));
+    if (missing.length) {
+      throw new Error("엔진 캐시에 없는 파일: " + missing.join(", "));
+    }
 
-    importScripts(loaderUrl);
+    // Always execute the JS loader from the verified local blob URL.
+    // Never fall back to direct network importScripts().
+    importScripts(engineAssetUrl("rapfi-single-simd128.js"));
 
     if (typeof self.Rapfi !== "function") {
       throw new Error("Rapfi JS 로더를 찾을 수 없습니다.");
