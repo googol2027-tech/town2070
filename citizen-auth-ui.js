@@ -53,12 +53,13 @@ function renderCitizenAccount(account){
  const openButton=$citizen("citizenAuthOpen"),summary=$citizen("citizenAccountSummary");
  if(!account){openButton.classList.remove("hidden");summary.classList.add("hidden");return;}
  openButton.classList.add("hidden");summary.classList.remove("hidden");
+ const isSpecial=account.citizenshipType==="special";
  const isGeneral=account.citizenshipType==="general";
  const visitRequired=isGeneral?30:7, talkRequired=isGeneral?30:7;
  const progress=isGeneral?(account.specialProgress||{visitDays:0,conversationDays:0}):{visitDays:account.visitDays||0,conversationDays:account.conversationDays||0};
  const unread=Number(account.unreadMessageCount||0);
  summary.innerHTML='<strong>'+escapeHtml(account.nickname||account.username)+'</strong> · '+citizenshipLabel(account.citizenshipType)+
-  '<small>'+ (isGeneral?'특별시민 후보 조건':'일반시민권 취득 조건') +' · 출석 '+Number(progress.visitDays||0)+'/'+visitRequired+'일 · 하루 1회 대화 '+Number(progress.conversationDays||0)+'/'+talkRequired+'일</small>'+
+  (isSpecial?'<small>특별시민권이 발급되었습니다.</small>':'<small>'+ (isGeneral?'특별시민 후보 조건':'일반시민권 취득 조건') +' · 출석 '+Number(progress.visitDays||0)+'/'+visitRequired+'일 · 하루 1회 대화 '+Number(progress.conversationDays||0)+'/'+talkRequired+'일</small>')+
   (account.citizenshipType==="special"?'<button type="button" id="citizenEventOpen">도시 사건 등록</button>':'')+
   '<button type="button" id="citizenProfileOpen">개인정보 수정 · 메시지함'+(unread?' <span class="admin-unread-badge">'+(unread>99?'99+':unread)+'</span>':'')+'</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
  if(account.citizenshipType==="special")$citizen("citizenEventOpen").addEventListener("click",openCitizenEventDialog);
