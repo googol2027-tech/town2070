@@ -309,7 +309,14 @@ function ensureEngineInstance() {
     return ai;
   })().catch(error => {
     enginePromise = null;
-    throw error;
+    const detail = errorText(error);
+    const wrapped = new Error(
+      "Rapfi 초기화 실패 [" + rapfiLoadStage + "]\\n" + detail
+    );
+    wrapped.stack = wrapped.message + (error && error.stack
+      ? "\\n원본 스택:\\n" + error.stack
+      : "");
+    throw wrapped;
   });
 
   return enginePromise;
