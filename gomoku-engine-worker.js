@@ -21,6 +21,22 @@ const engineAssetObjectUrls = new Map();
 const ENGINE_DB_NAME = "town2070-rapfi-assets";
 const ENGINE_DB_STORE = "files";
 
+// Track the exact asset-loading phase and URL behind browser "Failed to fetch".
+let rapfiLoadStage = "워커 시작";
+const nativeWorkerFetch = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  const requestedUrl = typeof input === "string" ? input :
+    (input && input.url ? input.url : String(input));
+  try {
+    return await nativeWorkerFetch(input, init);
+  } catch (error) {
+    throw new Error(
+      "Rapfi 네트워크 요청 실패 [" + rapfiLoadStage + "] URL: " +
+      requestedUrl + " / 원인: " + (error && error.message ? error.message : String(error))
+    );
+  }
+};
+
 function openEngineDb() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(ENGINE_DB_NAME, 1);
@@ -86,7 +102,7 @@ async function loadCachedEngineAssets() {
     throw new Error("이 브라우저는 엔진 파일을 불러오는 기능을 지원하지 않습니다.");
   }
 
-  const db = await openEngineDb();
+  rapfiLoadStage = "IndexedDB 설치 정보 확인";\n  const db = await openEngineDb();
   try {
     const installMeta = await readEngineInstallMeta(db);
     const isInstalled = !!(installMeta && installMeta.complete === true);
@@ -116,14 +132,14 @@ async function loadCachedEngineAssets() {
     for (const file of ENGINE_FILES) {
       let blob = await readEngineBlob(db, file);
       if (!blob || !blob.size) {
-        const response = await fetch(ENGINE_BASE + file, {cache: "default"});
+        rapfiLoadStage = "최초 설치 파일 다운로드: " + file;\n        const response = await fetch(ENGINE_BASE + file, {cache: "default"});
         if (!response || !response.ok) {
           throw new Error("Rapfi 최초 설치 다운로드 실패: " + file +
             " (HTTP " + (response ? response.status : "응답 없음") + ")");
         }
         blob = await response.blob();
         if (!blob || !blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
-        await writeEngineBlob(db, file, blob);
+        rapfiLoadStage = "IndexedDB 파일 저장: " + file;\n        await writeEngineBlob(db, file, blob);
         blob = await readEngineBlob(db, file);
         if (!blob || !blob.size) {
           throw new Error("Rapfi 파일 영구 저장 검증 실패: " + file);
@@ -222,7 +238,7 @@ async function loadEngineScript() {
       throw new Error("엔진 캐시에 없는 파일: " + missing.join(", "));
     }
 
-    // Always execute the JS loader from the verified local blob URL.
+    rapfiLoadStage = "로컬 JS 로더 실행";\n    // Always execute the JS loader from the verified local blob URL.
     // Never fall back to direct network importScripts().
     importScripts(engineAssetUrl("rapfi-single-simd128.js"));
 
@@ -244,7 +260,7 @@ function ensureEngineInstance() {
   enginePromise = (async () => {
     await loadEngineScript();
 
-    const ai = await self.Rapfi({
+    rapfiLoadStage = "WASM 및 NNUE 데이터 초기화";\n    const ai = await self.Rapfi({
       noExitRuntime: true,
       locateFile: file => engineAssetUrl(file),
 
@@ -283,7 +299,7 @@ function ensureEngineInstance() {
       throw new Error("Rapfi 초기화 후 sendCommand를 찾을 수 없습니다.");
     }
 
-    engineInstance = ai;
+    rapfiLoadStage = "Rapfi 엔진 준비 완료";\n    engineInstance = ai;
     return ai;
   })().catch(error => {
     enginePromise = null;
@@ -294,7 +310,7 @@ function ensureEngineInstance() {
 }
 
 async function calculateMove(data) {
-  const ai = await ensureEngineInstance();
+  rapfiLoadStage = "Rapfi 수 계산";\n  const ai = await ensureEngineInstance();
   const output = {
     latestMove:null,
     acceptingMoveOutput:false,
