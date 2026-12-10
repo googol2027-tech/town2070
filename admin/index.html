@@ -984,7 +984,7 @@ async function loadAdminInquiries(){
   }));
   host.querySelectorAll("[data-check-inquiry-ai]").forEach(button=>button.addEventListener("click",async()=>{
    const id=button.dataset.checkInquiryAi;button.disabled=true;note.textContent="Gemini AI 답변을 점검하고 있습니다…";
-   try{const result=await request("/api/admin?action=inquiry-ai-check",{method:"POST",body:JSON.stringify({id})});alert("AI 점검 성공\n\n"+result.answer);note.textContent="AI 답변 점검 성공 · "+new Date(result.checkedAt).toLocaleString("ko-KR");}
+   try{const result=await request("/api/admin?action=inquiry-ai-check",{method:"POST",body:JSON.stringify({id})});alert("AI 점검 성공\n\n"+result.answer);note.textContent="AI 답변 점검 성공 · "+new Date(result.checkedAt).toLocaleString("ko-KR");await loadInquiryAiLogs();}
    catch(error){note.textContent=error.message;await loadInquiryAiLogs();}
    finally{button.disabled=false;}
   }));
