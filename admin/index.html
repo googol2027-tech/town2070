@@ -801,7 +801,7 @@ async function loadCitizenAdminMessages(){
   }));
   host.querySelectorAll("[data-admin-reply-to]").forEach(button=>button.addEventListener("click",()=>{
    $("citizenMessageRecipient").value=button.dataset.adminReplyTo;
-   $("citizenMessageSubject").value="재발신: "+String(button.dataset.replySubject||"").replace(/^(?:(?:re|재발신)\\s*:\\s*)+/i,"").trim();
+   $("citizenMessageSubject").value="재발신: "+String(button.dataset.replySubject||"").replace(/^(?:(?:re|재발신)\s*:\s*)+/i,"").trim();
    $("citizenMessageBody").focus();
    $("citizenMessageBody").dataset.parentMessageId=button.dataset.parentMessage;
   }));
