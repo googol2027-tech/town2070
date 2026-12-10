@@ -269,10 +269,18 @@ export default async function handler(req, res) {
         if (error) throw error;
         if (data) {
           current = data;
+          const { error: auditInsertError } = await supabase.from('town2070_citizen_rights_audit').insert({
+            account_id: account.id, actor: 'system', action: 'grant_general',
+            previous_type: 'none', next_type: 'general'
+          });
+          if (auditInsertError) throw auditInsertError;
+          const reacquired = latestRightsChange?.action === 'revoke_general';
           const { error: issuanceMessageError } = await supabase.from('town2070_citizen_messages').insert({
             recipient_account_id: account.id, sender_type: 'admin', message_kind: 'citizenship_issued',
-            subject: '일반시민권 발급 안내',
-            body: '축하합니다. 7일 출석과 서로 다른 7일 대화 조건을 충족하여 일반시민권이 자동 발급되었습니다. 일반시민 로그인 화면에서 특별시민 후보 조건을 확인할 수 있습니다.'
+            subject: reacquired ? '일반시민권 재취득 안내' : '일반시민권 발급 안내',
+            body: reacquired
+              ? '축하합니다. 박탈되었던 일반시민권을 다시 취득했습니다.'
+              : '축하합니다. 7일 출석과 서로 다른 7일 대화 조건을 충족하여 일반시민권이 자동 발급되었습니다. 일반시민 로그인 화면에서 특별시민 후보 조건을 확인할 수 있습니다.'
           });
           if (issuanceMessageError) console.error('Automatic general citizenship message failed:', issuanceMessageError.message);
         }
@@ -301,6 +309,10 @@ export default async function handler(req, res) {
         const { error: invitationError } = await supabase.from('town2070_citizen_messages').insert(invitation);
         if (invitationError && invitationError.code !== '23505') throw invitationError;
       }
+      const { data: finalRightsChange, error: finalRightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
+        .select('id,action,previous_type,next_type,created_at')
+        .eq('account_id', account.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (finalRightsAuditError) throw finalRightsAuditError;
       const { count: latestUnreadMessageCount, error: latestUnreadMessageError } = await supabase.from('town2070_citizen_messages')
         .select('id', { count: 'exact', head: true })
         .eq('recipient_account_id', account.id).eq('sender_type', 'admin').is('read_at', null);
@@ -310,7 +322,7 @@ export default async function handler(req, res) {
         conversationDays: conversationDayCount,
         specialProgress: { visitDays: specialVisitDays + testSpecialAttendance, conversationDays: specialConversationDays + testSpecialConversation, required: 30 },
         unreadMessageCount: latestUnreadMessageCount || 0,
-        latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null
+        latestRightsChange: finalRightsChange ? { id: finalRightsChange.id, action: finalRightsChange.action, previousType: finalRightsChange.previous_type, nextType: finalRightsChange.next_type, occurredAt: finalRightsChange.created_at } : null
       } });
     }
     return res.status(404).json({ error: '요청한 시민 계정 기능을 찾을 수 없습니다.' });
