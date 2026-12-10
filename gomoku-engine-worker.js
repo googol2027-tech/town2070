@@ -168,8 +168,17 @@ async function downloadEngineAsset(db, file) {
       }
 
       if (response && response.status === 206) {
-        chunk = await response.blob();
-      } else {
+        try {
+          chunk = await response.blob();
+        } catch (error) {
+          // A 206 response can still fail while its body is being streamed.
+          // Treat that as a transport failure and use the resumable 1 MiB path.
+          lastError = new Error("Rapfi 분할 응답 본문 읽기 실패: " +
+            (error && error.message ? error.message : String(error)));
+          chunk = null;
+        }
+      }
+      if (!chunk) {
         // Only transport failures and retryable server responses reach this path.
         // Each 1 MiB subrange is persisted independently, so a later retry
         // resumes at the first missing subrange instead of downloading it again.
@@ -223,13 +232,24 @@ async function downloadEngineAsset(db, file) {
                   : (lastError && lastError.message ? lastError.message : "응답 없음")));
             }
 
-            subBlob = await subResponse.blob();
-            if (!subBlob || subBlob.size !== expectedSize) {
-              throw new Error("Rapfi 소분할 크기 불일치 [" + subStart + "-" +
-                subEnd + "]: 예상 " + expectedSize + ", 실제 " +
-                (subBlob ? subBlob.size : 0));
+            try {
+              subBlob = await subResponse.blob();
+              if (!subBlob || subBlob.size !== expectedSize) {
+                throw new Error("Rapfi 소분할 크기 불일치 [" + subStart + "-" +
+                  subEnd + "]: 예상 " + expectedSize + ", 실제 " +
+                  (subBlob ? subBlob.size : 0));
+              }
+              await writeEngineBlob(db, subKey, subBlob);
+              subError = null;
+              break;
+            } catch (error) {
+              subBlob = null;
+              subError = new Error("Rapfi 소분할 본문 처리 실패: " +
+                (error && error.message ? error.message : String(error)));
+              if (subAttempt < 3) {
+                await new Promise(resolve => setTimeout(resolve, subAttempt * 800));
+              }
             }
-            await writeEngineBlob(db, subKey, subBlob);
           }
           fallbackChunks.push(subBlob);
         }
