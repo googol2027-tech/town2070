@@ -267,7 +267,15 @@ export default async function handler(req, res) {
           .eq('id', account.id).eq('citizenship_type', 'none')
           .select('id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at').maybeSingle();
         if (error) throw error;
-        if (data) current = data;
+        if (data) {
+          current = data;
+          const { error: issuanceMessageError } = await supabase.from('town2070_citizen_messages').insert({
+            recipient_account_id: account.id, sender_type: 'admin', message_kind: 'citizenship_issued',
+            subject: '일반시민권 발급 안내',
+            body: '축하합니다. 7일 출석과 서로 다른 7일 대화 조건을 충족하여 일반시민권이 자동 발급되었습니다. 일반시민 로그인 화면에서 특별시민 후보 조건을 확인할 수 있습니다.'
+          });
+          if (issuanceMessageError) console.error('Automatic general citizenship message failed:', issuanceMessageError.message);
+        }
       }
       const specialVisitDays = specialVisits.count || 0;
       const specialConversationDays = realConversationDays;
