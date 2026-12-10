@@ -1030,7 +1030,7 @@
 
         if (data.type === "ready") {
           engineReady = true;
-          setStatus("Rapfi 렌주 엔진 준비 완료. 대국을 진행합니다.");
+          setStatus("Rapfi 렌주 엔진 준비 완료 (" + (data.build || "버전 미확인") + "). 대국을 진행합니다.");
           return;
         }
 
