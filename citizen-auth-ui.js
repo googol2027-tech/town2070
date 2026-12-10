@@ -309,14 +309,14 @@ async function loadCitizenInbox(){
    const date=document.createElement("small");date.style.cssText="font-size:10px;color:#73818c;white-space:nowrap";
    const parsedDate=new Date(message.created_at);date.textContent=Number.isNaN(parsedDate.getTime())?"":parsedDate.toLocaleString("ko-KR");
    head.append(subject,date);
-   const body=document.createElement("p");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.7;color:#52616b;margin:8px 0 0";body.textContent=message.body||"";
+   const body=document.createElement("p");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;letter-spacing:normal;word-spacing:normal;color:#52616b;margin:6px 0 0";body.textContent=message.body||"";
    card.append(head,body);
    if(message.sender_type==="admin" && message.message_kind==="special_invitation"){
     const invite=document.createElement("strong");invite.textContent="특별시민 후보 공모 제안";invite.style.cssText="display:block;margin-top:8px;color:#245b6e;font-size:11px";card.append(invite);
    }
    if(message.sender_type==="admin"){
-    const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:6px;margin-top:10px";
-    const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="Re: "+(message.subject||"관리자 메시지");replyTitle.setAttribute("aria-label","답장 제목");
+    const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:5px;margin-top:8px";
+    const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="재발신: "+String(message.subject||"관리자 메시지").replace(/^(?:(?:re|재발신)\\s*:\\s*)+/i,"").trim();replyTitle.setAttribute("aria-label","답장 제목");
     const replyBody=document.createElement("textarea");replyBody.maxLength=5000;replyBody.required=true;replyBody.placeholder="관리자에게 답장을 작성하세요.";replyBody.setAttribute("aria-label","답장 내용");
     const replyButton=document.createElement("button");replyButton.type="submit";replyButton.className="secondary";replyButton.textContent="관리자에게 답장";
     const replyStatus=document.createElement("small");replyStatus.style.color="#a43f3f";
