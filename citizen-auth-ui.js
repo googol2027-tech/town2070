@@ -300,6 +300,19 @@ async function loadCitizenInbox(){
   status.textContent=messages.length
    ? "전체 "+messages.length+"건 · 읽지 않은 메시지 "+Number(data.unreadCount||0)+"건"
    : "받은 메시지가 없습니다.";
+  const deleteAll=document.createElement("button");
+  deleteAll.type="button";deleteAll.className="secondary";deleteAll.textContent="메시지함 전체 삭제";
+  deleteAll.style.cssText="margin:0 0 8px";
+  deleteAll.addEventListener("click",async()=>{
+   if(!confirm("받은 메시지와 내가 보낸 답장을 모두 영구 삭제합니다. 복구할 수 없습니다. 전체 삭제할까요?"))return;
+   deleteAll.disabled=true;
+   try{
+    const removed=await fetch("/api/citizen-messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete-all"})});
+    const result=await removed.json();if(!removed.ok)throw new Error(result.error||"메시지 전체 삭제에 실패했습니다.");
+    await loadCitizenInbox();
+   }catch(error){status.textContent=error.message;deleteAll.disabled=false;}
+  });
+  list.append(deleteAll);
   if(!messages.length)return;
   messages.forEach(message=>{
    const card=document.createElement("article");
@@ -314,7 +327,10 @@ async function loadCitizenInbox(){
    if(message.sender_type==="admin" && message.message_kind==="special_invitation"){
     const invite=document.createElement("strong");invite.textContent="특별시민 후보 공모 제안";invite.style.cssText="display:block;margin-top:8px;color:#245b6e;font-size:11px";card.append(invite);
    }
-   if(message.sender_type==="admin" && currentCitizenAccount?.citizenshipType==="special"){
+   const specialProgress=currentCitizenAccount?.specialProgress||{};
+   const canReplyToAdmin=currentCitizenAccount?.citizenshipType==="special"||
+    (currentCitizenAccount?.citizenshipType==="general"&&Number(specialProgress.visitDays||0)>=30&&Number(specialProgress.conversationDays||0)>=30);
+   if(message.sender_type==="admin" && canReplyToAdmin){
     const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:5px;margin-top:8px";
     const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="재발신: "+String(message.subject||"관리자 메시지").replace(/^(?:(?:re|재발신)\s*:\s*)+/i,"").trim();replyTitle.setAttribute("aria-label","답장 제목");
     const replyBody=document.createElement("textarea");replyBody.maxLength=5000;replyBody.required=true;replyBody.placeholder="관리자에게 답장을 작성하세요.";replyBody.setAttribute("aria-label","답장 내용");
@@ -332,6 +348,17 @@ async function loadCitizenInbox(){
     });
     card.append(replyForm);
    }
+   const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.className="secondary";deleteButton.textContent="이 메시지 삭제";deleteButton.style.cssText="margin:8px 0 0 6px";
+   deleteButton.addEventListener("click",async()=>{
+    if(!confirm("이 메시지만 영구 삭제합니다. 연결된 답장 등 다른 메시지는 유지됩니다. 삭제할까요?"))return;
+    deleteButton.disabled=true;
+    try{
+     const removed=await fetch("/api/citizen-messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:message.id})});
+     const result=await removed.json();if(!removed.ok)throw new Error(result.error||"메시지를 삭제하지 못했습니다.");
+     await loadCitizenInbox();
+    }catch(error){status.textContent=error.message;deleteButton.disabled=false;}
+   });
+   card.append(deleteButton);
    if(!message.read_at){
     const readButton=document.createElement("button");readButton.type="button";readButton.className="secondary";readButton.textContent="읽음으로 표시";readButton.style.marginTop="8px";
     readButton.addEventListener("click",async()=>{
