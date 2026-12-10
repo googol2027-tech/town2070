@@ -987,38 +987,12 @@
         );
       }
 
-      // Install and activate the service worker before starting Rapfi.
-      // It keeps the three large engine assets in persistent browser Cache Storage.
+      // Register the pass-through worker to replace any older cache worker.
+      // Do not wait for service-worker control before starting Rapfi.
       if ("serviceWorker" in navigator) {
-        try {
-          await navigator.serviceWorker.register("/town2070-sw.js", {
-            scope: "/"
-          });
-          await navigator.serviceWorker.ready;
-
-          if (!navigator.serviceWorker.controller) {
-            await new Promise(resolve => {
-              let settled = false;
-              const finish = () => {
-                if (settled) return;
-                settled = true;
-                navigator.serviceWorker.removeEventListener(
-                  "controllerchange",
-                  finish
-                );
-                resolve();
-              };
-              navigator.serviceWorker.addEventListener(
-                "controllerchange",
-                finish,
-                {once:true}
-              );
-              setTimeout(finish, 5000);
-            });
-          }
-        } catch (error) {
-          console.warn("Rapfi asset cache service worker unavailable:", error);
-        }
+        navigator.serviceWorker.register("/town2070-sw.js", {scope:"/"}).catch(error => {
+          console.warn("Service worker registration skipped:", error);
+        });
       }
 
       if (engineWorker) return;
