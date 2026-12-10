@@ -11,7 +11,9 @@ create table if not exists public.town2070_inquiry_ai_logs (
   category text,
   title text,
   message text,
-  error_message text not null,
+  status text not null default 'failed' check (status in ('success','failed')),
+  ai_answer text,
+  error_message text,
   created_at timestamptz not null default now()
 );
 create index if not exists town2070_inquiry_ai_logs_created_idx
@@ -19,3 +21,18 @@ create index if not exists town2070_inquiry_ai_logs_created_idx
 alter table public.town2070_inquiry_ai_logs enable row level security;
 revoke all on public.town2070_inquiry_ai_logs from anon, authenticated;
 grant all privileges on public.town2070_inquiry_ai_logs to service_role;
+
+-- 문의 작성 단계에서 공통 콘텐츠 필터가 차단한 기록(관리자 전용)
+create table if not exists public.town2070_inquiry_moderation_logs (
+  id uuid primary key default gen_random_uuid(),
+  category text,
+  title text,
+  message text,
+  reason text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists town2070_inquiry_moderation_logs_created_idx
+  on public.town2070_inquiry_moderation_logs(created_at desc);
+alter table public.town2070_inquiry_moderation_logs enable row level security;
+revoke all on public.town2070_inquiry_moderation_logs from anon, authenticated;
+grant all privileges on public.town2070_inquiry_moderation_logs to service_role;
