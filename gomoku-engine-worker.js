@@ -54,34 +54,101 @@ async function writeEngineBlob(db, file, blob) {
   });
 }
 
+async function readEngineInstallMeta(db) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ENGINE_DB_STORE, "readonly");
+    const request = tx.objectStore(ENGINE_DB_STORE).get("__rapfi_install_meta__");
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error("Rapfi 설치 정보 읽기 실패"));
+  });
+}
+
+async function writeEngineInstallMeta(db, meta) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ENGINE_DB_STORE, "readwrite");
+    tx.objectStore(ENGINE_DB_STORE).put(meta, "__rapfi_install_meta__");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Rapfi 설치 정보 저장 실패"));
+    tx.onabort = () => reject(tx.error || new Error("Rapfi 설치 정보 저장 중단"));
+  });
+}
+
+async function sha256Blob(blob) {
+  if (!self.crypto || !self.crypto.subtle) {
+    throw new Error("이 브라우저에서는 엔진 파일 무결성을 확인할 수 없습니다.");
+  }
+  const digest = await self.crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function loadCachedEngineAssets() {
   if (typeof URL.createObjectURL !== "function") {
     throw new Error("이 브라우저는 엔진 파일을 불러오는 기능을 지원하지 않습니다.");
   }
 
-  // IndexedDB is the single persistent source for all Rapfi assets.
-  // Refuse to download anything unless the durable store is available.
   const db = await openEngineDb();
   try {
+    const installMeta = await readEngineInstallMeta(db);
+    const isInstalled = !!(installMeta && installMeta.complete === true);
+
+    // 설치 완료 표시가 있으면 네트워크 요청을 절대 하지 않는다.
+    // 파일 누락/변조/손상 시 재다운로드 대신 즉시 실패시킨다.
+    if (isInstalled) {
+      for (const file of ENGINE_FILES) {
+        const blob = await readEngineBlob(db, file);
+        const expected = installMeta.files && installMeta.files[file];
+        if (!blob || !blob.size || !expected ||
+            blob.size !== expected.size ||
+            await sha256Blob(blob) !== expected.sha256) {
+          throw new Error("설치된 Rapfi 파일이 없거나 손상되었습니다: " + file +
+            ". 자동 재다운로드는 차단했습니다. 브라우저 저장 공간을 확인해야 합니다.");
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        engineAssetUrls.set(file, objectUrl);
+        engineAssetObjectUrls.set(file, objectUrl);
+      }
+      return;
+    }
+
+    // 최초 설치 단계에서만 누락된 파일을 내려받는다.
+    // 각 파일은 저장 후 다시 읽고 해시까지 확인한다.
+    const verifiedFiles = {};
     for (const file of ENGINE_FILES) {
       let blob = await readEngineBlob(db, file);
       if (!blob || !blob.size) {
-        const response = await fetch(ENGINE_BASE + file, {cache: 'default'});
+        const response = await fetch(ENGINE_BASE + file, {cache: "default"});
         if (!response || !response.ok) {
-          throw new Error("Rapfi 파일 다운로드 실패: " + file + " (HTTP " + (response ? response.status : "응답 없음") + ")");
+          throw new Error("Rapfi 최초 설치 다운로드 실패: " + file +
+            " (HTTP " + (response ? response.status : "응답 없음") + ")");
         }
         blob = await response.blob();
         if (!blob || !blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
         await writeEngineBlob(db, file, blob);
-        const savedBlob = await readEngineBlob(db, file);
-        if (!savedBlob || !savedBlob.size || savedBlob.size !== blob.size) {
-          throw new Error("Rapfi 파일 영구 저장 검증 실패: " + file + ". 엔진 실행을 중단했습니다.");
+        blob = await readEngineBlob(db, file);
+        if (!blob || !blob.size) {
+          throw new Error("Rapfi 파일 영구 저장 검증 실패: " + file);
         }
-        blob = savedBlob;
       }
+
+      verifiedFiles[file] = {
+        size: blob.size,
+        sha256: await sha256Blob(blob)
+      };
       const objectUrl = URL.createObjectURL(blob);
       engineAssetUrls.set(file, objectUrl);
       engineAssetObjectUrls.set(file, objectUrl);
+    }
+
+    // 모든 파일의 영구 저장 및 해시 검증을 마친 뒤에만 설치 완료로 기록한다.
+    await writeEngineInstallMeta(db, {
+      complete: true,
+      version: 1,
+      files: verifiedFiles
+    });
+
+    const savedMeta = await readEngineInstallMeta(db);
+    if (!savedMeta || savedMeta.complete !== true) {
+      throw new Error("Rapfi 최초 설치 완료 정보를 저장하지 못했습니다.");
     }
   } finally {
     db.close();
