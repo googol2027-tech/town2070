@@ -613,6 +613,27 @@ export default async function handler(req, res) {
 
     if (!authorized(req)) return res.status(401).json({ error: '관리자 로그인이 필요합니다.' });
 
+    if (action === 'knowledge-base' && req.method === 'GET') {
+      const { readFile } = await import('node:fs/promises');
+      const { resolve } = await import('node:path');
+      const files = [
+        { id: 'guide', title: '홈페이지 및 기능 안내', file: 'town2070-guide.md' },
+        { id: 'ai-guidelines', title: 'AI 답변 원칙', file: 'ai-guidelines.md' },
+        { id: 'faq', title: '자주 묻는 질문과 문제 해결', file: 'faq-troubleshooting.md' },
+        { id: 'readme', title: '지식 베이스 안내', file: 'README.md' }
+      ];
+      const documents = await Promise.all(files.map(async item => ({
+        id: item.id,
+        title: item.title,
+        content: await readFile(resolve(process.cwd(), '.github', 'town2070-knowledge', item.file), 'utf8')
+      })));
+      return res.status(200).json({
+        documents,
+        revision: process.env.VERCEL_GIT_COMMIT_SHA || '로컬 개발 환경',
+        generatedAt: new Date().toISOString()
+      });
+    }
+
     stage = 'Supabase client initialization';
     const supabase = db();
 
