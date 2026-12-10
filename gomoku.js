@@ -1023,7 +1023,7 @@
 
       if (engineWorker) return;
 
-      engineWorker = new Worker("./gomoku-engine-worker.js?v=rapfi-range-20261211f");
+      engineWorker = new Worker("./gomoku-engine-worker.js?v=rapfi-range-20261211g");
 
       engineWorker.onmessage = event => {
         const data = event.data || {};
