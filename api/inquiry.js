@@ -51,20 +51,7 @@ export async function generateInquiryAnswer(category, title, message) {
     input: prompt,
     generation_config: { max_output_tokens: 700, temperature: 0.25 }
   });
-  const extractText = value => {
-    if (typeof value === 'string') return value;
-    if (Array.isArray(value)) return value.map(extractText).filter(Boolean).join('\\n');
-    if (!value || typeof value !== 'object') return '';
-    if (typeof value.text === 'string') return value.text;
-    for (const key of ['output_text', 'outputs', 'steps', 'step', 'content', 'parts', 'output', 'response', 'message']) {
-      if (value[key] !== undefined) {
-        const found = extractText(value[key]);
-        if (found) return found;
-      }
-    }
-    return '';
-  };
-  const answer = String(extractText(result.steps?.at(-1)) || extractText(result.outputs) || extractText(result)).trim();
+  const answer = String(result.output_text || '').trim();
   if (!answer) throw new Error('Gemini가 빈 답변을 반환했습니다.');
   return answer.slice(0, 5000);
 }
