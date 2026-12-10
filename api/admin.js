@@ -775,14 +775,20 @@ export default async function handler(req, res) {
     if (action === 'citizen-test-progress' && req.method === 'POST') {
       const accountId = String(req.body?.accountId || '');
       const stageName = String(req.body?.stage || '');
-      if (!/^[0-9a-f-]{36}$/i.test(accountId) || !['general','special'].includes(stageName)) {
-        return res.status(400).json({ error: '테스트 대상 시민 또는 진행 단계가 올바르지 않습니다.' });
+      const attendanceDays = Number(req.body?.attendanceDays);
+      const conversationDays = Number(req.body?.conversationDays);
+      const maxDays = stageName === 'general' ? 7 : stageName === 'special' ? 30 : 0;
+      if (!/^[0-9a-f-]{36}$/i.test(accountId) || !maxDays ||
+          !Number.isInteger(attendanceDays) || !Number.isInteger(conversationDays) ||
+          attendanceDays < 0 || attendanceDays > maxDays || conversationDays < 0 || conversationDays > maxDays) {
+        return res.status(400).json({ error: '테스트 대상, 단계 또는 출석·대화 일수가 올바르지 않습니다.' });
       }
       const { data, error } = await supabase.rpc('town2070_admin_fill_citizen_progress', {
-        p_account_id: accountId, p_stage: stageName
+        p_account_id: accountId, p_stage: stageName,
+        p_attendance_days: attendanceDays, p_conversation_days: conversationDays
       });
       if (error) throw error;
-      return res.status(200).json({ success: true, filledDays: data, stage: stageName });
+      return res.status(200).json({ success: true, progress: data, stage: stageName });
     }
 
     if (action === 'citizen-admin-messages' && req.method === 'GET') {
@@ -830,6 +836,30 @@ export default async function handler(req, res) {
       }).select('id,recipient_account_id,subject,body,created_at,read_at,admin_read_at,sender_type,message_kind,parent_message_id').single();
       if (error) throw error;
       return res.status(201).json({ message: data });
+    }
+
+    if (action === 'citizen-admin-message-update' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      const subject = String(req.body?.subject || '').trim().slice(0,160);
+      const body = String(req.body?.body || '').trim().slice(0,5000);
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !subject || !body) {
+        return res.status(400).json({ error: '메시지 번호, 제목 또는 내용이 올바르지 않습니다.' });
+      }
+      const { data, error } = await supabase.from('town2070_citizen_messages')
+        .update({ subject, body })
+        .eq('id', id).eq('sender_type', 'admin')
+        .select('id,recipient_account_id,subject,body,created_at,read_at,message_kind,parent_message_id').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: '수정할 관리자 발신 메시지를 찾을 수 없습니다.' });
+      return res.status(200).json({ message: data });
+    }
+
+    if (action === 'citizen-admin-message-delete' && req.method === 'POST') {
+      const id = String(req.body?.id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '메시지 번호가 올바르지 않습니다.' });
+      const { data, error } = await supabase.rpc('town2070_admin_delete_citizen_message_thread', { p_message_id: id });
+      if (error) throw error;
+      return res.status(200).json({ success: true, deletedMessages: data });
     }
 
     if (action === 'citizen-admin-message-read' && req.method === 'POST') {
