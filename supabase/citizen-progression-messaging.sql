@@ -68,17 +68,16 @@ declare
 begin
   if p_stage = 'general' then
     target_days := 7;
+    if not exists (select 1 from public.town2070_citizen_accounts where id = p_account_id and status = 'active' and citizenship_type = 'none') then
+      raise exception 'GENERAL_TEST_REQUIRES_RESIDENT';
+    end if;
   elsif p_stage = 'special' then
     target_days := 30;
+    if not exists (select 1 from public.town2070_citizen_accounts where id = p_account_id and status = 'active' and citizenship_type = 'general') then
+      raise exception 'SPECIAL_TEST_REQUIRES_GENERAL_CITIZEN';
+    end if;
   else
     raise exception 'INVALID_STAGE';
-  end if;
-
-  if not exists (
-    select 1 from public.town2070_citizen_accounts
-    where id = p_account_id and status = 'active'
-  ) then
-    raise exception 'ACCOUNT_NOT_FOUND_OR_INACTIVE';
   end if;
 
   insert into public.town2070_citizen_test_progress(account_id, stage, day_no)
