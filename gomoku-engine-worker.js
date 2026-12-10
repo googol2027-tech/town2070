@@ -20,7 +20,7 @@ const engineAssetObjectUrls = new Map();
 
 const ENGINE_DB_NAME = "town2070-rapfi-assets";
 const ENGINE_DB_STORE = "files";
-const RAPFI_WORKER_BUILD = "2026-12-11-diagnostic5";
+const RAPFI_WORKER_BUILD = "2026-12-11-diagnostic6";
 
 // Track the exact asset-loading phase and URL behind browser "Failed to fetch".
 let rapfiLoadStage = "워커 시작";
@@ -179,10 +179,11 @@ async function downloadEngineAsset(db, file) {
         }
       }
       if (!chunk) {
-        // Only transport failures and retryable server responses reach this path.
-        // Each 1 MiB subrange is persisted independently, so a later retry
-        // resumes at the first missing subrange instead of downloading it again.
+        // Persist each 1 MiB range independently. A failed body read retries
+        // the complete request, not the already-consumed Response object.
         const fallbackChunks = [];
+        let reachedFileEnd = false;
+
         for (let subIndex = 0, subStart = start;
              subStart <= end;
              subIndex++, subStart += fallbackSize) {
@@ -191,16 +192,18 @@ async function downloadEngineAsset(db, file) {
           const expectedSize = subEnd - subStart + 1;
           let subBlob = await readEngineBlob(db, subKey);
 
-          if (subBlob && subBlob.size !== expectedSize) {
+          if (subBlob && (subBlob.size < 1 || subBlob.size > expectedSize)) {
             await deleteEngineBlob(db, subKey);
             subBlob = null;
           }
 
           if (!subBlob) {
-            let subResponse = null;
             let subError = null;
-            let subFatal = false;
+            let subComplete = false;
+            let subReachedEnd = false;
+
             for (let subAttempt = 1; subAttempt <= 3; subAttempt++) {
+              let subResponse = null;
               try {
                 rapfiLoadStage = "최초 설치 소분할 재시도 " + (index + 1) +
                   "." + (subIndex + 1) + " (" + subAttempt + "/3): " + file;
@@ -208,51 +211,80 @@ async function downloadEngineAsset(db, file) {
                   headers:{Range:"bytes=" + subStart + "-" + subEnd},
                   cache:"no-store"
                 });
-                if (subResponse.status === 206) break;
 
-                const status = subResponse.status;
-                try { if (subResponse.body) await subResponse.body.cancel(); } catch (_) {}
-                subResponse = null;
-                subError = new Error("Rapfi 소분할 다운로드 HTTP " + status);
-                subFatal = status < 500 && status !== 429;
-                if (subFatal) break;
+                if (subResponse.status === 416) {
+                  try { if (subResponse.body) await subResponse.body.cancel(); } catch (_) {}
+                  subReachedEnd = true;
+                  break;
+                }
+                if (subResponse.status !== 206) {
+                  const status = subResponse.status;
+                  try { if (subResponse.body) await subResponse.body.cancel(); } catch (_) {}
+                  subError = new Error("Rapfi 소분할 다운로드 HTTP " + status);
+                  if (status < 500 && status !== 429) break;
+                } else {
+                  // Read and validate the body inside the retry loop. If blob()
+                  // fails, the next attempt issues a fresh Range request.
+                  const candidate = await subResponse.blob();
+                  const contentRange = subResponse.headers &&
+                    subResponse.headers.get("Content-Range");
+                  const rangeMatch = contentRange &&
+                    /^bytes\\s+(\\d+)-(\\d+)\\/(\\d+|\\*)$/i.exec(contentRange);
+
+                  if (!rangeMatch || Number(rangeMatch[1]) !== subStart) {
+                    throw new Error("Rapfi 소분할 Content-Range 불일치: " +
+                      (contentRange || "헤더 없음"));
+                  }
+
+                  const actualEnd = Number(rangeMatch[2]);
+                  const actualSize = actualEnd - subStart + 1;
+                  if (!candidate || candidate.size !== actualSize ||
+                      actualSize < 1 || actualSize > expectedSize) {
+                    throw new Error("Rapfi 소분할 크기 불일치 [" + subStart + "-" +
+                      subEnd + "]: 예상 최대 " + expectedSize + ", 실제 " +
+                      (candidate ? candidate.size : 0));
+                  }
+
+                  if (actualSize < expectedSize) {
+                    const total = rangeMatch[3] === "*" ? null : Number(rangeMatch[3]);
+                    if (total !== actualEnd + 1) {
+                      throw new Error("Rapfi 소분할 응답이 요청 범위보다 짧습니다.");
+                    }
+                    reachedFileEnd = true;
+                  }
+
+                  await writeEngineBlob(db, subKey, candidate);
+                  subBlob = candidate;
+                  subComplete = true;
+                  break;
+                }
               } catch (error) {
-                subResponse = null;
                 subError = error;
               }
+
               if (subAttempt < 3) {
                 await new Promise(resolve => setTimeout(resolve, subAttempt * 800));
               }
             }
 
-            if (subFatal || !subResponse || subResponse.status !== 206 ||
-                !subBlob || subBlob.size !== expectedSize) {
+            if (!subComplete) {
+              if (subReachedEnd) {
+                reachedFileEnd = true;
+                break;
+              }
               throw new Error("Rapfi 소분할 다운로드 실패 [" + subStart + "-" +
                 subEnd + "]: " + (subError && subError.message
-                  ? subError.message
-                  : (lastError && lastError.message ? lastError.message : "응답 없음")));
-            }
-
-            try {
-              subBlob = await subResponse.blob();
-              if (!subBlob || subBlob.size !== expectedSize) {
-                throw new Error("Rapfi 소분할 크기 불일치 [" + subStart + "-" +
-                  subEnd + "]: 예상 " + expectedSize + ", 실제 " +
-                  (subBlob ? subBlob.size : 0));
-              }
-              await writeEngineBlob(db, subKey, subBlob);
-              subError = null;
-              break;
-            } catch (error) {
-              subBlob = null;
-              subError = new Error("Rapfi 소분할 본문 처리 실패: " +
-                (error && error.message ? error.message : String(error)));
-              if (subAttempt < 3) {
-                await new Promise(resolve => setTimeout(resolve, subAttempt * 800));
-              }
+                  ? subError.message : "응답 없음"));
             }
           }
-          fallbackChunks.push(subBlob);
+
+          if (subBlob) fallbackChunks.push(subBlob);
+          if (reachedFileEnd) break;
+        }
+
+        if (!fallbackChunks.length) {
+          throw new Error("Rapfi 소분할 응답이 비어 있습니다: " + file +
+            " (분할 " + (index + 1) + ")");
         }
 
         chunk = new Blob(fallbackChunks, {type:"application/octet-stream"});
@@ -260,7 +292,6 @@ async function downloadEngineAsset(db, file) {
           await deleteEngineBlob(db, partialKey + "__sub__" + subIndex);
         }
       }
-
       if (!chunk || chunk.size < 1 || chunk.size > chunkSize) {
         throw new Error("Rapfi 분할 파일 크기 검증 실패: " + file +
           " (받은 크기 " + (chunk ? chunk.size : 0) + ")");
