@@ -71,6 +71,126 @@ async function writeEngineBlob(db, file, blob) {
   });
 }
 
+async function deleteEngineBlob(db, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ENGINE_DB_STORE, "readwrite");
+    tx.objectStore(ENGINE_DB_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("IndexedDB 임시 파일 삭제 실패"));
+    tx.onabort = () => reject(tx.error || new Error("IndexedDB 임시 파일 삭제 중단"));
+  });
+}
+
+async function fetchEngineResponse(url, init, file, phase) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      rapfiLoadStage = phase + " (" + attempt + "/3): " + file;
+      const response = await fetch(url, init);
+      if (response && response.ok) return response;
+      const status = response ? response.status : "응답 없음";
+      if (status !== 429 && status < 500) {
+        throw new Error("HTTP " + status + " (" + file + ")");
+      }
+      lastError = new Error("HTTP " + status + " (" + file + ")");
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 3) {
+      await new Promise(resolve => setTimeout(resolve, attempt * 800));
+    }
+  }
+  throw new Error("Rapfi 다운로드 3회 실패: " + file + " / " +
+    (lastError && lastError.message ? lastError.message : String(lastError)));
+}
+
+async function downloadEngineAsset(db, file) {
+  const url = ENGINE_BASE + file;
+  const chunkSize = 8 * 1024 * 1024;
+  const partialPrefix = "__rapfi_partial__" + file + "__";
+
+  // Supabase Storage supports byte ranges. Persist each verified chunk so a
+  // failed large .data transfer resumes instead of restarting from byte zero.
+  const probe = await fetchEngineResponse(
+    url,
+    {headers:{Range:"bytes=0-0"},cache:"default"},
+    file,
+    "최초 설치 파일 크기 확인"
+  );
+
+  if (probe.status !== 206) {
+    const wholeBlob = await probe.blob();
+    if (!wholeBlob || !wholeBlob.size) {
+      throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
+    }
+    return wholeBlob;
+  }
+
+  const contentRange = probe.headers && probe.headers.get("content-range");
+  const rangeMatch = contentRange && contentRange.match(/^bytes\s+0-0\/(\d+)$/i);
+  if (!rangeMatch) {
+    // If the CDN does not expose Content-Range to browser JavaScript, retain
+    // compatibility with its ordinary full-object response.
+    const fullResponse = await fetchEngineResponse(
+      url, {cache:"default"}, file, "최초 설치 전체 파일 다운로드"
+    );
+    const fullBlob = await fullResponse.blob();
+    if (!fullBlob || !fullBlob.size) {
+      throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
+    }
+    return fullBlob;
+  }
+
+  const totalSize = Number(rangeMatch[1]);
+  if (!Number.isSafeInteger(totalSize) || totalSize < 1) {
+    throw new Error("Rapfi 파일 크기 응답이 올바르지 않습니다: " + file);
+  }
+
+  const chunks = [];
+  for (let start = 0, index = 0; start < totalSize; start += chunkSize, index++) {
+    const end = Math.min(totalSize - 1, start + chunkSize - 1);
+    const expectedSize = end - start + 1;
+    const partialKey = partialPrefix + index;
+    let chunk = await readEngineBlob(db, partialKey);
+
+    if (!chunk || chunk.size !== expectedSize) {
+      if (chunk) await deleteEngineBlob(db, partialKey);
+      if (start === 0) {
+        chunk = await probe.blob();
+      } else {
+        const response = await fetchEngineResponse(
+          url,
+          {headers:{Range:"bytes=" + start + "-" + end},cache:"default"},
+          file,
+          "최초 설치 분할 다운로드 " + (index + 1)
+        );
+        if (response.status !== 206) {
+          throw new Error("Rapfi 분할 다운로드가 범위 응답을 반환하지 않았습니다: " +
+            file + " (HTTP " + response.status + ")");
+        }
+        chunk = await response.blob();
+      }
+      if (!chunk || chunk.size !== expectedSize) {
+        throw new Error("Rapfi 분할 파일 크기 검증 실패: " + file +
+          " (" + start + "-" + end + ", 받은 크기 " + (chunk ? chunk.size : 0) + ")");
+      }
+      await writeEngineBlob(db, partialKey, chunk);
+    }
+    chunks.push(chunk);
+  }
+
+  const completeBlob = new Blob(chunks, {type:"application/octet-stream"});
+  if (completeBlob.size !== totalSize) {
+    throw new Error("Rapfi 파일 조립 크기 검증 실패: " + file);
+  }
+
+  await writeEngineBlob(db, file, completeBlob);
+  for (let index = 0; index < chunks.length; index++) {
+    await deleteEngineBlob(db, partialPrefix + index);
+  }
+  return completeBlob;
+}
+
 async function readEngineInstallMeta(db) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(ENGINE_DB_STORE, "readonly");
@@ -135,12 +255,7 @@ async function loadCachedEngineAssets() {
       let blob = await readEngineBlob(db, file);
       if (!blob || !blob.size) {
         rapfiLoadStage = "최초 설치 파일 다운로드: " + file;
-        const response = await fetch(ENGINE_BASE + file, {cache: "default"});
-        if (!response || !response.ok) {
-          throw new Error("Rapfi 최초 설치 다운로드 실패: " + file +
-            " (HTTP " + (response ? response.status : "응답 없음") + ")");
-        }
-        blob = await response.blob();
+        blob = await downloadEngineAsset(db, file);
         if (!blob || !blob.size) throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
         rapfiLoadStage = "IndexedDB 파일 저장: " + file;
         await writeEngineBlob(db, file, blob);
