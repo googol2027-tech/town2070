@@ -20,6 +20,7 @@ const engineAssetObjectUrls = new Map();
 
 const ENGINE_DB_NAME = "town2070-rapfi-assets";
 const ENGINE_DB_STORE = "files";
+const RAPFI_WORKER_BUILD = "2026-12-11-diagnostic2";
 
 // Track the exact asset-loading phase and URL behind browser "Failed to fetch".
 let rapfiLoadStage = "워커 시작";
@@ -349,6 +350,7 @@ async function calculateMove(data) {
     }
 
     function command(commandText,label) {
+      rapfiLoadStage = "Rapfi 명령 실행: " + label;
       try {
         ai.sendCommand(commandText);
       } catch (error) {
@@ -391,6 +393,7 @@ async function calculateMove(data) {
     output.acceptingMoveOutput = true;
 
     if (boardLines.length===0) {
+      rapfiLoadStage = "Rapfi 명령 실행: 빈 판 검색";
       try {
         ai.sendCommand("BEGIN");
       } catch (error) {
@@ -424,6 +427,23 @@ async function calculateMove(data) {
     }
 
     return output.latestMove;
+  } catch (error) {
+    const detail = errorText(error);
+    if (detail.includes("Rapfi 실행 단계:")) throw error;
+    const diagnostic = [
+      "Rapfi 실행 실패 단계: " + rapfiLoadStage,
+      "원본 오류:",
+      detail,
+      "최근 엔진 출력:",
+      output.stdoutLines.slice(-20).join("\n") || "(출력 없음)",
+      "최근 오류 출력:",
+      output.stderrLines.slice(-12).join("\n") || "(출력 없음)"
+    ].join("\n\n");
+    const wrapped = new Error(diagnostic);
+    wrapped.stack = wrapped.message + (error && error.stack
+      ? "\n원본 스택:\n" + error.stack
+      : "");
+    throw wrapped;
   } finally {
     activeOutput = null;
   }
@@ -435,7 +455,7 @@ self.onmessage = async event => {
   if (data.type === "init") {
     try {
       await ensureEngineInstance();
-      self.postMessage({type:"ready"});
+      self.postMessage({type:"ready", build:RAPFI_WORKER_BUILD});
     } catch (error) {
       self.postMessage({
         type:"error",
