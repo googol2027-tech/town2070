@@ -59,9 +59,8 @@ function renderCitizenAccount(account){
  const unread=Number(account.unreadMessageCount||0);
  summary.innerHTML='<strong>'+escapeHtml(account.nickname||account.username)+'</strong> · '+citizenshipLabel(account.citizenshipType)+
   '<small>'+ (isGeneral?'특별시민 후보 조건':'일반시민권 취득 조건') +' · 출석 '+Number(progress.visitDays||0)+'/'+visitRequired+'일 · 하루 1회 대화 '+Number(progress.conversationDays||0)+'/'+talkRequired+'일</small>'+
-  (unread?'<button type="button" id="citizenProfileOpen" class="secondary">받은 메시지 <span class="admin-unread-badge">'+(unread>99?'99+':unread)+'</span></button>':'')+
   (account.citizenshipType==="special"?'<button type="button" id="citizenEventOpen">도시 사건 등록</button>':'')+
-  '<button type="button" id="citizenProfileOpen">개인정보 수정 · 메시지함</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
+  '<button type="button" id="citizenProfileOpen">개인정보 수정 · 메시지함'+(unread?' <span class="admin-unread-badge">'+(unread>99?'99+':unread)+'</span>':'')+'</button><button type="button" id="citizenLogoutButton">로그아웃</button>';
  if(account.citizenshipType==="special")$citizen("citizenEventOpen").addEventListener("click",openCitizenEventDialog);
  $citizen("citizenProfileOpen").addEventListener("click",openCitizenProfile);
  $citizen("citizenLogoutButton").addEventListener("click",citizenLogout);
@@ -314,7 +313,7 @@ async function loadCitizenInbox(){
    if(message.sender_type==="admin" && message.message_kind==="special_invitation"){
     const invite=document.createElement("strong");invite.textContent="특별시민 후보 공모 제안";invite.style.cssText="display:block;margin-top:8px;color:#245b6e;font-size:11px";card.append(invite);
    }
-   if(message.sender_type==="admin" && !message.read_at){
+   if(message.sender_type==="admin"){
     const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:6px;margin-top:10px";
     const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="Re: "+(message.subject||"관리자 메시지");replyTitle.setAttribute("aria-label","답장 제목");
     const replyBody=document.createElement("textarea");replyBody.maxLength=5000;replyBody.required=true;replyBody.placeholder="관리자에게 답장을 작성하세요.";replyBody.setAttribute("aria-label","답장 내용");
