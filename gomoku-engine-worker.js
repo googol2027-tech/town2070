@@ -119,26 +119,23 @@ async function downloadEngineAsset(db, file) {
   );
 
   if (probe.status !== 206) {
-    const wholeBlob = await probe.blob();
-    if (!wholeBlob || !wholeBlob.size) {
-      throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
-    }
-    return wholeBlob;
+    // Never accept HTTP 200 here: that would download the entire large .data
+    // object and defeat resumable chunking. Cancel its body immediately.
+    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
+    throw new Error(
+      "Rapfi 서버가 부분 다운로드를 지원하지 않습니다: " + file +
+      " (HTTP " + probe.status + "). 전체 파일 다운로드는 차단했습니다."
+    );
   }
 
   const contentRange = probe.headers && probe.headers.get("content-range");
-  const rangeMatch = contentRange && contentRange.match(/^bytes\s+0-0\/(\d+)$/i);
+  const rangeMatch = contentRange && contentRange.match(/^bytes\\s+0-0\\/(\\d+)$/i);
   if (!rangeMatch) {
-    // If the CDN does not expose Content-Range to browser JavaScript, retain
-    // compatibility with its ordinary full-object response.
-    const fullResponse = await fetchEngineResponse(
-      url, {cache:"default"}, file, "최초 설치 전체 파일 다운로드"
+    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
+    throw new Error(
+      "Rapfi 부분 다운로드 크기 정보를 확인할 수 없습니다: " + file +
+      ". 전체 파일 다운로드는 차단했습니다."
     );
-    const fullBlob = await fullResponse.blob();
-    if (!fullBlob || !fullBlob.size) {
-      throw new Error("Rapfi 다운로드 파일이 비어 있습니다: " + file);
-    }
-    return fullBlob;
   }
 
   const totalSize = Number(rangeMatch[1]);
