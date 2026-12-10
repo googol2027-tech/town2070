@@ -118,6 +118,7 @@ revoke all on function public.town2070_admin_fill_citizen_progress(uuid,text,int
 grant execute on function public.town2070_admin_fill_citizen_progress(uuid,text,integer,integer) to service_role;
 
 -- 관리자 시민 계정 목록에서 단계별 진행도와 메시지함 안 읽은 수를 한 번에 조회합니다.
+drop function if exists public.town2070_admin_citizen_progress();
 create or replace function public.town2070_admin_citizen_progress()
 returns table (
   account_id uuid,
@@ -142,10 +143,10 @@ as $$
     (select count(*)::integer from public.town2070_citizen_conversation_days c where c.account_id = a.id),
     (select count(*)::integer from public.town2070_citizen_attendance v
       where v.account_id = a.id
-        and v.visit_date >= coalesce((a.citizenship_issued_at at time zone 'Asia/Seoul')::date, (a.created_at at time zone 'Asia/Seoul')::date)),
+        and v.visit_date > coalesce((a.citizenship_issued_at at time zone 'Asia/Seoul')::date, (a.created_at at time zone 'Asia/Seoul')::date)),
     (select count(*)::integer from public.town2070_citizen_conversation_days c
       where c.account_id = a.id
-        and c.conversation_date >= coalesce((a.citizenship_issued_at at time zone 'Asia/Seoul')::date, (a.created_at at time zone 'Asia/Seoul')::date)),
+        and c.conversation_date > coalesce((a.citizenship_issued_at at time zone 'Asia/Seoul')::date, (a.created_at at time zone 'Asia/Seoul')::date)),
     (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'general' and t.activity_type in ('both','attendance')),
     (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'general' and t.activity_type in ('both','conversation')),
     (select count(*)::integer from public.town2070_citizen_test_progress t where t.account_id = a.id and t.stage = 'special' and t.activity_type in ('both','attendance')),
