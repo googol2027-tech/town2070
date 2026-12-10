@@ -402,6 +402,7 @@ async function calculateMove(data) {
         }
       }
     } else {
+      rapfiLoadStage = "Rapfi 명령 실행: 대국 기록 입력 및 검색";
       const boardCommand = "BOARD\n" + boardLines.join("\n") + "\nDONE";
       try {
         ai.sendCommand(boardCommand);
