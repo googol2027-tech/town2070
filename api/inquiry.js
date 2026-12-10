@@ -3,6 +3,7 @@ import { randomBytes, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { GoogleGenAI } from '@google/genai';
 import { checkCitizenAuthRate } from '../lib/citizen-auth.js';
+import { contentViolation } from '../lib/content-moderation.js';
 
 const scrypt = promisify(scryptCallback);
 async function hashInquiryPassword(password) {
@@ -68,6 +69,15 @@ export default async function handler(req, res) {
     if (/(비밀번호|password|인증번호|인증코드)\s*[:：=]\s*\S+/i.test(message)) return res.status(400).json({ error: '비밀번호나 인증정보를 문의 내용에 포함하지 마세요. 해당 정보를 지운 뒤 다시 접수해 주세요.' });
 
     const supabase = db();
+    if (contentViolation(title + '\n' + message)) {
+      const { error: moderationLogError } = await supabase.from('town2070_inquiry_moderation_logs').insert({
+        category, title, message, reason: '기존 커뮤니티 공통 금칙어·문맥 판정 기준에 따른 접수 제한'
+      });
+      if (moderationLogError) console.error('Inquiry moderation log insert failed:', moderationLogError.message);
+      return res.status(400).json({
+        error: '작성 내용에 커뮤니티 가이드라인에 맞지 않는 표현이 포함되어 있습니다. 욕설·혐오·노골적인 성적 표현이나 잔혹한 폭력 묘사를 수정해 주세요. 범죄 피해 신고·예방·역사·교육 등 정당한 문의 맥락은 문맥을 고려해 판정합니다.'
+      });
+    }
     const passwordHash = await hashInquiryPassword(password);
     const { data, error } = await supabase.from('town2070_inquiries')
       .insert({ category, display_name: displayName || null, title, message, password_hash: passwordHash, status: 'new' })
