@@ -233,15 +233,17 @@ export default async function handler(req, res) {
       if (visitError) throw visitError;
       const issuedDate = account.citizenship_issued_at ? new Date(account.citizenship_issued_at) : new Date(account.created_at);
       const issuedDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(issuedDate);
-      const [visits, talks, conversationDays, testProgress] = await Promise.all([
+      const [visits, talks, conversationDays, specialVisits, testProgress] = await Promise.all([
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversations').select('id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gte('conversation_date', issuedDay),
+        supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id).gte('visit_date', issuedDay),
         supabase.from('town2070_citizen_test_progress').select('stage,day_no').eq('account_id', account.id)
       ]);
       if (visits.error) throw visits.error;
       if (talks.error) throw talks.error;
       if (conversationDays.error) throw conversationDays.error;
+      if (specialVisits.error) throw specialVisits.error;
       if (testProgress.error) throw testProgress.error;
       const { data: latestRightsChange, error: rightsAuditError } = await supabase.from('town2070_citizen_rights_audit')
         .select('id,action,previous_type,next_type,created_at')
@@ -265,7 +267,7 @@ export default async function handler(req, res) {
         if (error) throw error;
         if (data) current = data;
       }
-      const specialVisitDays = Math.max(0, realVisitDays - (account.citizenship_type === 'general' && account.citizenship_issued_at ? 0 : 0));
+      const specialVisitDays = specialVisits.count || 0;
       const specialConversationDays = realConversationDays;
       const specialTestDays = testSpecialDays;
       const specialEligible = current.citizenship_type === 'general'
