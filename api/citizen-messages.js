@@ -29,8 +29,31 @@ export default async function handler(req, res) {
       if (!/^[0-9a-f-]{36}$/i.test(parentId) || !subject || !body) {
         return res.status(400).json({ error: '답장할 메시지와 제목·내용을 입력해 주세요.' });
       }
-      if (account.citizenship_type !== 'special') {
-        return res.status(403).json({ error: '관리자에게 답장하는 기능은 특별시민에게만 제공됩니다.' });
+      let specialCandidate = account.citizenship_type === 'special';
+      if (!specialCandidate && account.citizenship_type === 'general') {
+        const issuedDate = account.citizenship_issued_at ? new Date(account.citizenship_issued_at) : new Date(account.created_at);
+        const issuedDay = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(issuedDate);
+        const [attendance, conversations, tests] = await Promise.all([
+          db.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true })
+            .eq('account_id', account.id).gt('visit_date', issuedDay),
+          db.from('town2070_citizen_conversation_days').select('account_id', { count: 'exact', head: true })
+            .eq('account_id', account.id).gt('conversation_date', issuedDay),
+          db.from('town2070_citizen_test_progress').select('stage,activity_type')
+            .eq('account_id', account.id).eq('stage', 'special')
+        ]);
+        if (attendance.error) throw attendance.error;
+        if (conversations.error) throw conversations.error;
+        if (tests.error) throw tests.error;
+        const testRows = tests.data || [];
+        const testAttendance = testRows.filter(row => ['both','attendance'].includes(row.activity_type)).length;
+        const testConversations = testRows.filter(row => ['both','conversation'].includes(row.activity_type)).length;
+        specialCandidate = (attendance.count || 0) + testAttendance >= 30
+          && (conversations.count || 0) + testConversations >= 30;
+      }
+      if (!specialCandidate) {
+        return res.status(403).json({ error: '관리자에게 답장하려면 특별시민 후보 조건(일반시민권 취득 후 30일 출석·30일 대화)을 충족하거나 특별시민이어야 합니다.' });
       }
       if (contentViolation(`${subject}\n${body}`)) {
         return res.status(400).json({ error: '비속어, 폭력·잔혹 표현, 선정적·성적 표현 및 강력범죄를 연상시키는 표현은 메시지에 사용할 수 없습니다.' });
@@ -47,6 +70,23 @@ export default async function handler(req, res) {
       }).select('id,subject,body,created_at,sender_type,message_kind,parent_message_id,admin_read_at').single();
       if (error) throw error;
       return res.status(201).json({ success: true, message: data });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'delete') {
+      const id = String(req.body?.id || '').trim();
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return res.status(400).json({ error: '삭제할 메시지 정보가 올바르지 않습니다.' });
+      const { data, error } = await db.from('town2070_citizen_messages').delete()
+        .eq('id', id).eq('recipient_account_id', account.id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ error: '삭제할 메시지를 찾을 수 없습니다.' });
+      return res.status(200).json({ success: true });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'delete-all') {
+      const { data, error } = await db.from('town2070_citizen_messages').delete()
+        .eq('recipient_account_id', account.id).select('id');
+      if (error) throw error;
+      return res.status(200).json({ success: true, deletedMessages: data?.length || 0 });
     }
 
     if (req.method === 'POST') {
