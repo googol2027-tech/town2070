@@ -9,7 +9,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const { data, error } = await db.from('town2070_citizen_messages')
-        .select('id,subject,body,created_at,read_at')
+        .select('id,subject,body,created_at,read_at,sender_type,message_kind,parent_message_id,admin_read_at')
         .eq('recipient_account_id', account.id)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -17,8 +17,29 @@ export default async function handler(req, res) {
       const messages = data || [];
       return res.status(200).json({
         messages,
-        unreadCount: messages.filter(message => !message.read_at).length
+        unreadCount: messages.filter(message => message.sender_type === 'admin' && !message.read_at).length
       });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'reply') {
+      const parentId = String(req.body?.parentMessageId || '').trim();
+      const subject = String(req.body?.subject || '').trim().slice(0, 160);
+      const body = String(req.body?.body || '').trim().slice(0, 5000);
+      if (!/^[0-9a-f-]{36}$/i.test(parentId) || !subject || !body) {
+        return res.status(400).json({ error: '답장할 메시지와 제목·내용을 입력해 주세요.' });
+      }
+      const { data: parent, error: parentError } = await db.from('town2070_citizen_messages')
+        .select('id,recipient_account_id,sender_type').eq('id', parentId).maybeSingle();
+      if (parentError) throw parentError;
+      if (!parent || parent.recipient_account_id !== account.id || parent.sender_type !== 'admin') {
+        return res.status(404).json({ error: '답장할 관리자 메시지를 찾을 수 없습니다.' });
+      }
+      const { data, error } = await db.from('town2070_citizen_messages').insert({
+        recipient_account_id: account.id, sender_type: 'citizen', message_kind: 'citizen_reply',
+        parent_message_id: parentId, subject, body
+      }).select('id,subject,body,created_at,sender_type,message_kind,parent_message_id,admin_read_at').single();
+      if (error) throw error;
+      return res.status(201).json({ success: true, message: data });
     }
 
     if (req.method === 'POST') {
