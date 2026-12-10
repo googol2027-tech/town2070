@@ -772,7 +772,13 @@ async function loadCitizenAdminMessages(){
   host.innerHTML=messages.map(m=>{
    const account=m.account||{},isCitizen=m.sender_type==="citizen";
    const title=usageEscape(m.subject||"메시지");
-   return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(account.nickname||account.username||"시민")+' · '+(isCitizen?"시민 답장":"관리자 발신")+'</strong><span class="muted">'+usageEscape(new Date(m.created_at).toLocaleString("ko-KR"))+'</span></div><strong>'+title+'</strong><p style="white-space:pre-wrap">'+usageEscape(m.body)+'</p>'+(isCitizen&&!m.admin_read_at?'<button type="button" class="secondary" data-admin-message-read="'+usageEscape(m.id)+'">읽음 처리</button>':"")+(isCitizen?'<button type="button" class="secondary" data-admin-reply-to="'+usageEscape(account.id||"")+'" data-parent-message="'+usageEscape(m.id)+'" data-reply-subject="'+title+'">이 시민에게 답장</button>':"")+'</article>';
+   const messageId=usageEscape(m.id);
+   const recipientId=usageEscape(m.recipient_account_id||"");
+   const senderLabel=isCitizen?"시민 답장":"관리자 발신";
+   const actions=(isCitizen&&!m.admin_read_at?'<button type="button" class="secondary" data-admin-message-read="'+messageId+'">읽음 처리</button>':"")
+    +(isCitizen?'<button type="button" class="secondary" data-admin-reply-to="'+usageEscape(account.id||"")+'" data-parent-message="'+messageId+'" data-reply-subject="'+title+'">이 시민에게 답장</button>':'<button type="button" class="secondary" data-admin-message-edit="'+messageId+'" data-message-subject="'+title+'" data-message-body="'+usageEscape(m.body)+'">수정</button>')
+    +'<button type="button" class="secondary" data-admin-message-delete="'+messageId+'">대화 묶음 삭제</button>';
+   return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(account.nickname||account.username||"시민")+' · '+senderLabel+'</strong><span class="muted">'+usageEscape(new Date(m.created_at).toLocaleString("ko-KR"))+'</span></div><strong>'+title+'</strong><p style="white-space:pre-wrap">'+usageEscape(m.body)+'</p><div class="row" style="gap:6px;flex-wrap:wrap">'+actions+'</div></article>';
   }).join("")||'<p class="muted">시민 메시지가 없습니다.</p>';
   host.querySelectorAll("[data-admin-message-read]").forEach(button=>button.addEventListener("click",async()=>{
    button.disabled=true;try{await request("/api/admin?action=citizen-admin-message-read",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageRead})});await loadCitizenAdminMessages();}catch(error){status(error.message,true);button.disabled=false;}
@@ -782,6 +788,23 @@ async function loadCitizenAdminMessages(){
    $("citizenMessageSubject").value="Re: "+button.dataset.replySubject;
    $("citizenMessageBody").focus();
    $("citizenMessageBody").dataset.parentMessageId=button.dataset.parentMessage;
+  }));
+  host.querySelectorAll("[data-admin-message-edit]").forEach(button=>button.addEventListener("click",async()=>{
+   const subject=prompt("메시지 제목을 수정하세요.",button.dataset.messageSubject||"");
+   if(subject===null)return;
+   const body=prompt("메시지 내용을 수정하세요.",button.dataset.messageBody||"");
+   if(body===null)return;
+   if(!subject.trim()||!body.trim()){status("제목과 내용을 비워둘 수 없습니다.",true);return;}
+   if(!confirm("수정한 내용은 시민 메시지함에도 동일하게 반영됩니다. 계속할까요?"))return;
+   button.disabled=true;
+   try{await request("/api/admin?action=citizen-admin-message-update",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageEdit,subject,body})});status("메시지를 수정했습니다.");await loadCitizenAdminMessages();}
+   catch(error){status(error.message,true);button.disabled=false;}
+  }));
+  host.querySelectorAll("[data-admin-message-delete]").forEach(button=>button.addEventListener("click",async()=>{
+   if(!confirm("이 메시지가 속한 대화 묶음과 모든 답장을 삭제합니다. 시민 메시지함과 관리자 메시지함 양쪽에서 모두 사라집니다. 복구할 수 없습니다. 삭제할까요?"))return;
+   button.disabled=true;
+   try{const result=await request("/api/admin?action=citizen-admin-message-delete",{method:"POST",body:JSON.stringify({id:button.dataset.adminMessageDelete})});status("대화 묶음을 삭제했습니다. ("+Number(result.deletedMessages||0)+"개 메시지)");await loadCitizenAdminMessages();await loadCitizenAccounts();}
+   catch(error){status(error.message,true);button.disabled=false;}
   }));
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';}
 }
