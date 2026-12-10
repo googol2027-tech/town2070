@@ -785,7 +785,7 @@ async function loadCitizenAdminMessages(){
   const messages=Array.isArray(data.messages)?data.messages:[];
   const unread=Number(data.unreadCitizenReplies||0);
   if(badge){badge.textContent=unread>99?"99+":String(unread);badge.hidden=unread===0;}
-  host.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="secondary" id="deleteAllCitizenMessages">메시지함 전체 삭제</button></div>'+messages.map(m=>{
+  host.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="secondary" id="deleteAllCitizenMessages">메시지함 전체 삭제</button></div>'+(messages.length?messages.map(m=>{
    const account=m.account||{},isCitizen=m.sender_type==="citizen";
    const title=usageEscape(m.subject||"메시지");
    const messageId=usageEscape(m.id);
@@ -795,7 +795,7 @@ async function loadCitizenAdminMessages(){
     +(isCitizen?'<button type="button" class="secondary" data-admin-reply-to="'+usageEscape(account.id||"")+'" data-parent-message="'+messageId+'" data-reply-subject="'+title+'">이 시민에게 답장</button>':'<button type="button" class="secondary" data-admin-message-edit="'+messageId+'" data-message-subject="'+title+'" data-message-body="'+usageEscape(m.body)+'">수정</button>')
     +'<button type="button" class="secondary" data-admin-message-delete="'+messageId+'">이 메시지 삭제</button>';
    return '<article class="citizen" style="padding:12px"><div class="row"><strong>'+usageEscape(account.nickname||account.username||"시민")+' · '+senderLabel+'</strong><span class="muted">'+usageEscape(new Date(m.created_at).toLocaleString("ko-KR"))+'</span></div><strong>'+title+'</strong><p style="white-space:pre-wrap">'+usageEscape(m.body)+'</p><div class="row" style="gap:6px;flex-wrap:wrap">'+actions+'</div></article>';
-  }).join("")||'<p class="muted">시민 메시지가 없습니다.</p>';
+  }).join(""):'<p class="muted">시민 메시지가 없습니다.</p>');
   host.querySelector("#deleteAllCitizenMessages")?.addEventListener("click",async()=>{
    if(!confirm("모든 시민 계정의 관리자 메시지와 시민 답장을 영구 삭제합니다. 시민 메시지함에서도 모두 사라지며 복구할 수 없습니다. 전체 삭제할까요?"))return;
    const button=host.querySelector("#deleteAllCitizenMessages");button.disabled=true;
