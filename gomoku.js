@@ -963,6 +963,7 @@
     }
 
     engineWorker = null;
+    engineWorkerPromise = null;
 
     rejectAllEngineWaiters(error);
 
