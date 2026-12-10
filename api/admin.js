@@ -938,7 +938,7 @@ export default async function handler(req, res) {
         : label + ' 박탈 안내';
       const body = isGrant
         ? (isReacquisition
-          ? '축하합니다. 박탈되었던 ' + label + 을 다시 취득했습니다. 시민권이 재취득되었습니다.'
+          ? '축하합니다. 박탈되었던 ' + label + '을 다시 취득했습니다. 시민권이 재취득되었습니다.'
           : '축하합니다. 관리자가 ' + label + '을 발급했습니다. 시민권 상태와 이용 조건은 시민 로그인 화면에서 확인할 수 있습니다.')
         : '관리자 결정에 따라 ' + label + '이 박탈되었습니다.' + (nextType === 'general' ? ' 일반시민권은 유지됩니다.' : ' 현재 계정은 방문자 상태입니다.');
       const { error: messageError } = await supabase.from('town2070_citizen_messages').insert({
