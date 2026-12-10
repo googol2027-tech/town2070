@@ -7,14 +7,7 @@
 const ENGINE_BASE =
   "https://quhppvskgbnvngqmlijj.supabase.co/storage/v1/object/public/gomoku-engine/";
 
-// Cache the large immutable assets inside the dedicated engine Worker itself.
-// This avoids relying on whether a page's Service Worker intercepts Worker fetches.
-const ENGINE_CACHE_NAME = "town2070-rapfi-worker-assets-v1";
-const ENGINE_FILES = [
-  "rapfi-single-simd128.js",
-  "rapfi-single-simd128.wasm",
-  "rapfi-single-simd128.data"
-];
+// The dedicated engine Worker owns the single persistent IndexedDB asset store.
 const engineAssetUrls = new Map();
 const engineAssetObjectUrls = new Map();
 
