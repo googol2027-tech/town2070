@@ -6,7 +6,7 @@ alter table public.town2070_inquiries
 
 create table if not exists public.town2070_inquiry_ai_logs (
   id uuid primary key default gen_random_uuid(),
-  inquiry_id uuid references public.town2070_inquiries(id) on delete set null,
+  inquiry_id uuid references public.town2070_inquiries(id) on delete cascade,
   reference text,
   category text,
   title text,
@@ -36,3 +36,17 @@ create index if not exists town2070_inquiry_moderation_logs_created_idx
 alter table public.town2070_inquiry_moderation_logs enable row level security;
 revoke all on public.town2070_inquiry_moderation_logs from anon, authenticated;
 grant all privileges on public.town2070_inquiry_moderation_logs to service_role;
+
+-- 이미 테이블이 존재하는 환경에도 로그의 문의 연결을 CASCADE로 맞춥니다.
+alter table public.town2070_inquiry_ai_logs
+  drop constraint if exists town2070_inquiry_ai_logs_inquiry_id_fkey;
+alter table public.town2070_inquiry_ai_logs
+  add constraint town2070_inquiry_ai_logs_inquiry_id_fkey
+  foreign key (inquiry_id) references public.town2070_inquiries(id) on delete cascade;
+
+-- 기존 로그 테이블이 먼저 생성된 환경을 위한 호환 컬럼 보강
+alter table public.town2070_inquiry_ai_logs
+  add column if not exists status text not null default 'failed',
+  add column if not exists ai_answer text;
+alter table public.town2070_inquiry_ai_logs
+  alter column error_message drop not null;
