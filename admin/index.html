@@ -721,18 +721,18 @@ async function loadCitizenAccounts(){
   host.innerHTML=accounts.map(account=>{
    const type=account.citizenship_type==="special"?"특별시민권":account.citizenship_type==="general"?"일반시민권":"예비시민";
    const suspended=account.status!=="active",id=usageEscape(account.id),p=progressMap.get(account.id)||{};
-   const generalVisit=Number(p.attendance_days||0)+Number(p.test_general_days||0);
-   const generalTalk=Number(p.conversation_days||0)+Number(p.test_general_days||0);
-   const specialVisit=Number(p.special_attendance_days||0)+Number(p.test_special_days||0);
-   const specialTalk=Number(p.special_conversation_days||0)+Number(p.test_special_days||0);
+   const generalVisit=Number(p.attendance_days||0)+Number(p.test_general_attendance_days||0);
+   const generalTalk=Number(p.conversation_days||0)+Number(p.test_general_conversation_days||0);
+   const specialVisit=Number(p.special_attendance_days||0)+Number(p.test_special_attendance_days||0);
+   const specialTalk=Number(p.special_conversation_days||0)+Number(p.test_special_conversation_days||0);
    let rightsButtons="",testButtons="";
    if(!suspended){
     if(account.citizenship_type==="none")rightsButtons+='<button type="button" data-citizen-rights="grant_general" data-account-id="'+id+'">일반시민권 발급</button>';
     if(account.citizenship_type==="general")rightsButtons+='<button type="button" data-citizen-rights="revoke_general" data-account-id="'+id+'" class="secondary">일반시민권 회수</button>';
     if(account.citizenship_type!=="special")rightsButtons+='<button type="button" data-citizen-rights="grant_special" data-account-id="'+id+'">특별시민권 발급</button>';
     if(account.citizenship_type==="special")rightsButtons+='<button type="button" data-citizen-rights="revoke_special" data-account-id="'+id+'" class="secondary">특별시민권 회수</button>';
-    if(account.citizenship_type==="none")testButtons+='<button type="button" class="secondary" data-citizen-test="general" data-account-id="'+id+'">테스트: 7일·7대화 채우기</button>';
-    if(account.citizenship_type==="general")testButtons+='<button type="button" class="secondary" data-citizen-test="special" data-account-id="'+id+'">테스트: 30일·30대화 채우기</button>';
+    if(account.citizenship_type==="none")testButtons+='<div class="citizen-test-controls" style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><label>출석 <input type="number" min="0" max="7" value="7" data-test-attendance="general" data-account-id="'+id+'" style="width:64px"></label><label>대화 <input type="number" min="0" max="7" value="7" data-test-conversation="general" data-account-id="'+id+'" style="width:64px"></label><button type="button" class="secondary" data-citizen-test="general" data-account-id="'+id+'">7일 기준 테스트 적용</button></div>';
+    if(account.citizenship_type==="general")testButtons+='<div class="citizen-test-controls" style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><label>출석 <input type="number" min="0" max="30" value="30" data-test-attendance="special" data-account-id="'+id+'" style="width:64px"></label><label>대화 <input type="number" min="0" max="30" value="30" data-test-conversation="special" data-account-id="'+id+'" style="width:64px"></label><button type="button" class="secondary" data-citizen-test="special" data-account-id="'+id+'">30일 기준 테스트 적용</button></div>';
    }
    const progressText=account.citizenship_type==="general"||account.citizenship_type==="special"
     ?'특별시민 후보 진행률 · 출석 '+specialVisit+'/30일 · 대화 '+specialTalk+'/30일'
@@ -748,10 +748,15 @@ async function loadCitizenAccounts(){
    catch(error){status(error.message,true);button.disabled=false;}
   }));
   host.querySelectorAll("[data-citizen-test]").forEach(button=>button.addEventListener("click",async()=>{
-   const stage=button.dataset.citizenTest,label=stage==="general"?"예비시민 7일·7대화":"일반시민 30일·30대화";
-   if(!confirm(label+" 테스트 진행도를 한 번에 채울까요? 실제 출석·대화 기록은 변경하지 않습니다."))return;
+   const stage=button.dataset.citizenTest,label=stage==="general"?"예비시민":"일반시민 특별시민 후보";
+   const accountId=button.dataset.accountId;
+   const attendanceDays=Number(host.querySelector('[data-test-attendance="'+stage+'"][data-account-id="'+accountId+'"]')?.value);
+   const conversationDays=Number(host.querySelector('[data-test-conversation="'+stage+'"][data-account-id="'+accountId+'"]')?.value);
+   const max=stage==="general"?7:30;
+   if(!Number.isInteger(attendanceDays)||!Number.isInteger(conversationDays)||attendanceDays<0||attendanceDays>max||conversationDays<0||conversationDays>max){status("출석과 대화 일수를 각각 0~"+max+" 사이로 입력해 주세요.",true);return;}
+   if(!confirm(label+" 테스트 진행도를 출석 "+attendanceDays+"일, 대화 "+conversationDays+"일로 설정할까요? 기존 테스트 진행도는 이 값으로 교체되며 실제 활동 기록은 변경하지 않습니다."))return;
    button.disabled=true;
-   try{await request("/api/admin?action=citizen-test-progress",{method:"POST",body:JSON.stringify({accountId:button.dataset.accountId,stage})});status(label+" 테스트 진행도를 채웠습니다.");await loadCitizenAccounts();}
+   try{await request("/api/admin?action=citizen-test-progress",{method:"POST",body:JSON.stringify({accountId,stage,attendanceDays,conversationDays})});status(label+" 테스트 진행도를 적용했습니다.");await loadCitizenAccounts();}
    catch(error){status(error.message,true);button.disabled=false;}
   }));
   await loadCitizenAdminMessages();
