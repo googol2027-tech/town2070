@@ -237,7 +237,7 @@ export default async function handler(req, res) {
         supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversations').select('id', { count: 'exact', head: true }).eq('account_id', account.id),
         supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gte('conversation_date', issuedDay),
-        supabase.from('town2070_citizen_test_progress').select('stage,day_no').eq('account_id', account.id),
+        supabase.from('town2070_citizen_test_progress').select('stage,day_no,activity_type').eq('account_id', account.id),
         supabase.from('town2070_citizen_messages').select('id', { count: 'exact', head: true }).eq('recipient_account_id', account.id).eq('sender_type', 'admin').is('read_at', null)
       ]);
       if (visits.error) throw visits.error;
@@ -252,12 +252,14 @@ export default async function handler(req, res) {
       if (rightsAuditError) throw rightsAuditError;
       const realVisitDays = visits.count || 0;
       const testRows = testProgress.data || [];
-      const testGeneralDays = testRows.filter(row => row.stage === 'general').length;
-      const testSpecialDays = testRows.filter(row => row.stage === 'special').length;
-      const visitDays = realVisitDays + testGeneralDays;
+      const testGeneralAttendance = testRows.filter(row => row.stage === 'general' && ['both','attendance'].includes(row.activity_type)).length;
+      const testGeneralConversation = testRows.filter(row => row.stage === 'general' && ['both','conversation'].includes(row.activity_type)).length;
+      const testSpecialAttendance = testRows.filter(row => row.stage === 'special' && ['both','attendance'].includes(row.activity_type)).length;
+      const testSpecialConversation = testRows.filter(row => row.stage === 'special' && ['both','conversation'].includes(row.activity_type)).length;
+      const visitDays = realVisitDays + testGeneralAttendance;
       const conversations = (talks.count || 0);
       const realConversationDays = conversationDays.count || 0;
-      let conversationDayCount = realConversationDays + testGeneralDays;
+      let conversationDayCount = realConversationDays + testGeneralConversation;
       let current = account;
       if (account.citizenship_type === 'none' && visitDays >= 7 && conversationDayCount >= 7) {
         const { data, error } = await supabase.from('town2070_citizen_accounts')
@@ -278,20 +280,19 @@ export default async function handler(req, res) {
       const effectiveIssueDate = current.citizenship_issued_at ? new Date(current.citizenship_issued_at) : new Date(current.created_at);
       const effectiveIssueDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(effectiveIssueDate);
       const [specialVisits, specialConversationDaysResult] = await Promise.all([
-        supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id).gte('visit_date', effectiveIssueDay),
-        supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gte('conversation_date', effectiveIssueDay)
+        supabase.from('town2070_citizen_attendance').select('account_id', { count: 'exact', head: true }).eq('account_id', account.id).gt('visit_date', effectiveIssueDay),
+        supabase.from('town2070_citizen_conversation_days').select('conversation_date', { count: 'exact', head: true }).eq('account_id', account.id).gt('conversation_date', effectiveIssueDay)
       ]);
       if (specialVisits.error) throw specialVisits.error;
       if (specialConversationDaysResult.error) throw specialConversationDaysResult.error;
       const specialVisitDays = specialVisits.count || 0;
       const specialConversationDays = specialConversationDaysResult.count || 0;
-      const specialTestDays = testSpecialDays;
       conversationDayCount = (current.citizenship_type === 'general' || current.citizenship_type === 'special')
-        ? specialConversationDays + specialTestDays
-        : (testGeneralDays);
+        ? specialConversationDays + testSpecialConversation
+        : testGeneralConversation;
       const specialEligible = current.citizenship_type === 'general'
-        && (specialVisitDays + specialTestDays) >= 30
-        && (specialConversationDays + specialTestDays) >= 30;
+        && (specialVisitDays + testSpecialAttendance) >= 30
+        && (specialConversationDays + testSpecialConversation) >= 30;
       if (specialEligible) {
         const invitation = {
           recipient_account_id: account.id, sender_type: 'admin', message_kind: 'special_invitation',
@@ -303,7 +304,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ authenticated: true, account: {
         ...publicAccount(current, visitDays, conversations),
         conversationDays: conversationDayCount,
-        specialProgress: { visitDays: specialVisitDays + specialTestDays, conversationDays: specialConversationDays + specialTestDays, required: 30 },
+        specialProgress: { visitDays: specialVisitDays + testSpecialAttendance, conversationDays: specialConversationDays + testSpecialConversation, required: 30 },
         unreadMessageCount: unreadMessages.count || 0,
         latestRightsChange: latestRightsChange ? { id: latestRightsChange.id, action: latestRightsChange.action, previousType: latestRightsChange.previous_type, nextType: latestRightsChange.next_type, occurredAt: latestRightsChange.created_at } : null
       } });
