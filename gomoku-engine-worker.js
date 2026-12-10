@@ -140,8 +140,12 @@ async function downloadEngineAsset(db, file) {
 
   const totalSize = Number(rangeMatch[1]);
   if (!Number.isSafeInteger(totalSize) || totalSize < 1) {
+    try { if (probe.body) await probe.body.cancel(); } catch (_) {}
     throw new Error("Rapfi 파일 크기 응답이 올바르지 않습니다: " + file);
   }
+
+  // The probe contains only byte 0; release it before requesting full chunks.
+  try { if (probe.body) await probe.body.cancel(); } catch (_) {}
 
   const chunks = [];
   for (let start = 0, index = 0; start < totalSize; start += chunkSize, index++) {
