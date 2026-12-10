@@ -13,6 +13,35 @@
   const SIZE = 15;
   const EMPTY = 0, BLACK = 1, WHITE = 2;
 
+  // Register the engine cache worker as soon as the Gomoku module loads.
+  // Waiting is bounded: if service-worker control is unavailable, Rapfi still starts normally.
+  const engineServiceWorkerReady = (() => {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(false);
+
+    return navigator.serviceWorker.register("/town2070-sw.js", {scope:"/", updateViaCache:"none"})
+      .then(async registration => {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise(resolve => setTimeout(resolve, 1800))
+        ]);
+
+        if (!navigator.serviceWorker.controller) {
+          await Promise.race([
+            new Promise(resolve => {
+              navigator.serviceWorker.addEventListener("controllerchange", resolve, {once:true});
+            }),
+            new Promise(resolve => setTimeout(resolve, 1800))
+          ]);
+        }
+
+        return !!navigator.serviceWorker.controller;
+      })
+      .catch(error => {
+        console.warn("Rapfi service worker registration skipped:", error);
+        return false;
+      });
+  })();
+
   const state = {
     board: Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY)),
     turn: BLACK,
@@ -987,13 +1016,10 @@
         );
       }
 
-      // Register the pass-through worker to replace any older cache worker.
-      // Do not wait for service-worker control before starting Rapfi.
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/town2070-sw.js", {scope:"/"}).catch(error => {
-          console.warn("Service worker registration skipped:", error);
-        });
-      }
+      // Registration starts when this module loads. Wait briefly for control so
+      // the dedicated engine Worker inherits the cache-enabled controller.
+      // The wait is bounded to preserve the existing engine-start fallback.
+      await engineServiceWorkerReady;
 
       if (engineWorker) return;
 
