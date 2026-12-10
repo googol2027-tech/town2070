@@ -10,6 +10,9 @@ const ENGINE_BASE =
 let loaderReady = false;
 let loaderError = "";
 let busy = false;
+let engineInstance = null;
+let enginePromise = null;
+let activeOutput = null;
 
 function parseMove(line) {
   const match = String(line || "")
@@ -70,176 +73,166 @@ function loadEngineScript() {
   }
 }
 
-async function calculateMove(data) {
-  loadEngineScript();
+function ensureEngineInstance() {
+  if (engineInstance) return Promise.resolve(engineInstance);
+  if (enginePromise) return enginePromise;
 
-  let latestMove = null;
-  let acceptingMoveOutput = false;
+  enginePromise = (async () => {
+    loadEngineScript();
 
-  const stdoutLines = [];
-  const stderrLines = [];
+    const ai = await self.Rapfi({
+      noExitRuntime: true,
+      locateFile: file => ENGINE_BASE + file,
 
-  const ai = await self.Rapfi({
-    noExitRuntime: true,
+      onReceiveStdout: line => {
+        const raw = String(line || "").trim();
+        if (!raw || !activeOutput) return;
+        activeOutput.stdoutLines.push(raw);
 
-    locateFile: file => ENGINE_BASE + file,
+        if (activeOutput.acceptingMoveOutput) {
+          const move = parseMove(raw);
+          if (move) activeOutput.latestMove = move;
+        }
+      },
 
-    onReceiveStdout: line => {
-      const raw = String(line || "").trim();
-      if (!raw) return;
+      print: line => {
+        const raw = String(line || "").trim();
+        if (raw && activeOutput) activeOutput.stdoutLines.push(raw);
+      },
 
-      stdoutLines.push(raw);
+      printErr: line => {
+        const raw = String(line || "").trim();
+        if (raw && activeOutput) activeOutput.stderrLines.push(raw);
+        self.postMessage({type:"log",message:raw});
+      },
 
-      if (acceptingMoveOutput) {
-        const move = parseMove(raw);
-
-        if (move) {
-          latestMove = move;
+      onAbort: reason => {
+        if (activeOutput) {
+          activeOutput.stderrLines.push(
+            "WASM ABORT: " + String(reason || "unknown")
+          );
         }
       }
-    },
+    });
 
-    print: line => {
-      const raw = String(line || "").trim();
-      if (raw) stdoutLines.push(raw);
-    },
-
-    printErr: line => {
-      const raw = String(line || "").trim();
-      if (raw) stderrLines.push(raw);
-
-      self.postMessage({
-        type: "log",
-        message: raw
-      });
-    },
-
-    onAbort: reason => {
-      stderrLines.push(
-        "WASM ABORT: " + String(reason || "unknown")
-      );
+    if (!ai || typeof ai.sendCommand !== "function") {
+      throw new Error("Rapfi 초기화 후 sendCommand를 찾을 수 없습니다.");
     }
+
+    engineInstance = ai;
+    return ai;
+  })().catch(error => {
+    enginePromise = null;
+    throw error;
   });
 
-  if (!ai || typeof ai.sendCommand !== "function") {
-    throw new Error(
-      "Rapfi 초기화 후 sendCommand를 찾을 수 없습니다."
-    );
-  }
+  return enginePromise;
+}
 
-  const timeout = Math.max(
-    500,
-    Math.min(30000, Number(data.timeout) || 4200)
-  );
+async function calculateMove(data) {
+  const ai = await ensureEngineInstance();
+  const output = {
+    latestMove:null,
+    acceptingMoveOutput:false,
+    stdoutLines:[],
+    stderrLines:[]
+  };
+  activeOutput = output;
 
-  const moves = Array.isArray(data.moves)
-    ? data.moves
-    : [];
+  try {
+    const timeout = Math.max(500,Math.min(30000,Number(data.timeout)||4200));
+    const moves = Array.isArray(data.moves) ? data.moves : [];
 
-  function diagnostic(label, error) {
-    return [
-      "Rapfi 실행 단계: " + label,
-      "오류: " + errorText(error),
-      "최근 엔진 출력:",
-      stdoutLines.slice(-20).join("\n") || "(출력 없음)",
-      "최근 오류 출력:",
-      stderrLines.slice(-12).join("\n") || "(출력 없음)"
-    ].join("\n\n");
-  }
-
-  function command(commandText, label) {
-    try {
-      ai.sendCommand(commandText);
-    } catch (error) {
-      throw new Error(diagnostic(label, error));
+    function diagnostic(label,error) {
+      return [
+        "Rapfi 실행 단계: " + label,
+        "오류: " + errorText(error),
+        "최근 엔진 출력:",
+        output.stdoutLines.slice(-20).join("\n") || "(출력 없음)",
+        "최근 오류 출력:",
+        output.stderrLines.slice(-12).join("\n") || "(출력 없음)"
+      ].join("\n\n");
     }
-  }
 
-  command("START 15", "START 15");
-  command("INFO rule 4", "렌주 규칙 설정");
-  command(
-    "INFO timeout_turn " + timeout,
-    "계산 시간 설정"
-  );
+    function command(commandText,label) {
+      try {
+        ai.sendCommand(commandText);
+      } catch (error) {
+        throw new Error(diagnostic(label,error));
+      }
+    }
 
-  const boardLines = [];
-  const occupied = new Set();
+    // Reuse one WASM instance for this Worker lifetime.
+    // START resets the position; it does not reload Rapfi or its NNUE data.
+    command("START 15","START 15");
+    command("INFO rule 4","렌주 규칙 설정");
+    command("INFO timeout_turn " + timeout,"계산 시간 설정");
 
-  for (let i = 0; i < moves.length; i++) {
-    const move = moves[i];
+    const boardLines = [];
+    const occupied = new Set();
 
-    const x = Number(move.x);
-    const y = Number(move.y);
-    const player = Number(move.player);
+    for (let i=0;i<moves.length;i++) {
+      const move = moves[i];
+      const x = Number(move.x);
+      const y = Number(move.y);
+      const player = Number(move.player);
 
-    if (
-      !Number.isInteger(x) ||
-      !Number.isInteger(y) ||
-      x < 0 || x >= 15 ||
-      y < 0 || y >= 15 ||
-      (player !== 1 && player !== 2)
-    ) {
+      if (
+        !Number.isInteger(x) || !Number.isInteger(y) ||
+        x<0 || x>=15 || y<0 || y>=15 ||
+        (player!==1 && player!==2)
+      ) {
+        throw new Error("잘못된 대국 기록입니다. " + (i+1) + "번째 수");
+      }
+
+      const key = x + "," + y;
+      if (occupied.has(key)) {
+        throw new Error("대국 기록에 중복된 착수 위치가 있습니다: " + key);
+      }
+
+      occupied.add(key);
+      boardLines.push(x + "," + y + "," + player);
+    }
+
+    output.acceptingMoveOutput = true;
+
+    if (boardLines.length===0) {
+      try {
+        ai.sendCommand("BEGIN");
+      } catch (error) {
+        if (!isNormalExit(error) || !output.latestMove) {
+          throw new Error(diagnostic("빈 판 검색 실행",error));
+        }
+      }
+    } else {
+      const boardCommand = "BOARD\n" + boardLines.join("\n") + "\nDONE";
+      try {
+        ai.sendCommand(boardCommand);
+      } catch (error) {
+        if (!isNormalExit(error) || !output.latestMove) {
+          throw new Error(diagnostic("대국 기록 일괄 입력 및 검색",error));
+        }
+      }
+    }
+
+    if (!output.latestMove) {
+      throw new Error(diagnostic(
+        "검색 완료 후 착수 좌표 없음",
+        new Error("유효한 착수 좌표가 출력되지 않았습니다.")
+      ));
+    }
+
+    if (occupied.has(output.latestMove.x + "," + output.latestMove.y)) {
       throw new Error(
-        "잘못된 대국 기록입니다. " + (i + 1) + "번째 수"
+        "Rapfi가 이미 놓인 위치를 반환했습니다: " +
+        output.latestMove.x + "," + output.latestMove.y
       );
     }
 
-    const key = x + "," + y;
-
-    if (occupied.has(key)) {
-      throw new Error(
-        "대국 기록에 중복된 착수 위치가 있습니다: " + key
-      );
-    }
-
-    occupied.add(key);
-    boardLines.push(x + "," + y + "," + player);
+    return output.latestMove;
+  } finally {
+    activeOutput = null;
   }
-
-  acceptingMoveOutput = true;
-
-  if (boardLines.length === 0) {
-    try {
-      ai.sendCommand("BEGIN");
-    } catch (error) {
-      if (!isNormalExit(error) || !latestMove) {
-        throw new Error(
-          diagnostic("빈 판 검색 실행", error)
-        );
-      }
-    }
-  } else {
-    const boardCommand =
-      "BOARD\n" +
-      boardLines.join("\n") +
-      "\nDONE";
-
-    try {
-      ai.sendCommand(boardCommand);
-    } catch (error) {
-      if (!isNormalExit(error) || !latestMove) {
-        throw new Error(
-          diagnostic("대국 기록 일괄 입력 및 검색", error)
-        );
-      }
-    }
-  }
-
-  if (!latestMove) {
-    throw new Error(diagnostic(
-      "검색 완료 후 착수 좌표 없음",
-      new Error("유효한 착수 좌표가 출력되지 않았습니다.")
-    ));
-  }
-
-  if (occupied.has(latestMove.x + "," + latestMove.y)) {
-    throw new Error(
-      "Rapfi가 이미 놓인 위치를 반환했습니다: " +
-      latestMove.x + "," + latestMove.y
-    );
-  }
-
-  return latestMove;
 }
 
 self.onmessage = async event => {
@@ -247,19 +240,15 @@ self.onmessage = async event => {
 
   if (data.type === "init") {
     try {
-      loadEngineScript();
-
-      self.postMessage({
-        type: "ready"
-      });
+      await ensureEngineInstance();
+      self.postMessage({type:"ready"});
     } catch (error) {
       self.postMessage({
-        type: "error",
-        requestId: 0,
-        message: errorText(error)
+        type:"error",
+        requestId:0,
+        message:errorText(error)
       });
     }
-
     return;
   }
 
