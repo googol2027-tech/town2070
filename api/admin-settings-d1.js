@@ -1,0 +1,59 @@
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const clean=(v,n)=>typeof v==="string"?v.normalize("NFKC").trim().slice(0,n):"";
+const enc=new TextEncoder();
+function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=String.fromCharCode(b);return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
+function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function authorized(request,env){
+ const secret=env.ADMIN_SESSION_SECRET;if(typeof secret!=="string"||secret.length<32)return false;
+ const cookie=request.headers.get("Cookie")||"",token=cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith("town2070_admin="))?.slice("town2070_admin=".length);
+ if(!token)return false;
+ let decoded;try{decoded=decodeURIComponent(token);}catch{return false;}
+ const parts=decoded.split(".");if(parts.length!==2)return false;
+ try{const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=b64url(await crypto.subtle.sign("HMAC",key,enc.encode(parts[0])));if(sig.length!==parts[1].length)return false;let d=0;for(let i=0;i<sig.length;i++)d|=sig.charCodeAt(i)^parts[1].charCodeAt(i);if(d)return false;const p=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));return Number(p.exp)>Math.floor(Date.now()/1000);}catch{return false;}
+}
+async function assetJson(env,request,path){const r=await env.ASSETS.fetch(new Request(new URL(path,request.url)));if(!r.ok)return null;try{return await r.json();}catch{return null;}}
+async function staticLibrary(env,request){
+ const catalog=await assetJson(env,request,"/books/catalog.json");const entries=Array.isArray(catalog?.books)?catalog.books:[];
+ return (await Promise.all(entries.map(async entry=>{const file=entry.file||("/books/"+encodeURIComponent(entry.id)+".json");const book=await assetJson(env,request,file);return book?{...book,...entry,content:book.content||"",file}:null;}))).filter(Boolean);
+}
+function sanitizeConfig(input,previous){
+ if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("설정 데이터 형식이 올바르지 않습니다.");
+ const banner=input.banner||{},archive=input.archive||{},old=previous||{};
+ const timeline=(Array.isArray(archive.timeline)?archive.timeline:old.archive?.timeline||[]).slice(0,500).map((x,i)=>({
+  id:clean(x.id,80)||"timeline-"+i,year:Math.min(2070,Math.max(2047,Number(x.year)||2047)),
+  date:clean(x.date,20),title:clean(x.title,160),content:clean(x.content,5000),published:x.published!==false
+ })).filter(x=>x.title&&x.content);
+ const library=(Array.isArray(archive.library)?archive.library:old.archive?.library||[]).slice(0,100).map(x=>({
+  ...x,id:clean(x.id,80),title:clean(x.title,160),author:clean(x.author,100),category:clean(x.category,60),
+  genre:clean(x.genre,60),date:clean(x.date,20),edition:clean(x.edition,40),description:clean(x.description,500),
+  content:clean(x.content,300000),coverUrl:clean(x.coverUrl,500),file:clean(x.file,300),published:x.published!==false
+ })).filter(x=>x.id&&x.title);
+ const publications=(Array.isArray(archive.publications)?archive.publications:old.archive?.publications||[]).slice(0,100).map(x=>({
+  ...x,id:clean(x.id,80),date:clean(x.date,20),title:clean(x.title,160),author:clean(x.author,100),
+  genre:clean(x.genre,40),content:clean(x.content,200000),coverUrl:clean(x.coverUrl,500),published:x.published!==false
+ })).filter(x=>x.id&&x.date&&x.title&&x.content);
+ return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},archive:{timeline,library,publications}};
+}
+export default async function handleAdminSettings(request,env){
+ if(!await authorized(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
+ try{
+  const row=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
+  let stored={};try{stored=JSON.parse(row?.config_json||"{}");}catch{}
+  if(request.method==="GET"){
+   const [books,publication]=await Promise.all([staticLibrary(env,request),assetJson(env,request,"/publications/publication-first-issue-2070.json")]);
+   return json({config:{
+    banner:stored.banner||{},
+    archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
+      publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
+    menu:[],citizens:[],relationships:[]
+   }});
+  }
+  if(request.method==="PUT"){
+   const body=await request.json(),config=sanitizeConfig(body.config,stored),now=new Date().toISOString();
+   await env.DB.prepare("INSERT INTO app_settings(id,config_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET config_json=excluded.config_json,updated_at=excluded.updated_at")
+    .bind(JSON.stringify(config),now).run();
+   return json({success:true,config,migrationWarning:"시민 관리·시민 관계 기능은 이전 대상에서 제외되어 저장하지 않았습니다."});
+  }
+  return json({error:"지원하지 않는 요청입니다."},405);
+ }catch(error){console.error("D1 admin settings error:",error?.message||error);return json({error:error.message||"관리자 설정 저장에 실패했습니다."},400);}
+}
