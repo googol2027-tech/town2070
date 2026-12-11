@@ -3,22 +3,39 @@
 This branch contains the isolated Cloudflare migration. The production `main` branch and the Vercel deployment remain unchanged.
 
 ## Architecture
-- Workers Static Assets serves the existing site files.
-- `worker.js` routes supported API requests to the existing handlers through a small Vercel-style request/response adapter.
-- Cloudflare Node.js compatibility is enabled to preserve the existing Node-oriented API modules during the first migration stage.
+- Workers Static Assets serves the existing site files and book JSON documents.
+- Cloudflare D1 is the target database for application records.
+- No R2 bucket or paid object-storage subscription is required for the current static book catalog.
 - Secrets are configured as Cloudflare Worker secrets; never commit secret values.
+
+## Preserved publication assets
+- The static book catalog contains four works:
+  - `town2070-philosophy-history-001` — 동서양 철학사
+  - `town2070-education-mathematics-001` — 교육 수학
+  - `town2070-big-history-001` — 빅히스토리
+  - `library-singularity-after-2070` — 특이점 이후의 세상
+- The citizen publication `publication-first-issue-2070` — 도시를 기록하는 사람들 — is preserved as a separate static JSON document.
+- The three pre-existing book JSON files remain unchanged. The fourth book and publication were exported from Supabase into new static files; the original Supabase records were not modified.
+- The static catalog is not yet wired into the public archive UI. That integration is a remaining migration task.
 
 ## Deliberately disabled in this migration
 - Citizen account / citizen management APIs
-- Citizen messaging, city feed, and citizen interaction endpoints
-- Gomoku endpoints and scheduled citizen publication
+- Citizen messaging, city feed, citizen interaction and automated citizen publication endpoints
+- Gomoku endpoints
 
-The citizen publication book content remains a preservation requirement and must be represented as a library work, not as an enabled citizen automation.
+The citizen publication's editorial content remains preserved as a static archive document; no citizen automation is enabled.
 
-## First-stage supported API routes
-- `/api/admin`
-- `/api/inquiry`
-- `/api/inquiry-lookup`
-- `/api/service-usage`
+## D1 baseline
+- D1 database binding: `DB`
+- Initial schema migration: `migrations/0001_initial_schema.sql`
+- The migration defines settings, archive comments/recommendations, inquiries, inquiry logs and request rate-limit tables.
+- The migration is schema-only. No legacy records have been copied to D1 yet.
 
-This adapter is an initial compatibility layer, not a production-ready release. It must pass local and preview tests before deployment. Knowledge-file loading in `api/inquiry.js`, admin feature-surface cleanup, and the complete four-book catalog reconciliation remain follow-up tasks.
+## Current API status
+- `/api/admin`, `/api/inquiry`, `/api/inquiry-lookup` and `/api/service-usage` are still compatibility-stage handlers.
+- Existing handlers still contain Supabase dependencies and must be ported to D1 or removed before the new deployment can be considered independent.
+- Archive comments currently depend on citizen sessions. Their replacement requires an explicit visitor/account access design that does not reintroduce the excluded citizen-management system.
+- R2 remains deferred. Static books and current images can be served as Workers Static Assets.
+
+## Release rule
+Do not switch production traffic or remove the Vercel/Supabase originals until D1 schema, all four books, citizen publication content, public archive rendering, inquiry flows and required comments have been migrated and verified.
