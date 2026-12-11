@@ -44,3 +44,8 @@ The citizen publication's editorial content remains preserved as a static archiv
 
 ## Release rule
 Do not switch production traffic or remove the Vercel/Supabase originals until D1 schema, all four books, citizen publication content, public archive rendering, inquiry flows and required comments have been migrated and verified.
+
+## Deployment and required secrets
+- The Cloudflare Worker currently has a Wrangler deployment on the `workers.dev` hostname, but its active version predates the latest `cloudflare-migration` branch commit. The latest branch has passed the repository validation workflow; it has not yet been deployed as the final migration build.
+- The deployed Worker currently has the `ASSETS` and `DB` bindings. No environment secrets are configured yet. Before administrator login and Gemini-powered inquiry answers can be tested, configure these as Worker secrets in Cloudflare: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (at least 32 characters), and `GEMINI_API_KEY`. Do not commit or send their values through GitHub or chat.
+- Keep the existing Vercel production site as the live public site until the latest Worker build is deployed and its public archive, comments, recommendations, administrator access and inquiry flow are tested end to end.
