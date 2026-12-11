@@ -38,8 +38,8 @@ The citizen publication's editorial content remains preserved as a static archiv
 - Public archive comments now use D1 with visitor UUID identity, visitor-owned edit/delete, page-level replies, private comments and moderation. Existing Supabase archive comment count was zero at migration time. Administrator comment review/status/delete routes now use D1.
 - Administrator settings GET/PUT now use D1 and static repository-backed book/publication files. The admin UI hides citizen automation, citizen account management, event/news management, Supabase/Vercel usage panels and image upload controls. Static image assets remain repository-backed; R2 is not enabled.
 - Administrator inquiry listing, AI logs, moderation logs, AI re-check, edit, reply, status change and deletion are routed to D1 through the existing administrator session cookie.
-- The general `/api/admin` settings and archive handlers, plus `/api/service-usage`, still contain Supabase dependencies and must be ported or removed before the new deployment can be considered independent.
-- Archive comments currently depend on citizen sessions. Their replacement requires an explicit visitor/account access design that does not reintroduce the excluded citizen-management system.
+- Worker runtime now imports only D1-native handlers. The legacy Vercel/Supabase API source files remain in the repository for the untouched `main` branch history but are not imported by the Cloudflare Worker. The Supabase and Google GenAI SDK dependencies have been removed from the Cloudflare branch package manifest; Gemini inquiry answers use the HTTPS API directly.
+- Administrator login/logout/session verification now run in the Worker using the existing `town2070_admin` HMAC cookie format and `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` environment bindings. These secrets must be configured in Cloudflare before admin access can be tested.
 - R2 remains deferred. Static books and current images can be served as Workers Static Assets.
 
 ## Release rule
