@@ -4,8 +4,7 @@ import { promisify } from 'node:util';
 import { GoogleGenAI } from '@google/genai';
 import { checkCitizenAuthRate } from '../lib/citizen-auth.js';
 import { contentViolation } from '../lib/content-moderation.js';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { TOWN2070_KNOWLEDGE_BASE } from '../lib/knowledge-base.js';
 
 const scrypt = promisify(scryptCallback);
 async function hashInquiryPassword(password) {
@@ -24,11 +23,7 @@ export async function generateInquiryAnswer(category, title, message) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY 환경변수가 설정되지 않았습니다.');
   const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: 'v1beta', timeout: 30000 } });
-  const knowledgeFiles = ['town2070-guide.md', 'ai-guidelines.md', 'faq-troubleshooting.md'];
-  const knowledge = (await Promise.all(knowledgeFiles.map(async file => {
-    try { return await readFile(resolve(process.cwd(), '.github', 'town2070-knowledge', file), 'utf8'); }
-    catch (error) { console.error('Inquiry knowledge file unavailable:', file, error?.message); return ''; }
-  }))).filter(Boolean).join('\n\n');
+  const knowledge = TOWN2070_KNOWLEDGE_BASE;
   if (!knowledge) throw new Error('TOWN 2070 AI 지식 문서를 불러오지 못했습니다.');
   const prompt = [
     '당신은 TOWN 2070 홈페이지의 공식 AI 문의 안내 도우미입니다.',
