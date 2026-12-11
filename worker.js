@@ -6,6 +6,7 @@ import d1InquiryHandler from "./api/inquiry-d1.js";
 import d1InquiryLookupHandler from "./api/inquiry-lookup-d1.js";
 import d1AdminInquiryHandler from "./api/admin-inquiry-d1.js";
 import d1ArchiveCommentsHandler from "./api/archive-comments-d1.js";
+import d1AdminArchiveCommentsHandler from "./api/admin-archive-d1.js";
 
 const API_HANDLERS = new Map([
   ["/api/admin", adminHandler],
@@ -144,6 +145,7 @@ async function handleApi(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/admin" && ["archive-comments-admin","archive-comment-status","archive-comment-admin-delete","archive-comment-resolve"].includes(url.searchParams.get("action"))) return d1AdminArchiveCommentsHandler(request, env);
     if (url.pathname === "/api/admin" && ["archive-comments","archive-comment","archive-comment-update","archive-comment-delete"].includes(url.searchParams.get("action"))) return d1ArchiveCommentsHandler(request, env);
     if (url.pathname === "/api/admin" && url.searchParams.get("action") === "public" && request.method === "GET") return json(await publicConfig(request, env));
     if (url.pathname === "/api/admin" && ["archive-recommendations","archive-recommendation"].includes(url.searchParams.get("action"))) return archiveRecommendations(request, env);
