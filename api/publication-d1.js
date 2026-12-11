@@ -39,8 +39,17 @@ export async function runPublicationGeneration(env){
  const nextIssue=Math.max(0,...publications.map(x=>Number(String(x.issueNo||"").match(/\d+/)?.[0]||0)))+1;
  const prompt="당신은 TOWN 2070의 편집자이자 전문 교양서 저자입니다. 기준 발행일은 "+date+"입니다. 다음 JSON 객체 하나만 출력하세요. 코드펜스 금지. 시민 간행물은 등록 시민 프로필을 바탕으로 한 완결된 한국어 글(에세이/시/SF 단편/독립 기사 중 적합한 장르, 500~900자)입니다. 필자는 제공된 시민 이름 중 한 명만 사용합니다. 전문 서적은 아래 주제를 정확하고 깊이 있게 설명하는 한국어 교양 전문서입니다. 주제: "+topic.category+" / "+topic.title+". 집필 초점: "+topic.focus+". 전문 서적은 책 소개(독립된 첫 페이지)와 목차(독립된 둘째 페이지)를 반드시 먼저 작성하고, 이어서 주제에 맞는 장·절과 개념 정의·역사적 맥락·대표 사례·요약을 구성하세요. 최대 150쪽을 넘기지 말고, 분량을 채우려고 내용을 늘리지 마세요. 본문은 각 쪽을 '제 n쪽. 제목' 형식으로 구분하고, 장 제목은 해당 장의 첫 페이지 바로 앞에 '제n장. 장 제목'으로 표시하세요. 교육 수학은 중1~중3, 고1~고3, 대학 기초 수학 순서로 배치하세요. 빅히스토리는 우주 탄생부터 인류 역사까지 연대기적으로 서술하세요. 사실과 해석을 구분하고, 불확실하거나 논쟁 중인 내용은 단정하지 마세요. 타운 세계관의 허구 설정과 현실 지식을 구분하세요. 본문·제목·목차 어디에도 TOWN2070-EDITION 형식의 판본 메타데이터나 내부 식별자를 출력하지 마세요. 형식: {\"publication\":{\"genre\":\"에세이\",\"author\":\"등록 시민 이름\",\"title\":\"글 제목\",\"content\":\"완결된 글\"},\"book\":{\"title\":\"책 제목\",\"author\":\"TOWN 2070 전문 편집부\",\"category\":\""+topic.category+"\",\"description\":\"책 소개\",\"content\":\"서문\\n...\\n목차\\n...\\n제1장. ...\\n...\\n맺음말\\n...\"}}. 등록 시민 프로필: "+JSON.stringify(profiles);
  const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
- const result=await ai.models.generateContent({model:"gemini-2.5-flash",contents:prompt,config:{responseMimeType:"application/json",maxOutputTokens:10000}});
- const generated=parseJson(result.text),pub=generated?.publication,book=generated?.book,allowed=new Set(citizens.map(c=>String(c.name||"").trim()));
+ const interaction=await ai.interactions.create({
+  model:"gemini-3.5-flash-lite",store:false,input:prompt,
+  response_format:{type:"text",mime_type:"application/json",schema:{
+   type:"object",properties:{
+    publication:{type:"object",properties:{genre:{type:"string"},author:{type:"string"},title:{type:"string"},content:{type:"string"}},required:["author","title","content"]},
+    book:{type:"object",properties:{title:{type:"string"},author:{type:"string"},category:{type:"string"},description:{type:"string"},content:{type:"string"}},required:["title","content"]}
+   },required:["publication","book"]
+  }},
+  generation_config:{max_output_tokens:10000,thinking_level:"medium"}
+ });
+ const generated=parseJson(interaction.output_text||""),pub=generated?.publication,book=generated?.book,allowed=new Set(citizens.map(c=>String(c.name||"").trim()));
  if(!pub||!allowed.has(String(pub.author||"").trim())||!String(pub.title||"").trim()||String(pub.content||"").trim().length<250)throw new Error("시민 간행물 검증에 실패했습니다.");
  const publicationContent=stripEditionMetadata(pub.content),bookContent=stripEditionMetadata(book?.content),publicationTitle=stripEditionMetadata(pub.title),bookTitle=stripEditionMetadata(book?.title),bookDescription=stripEditionMetadata(book?.description||topic.focus);
  if([publicationContent,publicationTitle,bookContent,bookTitle,bookDescription].some(containsEditionMetadata))throw new Error("간행물에 허용되지 않는 판본 메타데이터가 포함되어 있습니다.");
