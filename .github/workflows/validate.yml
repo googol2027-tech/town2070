@@ -16,6 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Cloudflare migration dependencies
+        if: github.ref == 'refs/heads/cloudflare-migration'
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Validate Cloudflare Worker bundle
+        if: github.ref == 'refs/heads/cloudflare-migration'
+        run: npx wrangler deploy --dry-run
       - name: Check API and game JavaScript syntax
         run: |
           for file in worker.js api/*.js gomoku.js; do
