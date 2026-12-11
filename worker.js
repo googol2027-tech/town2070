@@ -12,6 +12,7 @@ import d1ChatHandler from "./api/chat-d1.js";
 import d1FeedHandler, { runFeedGeneration } from "./api/feed-d1.js";
 import d1AdminCitizenHandler from "./api/admin-citizen-d1.js";
 import { runPublicationGeneration } from "./api/publication-d1.js";
+import d1ServiceUsageHandler from "./api/service-usage-d1.js";
 
 const DISABLED_ADMIN_ACTION = /citizen|signup|progress|rights|event|city|gomoku|feed|like|stats|service-usage|upload|knowledge-base/i;
 const json = (data,status=200) => new Response(JSON.stringify(data), {
@@ -91,6 +92,7 @@ export default {
     if(url.pathname==="/api/like")return d1LikeHandler(request,env);
     if(url.pathname==="/api/inquiry")return d1InquiryHandler(request,env);
     if(url.pathname==="/api/inquiry-lookup")return d1InquiryLookupHandler(request,env);
+    if(url.pathname==="/api/service-usage")return d1ServiceUsageHandler(request,env);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
     return env.ASSETS.fetch(request);
   },
