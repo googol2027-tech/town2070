@@ -58,7 +58,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <div class="row"><div><h2>서비스 사용량 모니터링</h2><div class="muted">무료 플랜 제공 한도와 실제 조회 가능한 통계를 구분해 표시</div></div><button type="button" class="secondary" id="refreshServiceUsage">지금 새로고침</button></div>
 <div id="serviceUsageUpdated" class="muted">사용량 정보를 불러오는 중…</div>
 <div id="serviceUsageCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px">
-<div class="citizen"><strong>Supabase</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Vercel</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Gemini</strong><p class="muted">조회 중…</p></div>
+<div class="citizen"><strong>Cloudflare Workers</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Cloudflare D1</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Gemini API</strong><p class="muted">조회 중…</p></div>
 </div>
 <p class="muted">참고: 화면의 한도는 요금제 기준이며 실시간 사용량이 아닙니다. 실측치가 제공되지 않는 항목은 잔여량·사용률을 임의 계산하지 않고 공식 대시보드로 연결합니다.</p>
 </section>
@@ -201,30 +201,15 @@ function usageLink(url,label){return '<p><a href="'+usageEscape(url)+'" target="
 async function loadServiceUsage(){
  const box=$("serviceUsageCards"),updated=$("serviceUsageUpdated");
  if(!box||!updated)return;
- updated.textContent="무료 플랜 한도와 조회 가능한 통계를 불러오는 중…";
+ updated.textContent="Cloudflare와 Gemini 사용 현황을 불러오는 중…";
  try{
   const d=await request("/api/service-usage");
-  const sup=d.supabase||{},ver=d.vercel||{},gem=d.gemini||{};
-  let supDetails="";
-  const sq=sup.quotas||{};
-  supDetails+=usageMetric("데이터베이스 용량 한도",sq.databaseMb+" MB","현재 DB 사용량은 Supabase 대시보드에서 확인");
-  supDetails+=usageMetric("파일 저장소 한도",sq.storageGb+" GB","현재 Storage 사용량은 Supabase 대시보드에서 확인");
-  supDetails+=usageMetric("비캐시 데이터 전송 한도",sq.uncachedEgressGb+" GB / 월","현재 사용량은 대시보드의 Usage에서 확인");
-  supDetails+=usageMetric("캐시 데이터 전송 한도",sq.cachedEgressGb+" GB / 월","현재 사용량은 대시보드의 Usage에서 확인");
-  supDetails+=usageMetric("월간 활성 사용자 한도",statsNum(sq.monthlyActiveUsers)+"명","MAU 기준");
-  if(sup.totalApiRequests)supDetails+=usageMetric("API 요청 통계 응답",JSON.stringify(sup.totalApiRequests).slice(0,450),"무료 플랜 API 요청은 무제한으로 안내되어 잔여 한도로 환산하지 않음");
-  if(sup.apiCounts)supDetails+=usageMetric("최근 API 요청 통계",JSON.stringify(sup.apiCounts).slice(0,450),"최근 통계 응답 · 사용량 한도와 직접 비교하지 않음");
-  supDetails+=usageLink(sup.dashboardUrl||"https://supabase.com/dashboard","Supabase 사용량 대시보드");
-  const vq=ver.quotas||{};
-  let verDetails="";
-  verDetails+=usageMetric("함수 호출 제공량",statsNum(vq.functionInvocations)+"회 / 월","현재 호출 수는 Vercel 대시보드에서 확인");
-  verDetails+=usageMetric("함수 실행 제공량",vq.functionDurationGbHours+" GB-Hours / 월","현재 실행량은 Vercel 대시보드에서 확인");
-  verDetails+=usageMetric("활성 CPU 제공량",vq.activeCpuHours+"시간","현재 사용량은 Vercel 대시보드에서 확인");
-  verDetails+=usageMetric("프로비저닝 메모리 제공량",vq.provisionedMemoryGbHours+" GB-Hours","현재 사용량은 Vercel 대시보드에서 확인");
-  verDetails+=usageLink(ver.dashboardUrl||"https://vercel.com/dashboard","Vercel 사용량 대시보드");
+  const cf=d.cloudflare||{},db=d.d1||{},gem=d.gemini||{},counts=db.counts||{};
+  const cfDetails=usageMetric("호스팅","Cloudflare Workers","Worker 실행량과 계정별 한도는 대시보드에서 확인") + usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare 대시보드");
+  const dbDetails=Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","D1 테이블의 현재 레코드 수")).join("")+usageMetric("전체 레코드",statsNum(db.totalRows)+"건","표시된 테이블 합계")+usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
   const gemDetails=usageMetric("무료 한도","모델별 상이","RPM·TPM·일일 요청 한도는 모델과 계정 상태에 따라 다름")+usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 사용량 및 한도");
-  box.innerHTML=usageCard("Supabase",sup,supDetails)+usageCard("Vercel",ver,verDetails)+usageCard("Gemini API",gem,gemDetails);
-  updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 한도는 요금제 기준, 실측 사용량은 별도 표시";
+  box.innerHTML=usageCard("Cloudflare Workers",cf,cfDetails)+usageCard("Cloudflare D1",db,dbDetails)+usageCard("Gemini API",gem,gemDetails);
+  updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 실제 Worker 사용량은 Cloudflare 대시보드에서 확인";
  }catch(error){
   box.innerHTML=usageCard("서비스 사용량",{status:"error",message:error.message},"");
   updated.textContent="조회 실패 · 다시 새로고침해 주세요.";
