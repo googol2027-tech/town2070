@@ -13,8 +13,8 @@ import d1FeedHandler, { runFeedGeneration } from "./api/feed-d1.js";
 import d1AdminCitizenHandler from "./api/admin-citizen-d1.js";
 import { runPublicationGeneration } from "./api/publication-d1.js";
 import d1ServiceUsageHandler from "./api/service-usage-d1.js";
+import d1MediaHandler from "./api/media-d1.js";
 
-const DISABLED_ADMIN_ACTION = /citizen|signup|progress|rights|event|city|gomoku|feed|like|stats|service-usage|upload|knowledge-base/i;
 const json = (data,status=200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type":"application/json; charset=utf-8", "cache-control":"no-store" }
 });
@@ -74,6 +74,7 @@ export default {
     if(url.pathname==="/api/admin"){
       const action=url.searchParams.get("action")||"";
       if(["login","logout","me"].includes(action))return d1AdminAuthHandler(request,env);
+      if(action==="upload"&&request.method==="POST")return d1MediaHandler(request,env);
       if(!action&&["GET","PUT"].includes(request.method))return d1AdminSettingsHandler(request,env);
       if(action==="public"&&request.method==="GET")return json(await publicConfig(request,env));
       if(["archive-comments-admin","archive-comment-status","archive-comment-admin-delete","archive-comment-resolve"].includes(action))return d1AdminArchiveCommentsHandler(request,env);
@@ -82,7 +83,6 @@ export default {
       if(["inquiries","inquiry-ai-logs","inquiry-filter-logs","inquiry-filter-log-delete","inquiry-ai-check","inquiry-update","inquiry-reply","inquiry-delete","inquiry-ai-log-delete","inquiry-status"].includes(action))return d1AdminInquiryHandler(request,env);
       if(["citizen-signup-policy","citizen-accounts","citizen-progress","citizen-test-progress","citizen-admin-messages","citizen-admin-message-update","citizen-admin-message-delete","citizen-admin-message-delete-all","citizen-admin-message-read","citizen-rights","moderated-message-delete","moderated-messages","events","event-save","event-moderation-status","event-delete","event-reaction-delete","stats","knowledge-base"].includes(action))return d1AdminCitizenHandler(request,env);
       if(["public-events","event-reaction","citizen-event-submit"].includes(action))return d1AdminCitizenHandler(request,env);
-      if(DISABLED_ADMIN_ACTION.test(action))return json({error:"이 기능은 TOWN 2070 Cloudflare 이전본에서 제공하지 않습니다."},404);
       return json({error:"관리자 API 작업을 찾을 수 없습니다."},404);
     }
     if(url.pathname==="/api/citizen")return d1CitizenHandler(request,env);
@@ -93,6 +93,7 @@ export default {
     if(url.pathname==="/api/inquiry")return d1InquiryHandler(request,env);
     if(url.pathname==="/api/inquiry-lookup")return d1InquiryLookupHandler(request,env);
     if(url.pathname==="/api/service-usage")return d1ServiceUsageHandler(request,env);
+    if(url.pathname==="/api/media")return d1MediaHandler(request,env);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
     return env.ASSETS.fetch(request);
   },
