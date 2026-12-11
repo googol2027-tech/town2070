@@ -189,7 +189,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 const $=id=>document.getElementById(id);
 const statsNum=n=>Number(n||0).toLocaleString("ko-KR");
 function usageEscape(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function usageStatus(status){return status==="partial"?"일부 통계 연결":status==="error"?"조회 오류":"대시보드 확인";}
+function usageStatus(status){return status==="measured"?"실측 데이터":status==="partial"?"일부 통계 연결":status==="error"?"조회 오류":"대시보드 확인";}
 function usageCard(title,item,details){
  const status=item?.status||"error";
  return '<article class="citizen"><div class="row" style="align-items:center"><strong>'+title+' · '+usageEscape(item?.plan||"")+'</strong><span class="muted">'+usageStatus(status)+'</span></div><p>'+usageEscape(item?.message||"정보 없음")+'</p>'+(details||"")+(Array.isArray(item?.errors)&&item.errors.length?'<p class="muted">'+item.errors.map(usageEscape).join("<br>")+'</p>':"")+'</article>';
