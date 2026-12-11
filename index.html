@@ -2512,8 +2512,8 @@ function chooseRandomCitizen(){
  return citizens[Math.floor(Math.random()*citizens.length)];
 }
 
-let selected=chooseRandomCitizen().name,talks=24;
-let activeCitizens=[selected];
+let selected="",talks=0;
+let activeCitizens=[];
 let conversationHistory=[];
 let chatBusy=false;
 let feedBusy=false;
