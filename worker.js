@@ -5,6 +5,7 @@ import serviceUsageHandler from "./api/service-usage.js";
 import d1InquiryHandler from "./api/inquiry-d1.js";
 import d1InquiryLookupHandler from "./api/inquiry-lookup-d1.js";
 import d1AdminInquiryHandler from "./api/admin-inquiry-d1.js";
+import d1ArchiveCommentsHandler from "./api/archive-comments-d1.js";
 
 const API_HANDLERS = new Map([
   ["/api/admin", adminHandler],
@@ -14,6 +15,46 @@ const API_HANDLERS = new Map([
 ]);
 
 const DISABLED_ADMIN_ACTION = /citizen|signup|progress|rights|event|city|gomoku|feed|like/i;
+
+async function readJsonAsset(env, request, path) {
+  const response = await env.ASSETS.fetch(new Request(new URL(path, request.url)));
+  if (!response.ok) return null;
+  try { return await response.json(); } catch { return null; }
+}
+async function publicConfig(request, env) {
+  const row = await env.DB.prepare("SELECT config_json FROM app_settings WHERE id = 1").first();
+  let config = {};
+  try { config = JSON.parse(row?.config_json || "{}"); } catch {}
+  const publication = await readJsonAsset(env, request, "/publications/publication-first-issue-2070.json");
+  return { config: { ...config, archive: { ...(config.archive || {}), publications: publication ? [{ ...publication, published: true }] : [] } } };
+}
+async function archiveRecommendations(request, env) {
+  const url = new URL(request.url), type = url.searchParams.get("type") || "";
+  if (!["library","publication"].includes(type)) return json({ error:"잘못된 자료 유형입니다." },400);
+  if (request.method === "GET") {
+    const ids = (url.searchParams.get("ids") || "").split(",").filter(Boolean).slice(0,200);
+    const visitorId = (url.searchParams.get("visitorId") || "").slice(0,80);
+    if (!ids.length) return json({ counts:{}, mine:[] });
+    const marks = ids.map(() => "?").join(",");
+    const rows = await env.DB.prepare("SELECT item_id,visitor_id FROM archive_recommendations WHERE item_type=? AND item_id IN ("+marks+")").bind(type,...ids).all();
+    const counts={},mine=[];
+    for (const row of rows.results || []) { counts[row.item_id]=(counts[row.item_id]||0)+1; if(visitorId&&row.visitor_id===visitorId)mine.push(row.item_id); }
+    return json({ counts,mine });
+  }
+  if (request.method === "POST") {
+    const body=await request.json(),id=String(body.id||"").slice(0,80),visitorId=String(body.visitorId||"").slice(0,80);
+    if(!id||!/^[0-9a-f-]{36}$/i.test(visitorId))return json({error:"추천 정보를 확인해 주세요."},400);
+    let published=false;
+    if(type==="library"){const catalog=await readJsonAsset(env,request,"/books/catalog.json");published=(catalog?.books||[]).some(book=>book.id===id&&book.published!==false);}
+    else {const publication=await readJsonAsset(env,request,"/publications/publication-first-issue-2070.json");published=publication?.id===id;}
+    if(!published)return json({error:"공개된 자료를 찾을 수 없습니다."},404);
+    if(body.active===true)await env.DB.prepare("INSERT INTO archive_recommendations(item_type,item_id,visitor_id) VALUES(?,?,?) ON CONFLICT(item_type,item_id,visitor_id) DO NOTHING").bind(type,id,visitorId).run();
+    else await env.DB.prepare("DELETE FROM archive_recommendations WHERE item_type=? AND item_id=? AND visitor_id=?").bind(type,id,visitorId).run();
+    const row=await env.DB.prepare("SELECT COUNT(*) AS count FROM archive_recommendations WHERE item_type=? AND item_id=?").bind(type,id).first();
+    return json({count:Number(row?.count||0),active:body.active===true});
+  }
+  return json({error:"지원하지 않는 요청입니다."},405);
+}
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -103,6 +144,9 @@ async function handleApi(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/admin" && ["archive-comments","archive-comment","archive-comment-update","archive-comment-delete"].includes(url.searchParams.get("action"))) return d1ArchiveCommentsHandler(request, env);
+    if (url.pathname === "/api/admin" && url.searchParams.get("action") === "public" && request.method === "GET") return json(await publicConfig(request, env));
+    if (url.pathname === "/api/admin" && ["archive-recommendations","archive-recommendation"].includes(url.searchParams.get("action"))) return archiveRecommendations(request, env);
     if (url.pathname === "/api/admin" && ["inquiries","inquiry-ai-logs","inquiry-filter-logs","inquiry-filter-log-delete","inquiry-ai-check","inquiry-update","inquiry-reply","inquiry-delete","inquiry-ai-log-delete","inquiry-status"].includes(url.searchParams.get("action"))) return d1AdminInquiryHandler(request, env);
     if (url.pathname === "/api/inquiry") return d1InquiryHandler(request, env);
     if (url.pathname === "/api/inquiry-lookup") return d1InquiryLookupHandler(request, env);
