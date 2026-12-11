@@ -38,5 +38,7 @@ function render(){const list=people();if(!list.length)return;
  const total=Object.values(state.ballots).reduce((a,b)=>a+b,0);$("citySimVoteSummary").textContent=total?"현재 "+total+"표 · "+Object.entries(state.ballots).map(([k,v])=>k+" "+v+"표").join(" / "):"아직 투표가 시작되지 않았습니다."}
 function bind(){$("citySimPolicies").addEventListener("change",e=>{const p=state.policies.find(x=>x.id===e.target.dataset.policy);if(p){p.on=e.target.checked;state.log.unshift({at:Date.now(),text:"도시 정책 변경: "+p.name+(p.on?" 시행":" 중단")});save();render()}});$("citySimVote").addEventListener("click",()=>{const choice=$("citySimVoteChoice").value;if(!choice)return;state.ballots[choice]=(state.ballots[choice]||0)+1;state.log.unshift({at:Date.now(),text:"정책 모의투표에 한 표가 기록되었습니다."});save();render()})}
 function init(){if(!$("citySimulation")||$("citySimulation").dataset.ready)return;$("citySimulation").dataset.ready="1";load();ensure();bind();render();setInterval(tick,45000)}
+window.refreshTown2070CitySimulation=()=>{if(state){ensure();render()}};
+window.addEventListener("town2070:citizens-loaded",()=>window.refreshTown2070CitySimulation());
 window.addEventListener("load",()=>setTimeout(init,500));
 })();
