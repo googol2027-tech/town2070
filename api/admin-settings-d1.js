@@ -23,6 +23,10 @@ function sanitizeConfig(input,previous){
   id:clean(x.id,80)||"timeline-"+i,year:Math.min(2070,Math.max(2047,Number(x.year)||2047)),
   date:clean(x.date,20),title:clean(x.title,160),content:clean(x.content,5000),published:x.published!==false
  })).filter(x=>x.title&&x.content);
+ const allowedPages=new Set(["overview","archive","simulation","inquiry"]);
+ const menu=(Array.isArray(input.menu)?input.menu:old.menu||[]).slice(0,12).map((item,i)=>({
+  page:allowedPages.has(item?.page)?item.page:"",label:clean(item?.label,40),visible:item?.visible!==false
+ })).filter(item=>item.page&&item.label);
  const library=(Array.isArray(archive.library)?archive.library:old.archive?.library||[]).slice(0,100).map(x=>({
   ...x,id:clean(x.id,80),title:clean(x.title,160),author:clean(x.author,100),category:clean(x.category,60),
   genre:clean(x.genre,60),date:clean(x.date,20),edition:clean(x.edition,40),description:clean(x.description,500),
@@ -32,7 +36,7 @@ function sanitizeConfig(input,previous){
   ...x,id:clean(x.id,80),date:clean(x.date,20),title:clean(x.title,160),author:clean(x.author,100),
   genre:clean(x.genre,40),content:clean(x.content,200000),coverUrl:clean(x.coverUrl,500),published:x.published!==false
  })).filter(x=>x.id&&x.date&&x.title&&x.content);
- return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},archive:{timeline,library,publications}};
+ return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},menu,archive:{timeline,library,publications}};
 }
 export default async function handleAdminSettings(request,env){
  const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
@@ -46,7 +50,12 @@ export default async function handleAdminSettings(request,env){
     banner:stored.banner||{},
     archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
       publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
-    menu:[],citizens:[],relationships:[]
+    menu:stored.menu?.length?stored.menu:[
+      {page:"overview",label:"도시 개요",visible:true},
+      {page:"archive",label:"시민의 아카이브",visible:true},
+      {page:"simulation",label:"도시 시뮬레이션",visible:true},
+      {page:"inquiry",label:"문의하기",visible:true}
+    ],citizens:[],relationships:[]
    }});
   }
   if(request.method==="PUT"){
