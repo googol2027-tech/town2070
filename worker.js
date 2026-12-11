@@ -5,6 +5,9 @@ import d1AdminInquiryHandler from "./api/admin-inquiry-d1.js";
 import d1ArchiveCommentsHandler from "./api/archive-comments-d1.js";
 import d1AdminArchiveCommentsHandler from "./api/admin-archive-d1.js";
 import d1AdminSettingsHandler from "./api/admin-settings-d1.js";
+import d1CitizenHandler from "./api/citizen-d1.js";
+import d1CitizenMessagesHandler from "./api/citizen-messages-d1.js";
+import d1LikeHandler from "./api/like-d1.js";
 
 const DISABLED_ADMIN_ACTION = /citizen|signup|progress|rights|event|city|gomoku|feed|like|stats|service-usage|upload|knowledge-base/i;
 const json = (data,status=200) => new Response(JSON.stringify(data), {
@@ -75,6 +78,9 @@ export default {
       if(DISABLED_ADMIN_ACTION.test(action))return json({error:"이 기능은 TOWN 2070 Cloudflare 이전본에서 제공하지 않습니다."},404);
       return json({error:"관리자 API 작업을 찾을 수 없습니다."},404);
     }
+    if(url.pathname==="/api/citizen")return d1CitizenHandler(request,env);
+    if(url.pathname==="/api/citizen-messages")return d1CitizenMessagesHandler(request,env);
+    if(url.pathname==="/api/like")return d1LikeHandler(request,env);
     if(url.pathname==="/api/inquiry")return d1InquiryHandler(request,env);
     if(url.pathname==="/api/inquiry-lookup")return d1InquiryLookupHandler(request,env);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
