@@ -2244,7 +2244,7 @@ window.turnBookPage=function(reader,delta){
 };
 window.loadBookReview=async function(panel){
  if(!panel||panel.dataset.loaded==="1")return;
- panel.dataset.loaded="1";const list=panel.querySelector("[data-review-list]");
+ panel.dataset.loaded="1";panel.dataset.loading="1";const list=panel.querySelector("[data-review-list]");
  try{
   const q=new URLSearchParams({type:panel.dataset.type,itemId:panel.dataset.itemId,page:panel.dataset.page,visitorId:getArchiveVisitorId()});
   const r=await fetch("/api/admin?action=archive-comments&"+q.toString(),{credentials:"same-origin",cache:"no-store"});
@@ -2261,17 +2261,18 @@ window.loadBookReview=async function(panel){
   const render=(item,depth=0)=>'<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
    '<small>'+(item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
-   (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?'': ' · 방문자')+
+   (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&depth===0&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글</button>':'')+
    '<div class="book-review-children">'+(byParent.get(item.id)||[]).map(child=>render(child,depth+1)).join("")+'</div></article>';
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
- }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}
+ }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}finally{panel.dataset.loading="0";}
 };
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
-window.refreshLoadedBookReviews=function(){document.querySelectorAll(".archive-reader-details[open] [data-book-page]:not([hidden]) [data-review-panel]").forEach(panel=>{panel.dataset.loaded="0";window.loadBookReview(panel);});};
+window.refreshLoadedBookReviews=function(){document.querySelectorAll(".archive-reader-details[open] [data-book-page]:not([hidden]) [data-review-panel]").forEach(panel=>{if(panel.dataset.loading==="1"||panel.querySelector("[data-review-reply-form]")||panel.contains(document.activeElement))return;panel.dataset.loaded="0";window.loadBookReview(panel);});};
+if(!window.__townArchiveReviewPoll)window.__townArchiveReviewPoll=setInterval(()=>{if(!document.hidden)window.refreshLoadedBookReviews();},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.refreshLoadedBookReviews();});
 window.addEventListener("focus",()=>window.refreshLoadedBookReviews());
 if(!window.__townArchiveReviewBound){
