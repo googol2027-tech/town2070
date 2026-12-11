@@ -23,7 +23,7 @@ function sanitizeConfig(input,previous){
   id:clean(x.id,80)||"timeline-"+i,year:Math.min(2070,Math.max(2047,Number(x.year)||2047)),
   date:clean(x.date,20),title:clean(x.title,160),content:clean(x.content,5000),published:x.published!==false
  })).filter(x=>x.title&&x.content);
- const allowedPages=new Set(["overview","archive","simulation","inquiry"]);
+ const allowedPages=new Set(["overview","archive","inquiry"]);
  const menu=(Array.isArray(input.menu)?input.menu:old.menu||[]).slice(0,12).map((item,i)=>({
   page:allowedPages.has(item?.page)?item.page:"",label:clean(item?.label,40),visible:item?.visible!==false
  })).filter(item=>item.page&&item.label);
@@ -50,7 +50,7 @@ export default async function handleAdminSettings(request,env){
     banner:stored.banner||{},
     archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
       publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
-    menu:stored.menu?.length?stored.menu:[
+    menu:stored.menu?.filter(item=>["overview","archive","inquiry"].includes(item.page))?.length?stored.menu.filter(item=>["overview","archive","inquiry"].includes(item.page)):[
       {page:"overview",label:"도시 개요",visible:true},
       {page:"archive",label:"시민의 아카이브",visible:true},
       {page:"simulation",label:"도시 시뮬레이션",visible:true},
