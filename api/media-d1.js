@@ -1,6 +1,6 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
-const MAX_BYTES=800*1024;
+const MAX_BYTES=1500000;
 const TYPES=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
 export default async function mediaHandler(request,env){
  const url=new URL(request.url);
@@ -24,16 +24,16 @@ export default async function mediaHandler(request,env){
   if(!TYPES.has(contentType))return json({error:"기존 파일이 지원되는 이미지 형식이 아닙니다."},415);
   const reader=response.body?.getReader();if(!reader)return json({error:"이미지 응답을 읽을 수 없습니다."},502);
   const chunks=[];let total=0;
-  try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>MAX_BYTES){await reader.cancel();return json({error:"기존 이미지가 800KB를 초과합니다."},413);}chunks.push(part.value);}}catch{return json({error:"이미지 다운로드 중 오류가 발생했습니다."},502);}
+  try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>MAX_BYTES){await reader.cancel();return json({error:"기존 이미지가 1.5MB를 초과합니다."},413);}chunks.push(part.value);}}catch{return json({error:"이미지 다운로드 중 오류가 발생했습니다."},502);}
   bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  }else{
   const encoded=String(body.data||"");
   if(!TYPES.has(contentType))return json({error:"JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다."},415);
-  if(!encoded||encoded.length>Math.ceil(MAX_BYTES*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return json({error:"이미지 크기가 800KB를 초과하거나 데이터 형식이 올바르지 않습니다."},413);
+  if(!encoded||encoded.length>Math.ceil(MAX_BYTES*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return json({error:"이미지 크기가 1.5MB를 초과하거나 데이터 형식이 올바르지 않습니다."},413);
   try{const binary=atob(encoded);bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);}catch{return json({error:"이미지 데이터를 해석할 수 없습니다."},400);}
  }
  if(!TYPES.has(contentType))return json({error:"JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다."},415);
- if(!bytes.length||bytes.byteLength>MAX_BYTES)return json({error:"이미지 크기는 800KB 이하여야 합니다."},413);
+ if(!bytes.length||bytes.byteLength>MAX_BYTES)return json({error:"이미지 크기는 1.5MB 이하여야 합니다."},413);
  const signature=contentType==="image/jpeg"?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:
   contentType==="image/png"?[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((value,index)=>bytes[index]===value):
   contentType==="image/gif"?String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/)!==null:
