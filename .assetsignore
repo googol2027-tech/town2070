@@ -1,6 +1,7 @@
 # Server-side source and configuration must never be uploaded as public assets
 worker.js
 wrangler.jsonc
+vercel.json
 package.json
 package-lock.json
 api/
