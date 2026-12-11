@@ -41,8 +41,16 @@ async function archiveRecommendations(request,env) {
     const body=await request.json(),id=String(body.id||"").slice(0,80),visitorId=String(body.visitorId||"").slice(0,80);
     if(!id||!/^[0-9a-f-]{36}$/i.test(visitorId))return json({error:"추천 정보를 확인해 주세요."},400);
     let published=false;
-    if(type==="library"){const catalog=await readJsonAsset(env,request,"/books/catalog.json");published=(catalog?.books||[]).some(book=>book.id===id&&book.published!==false);}
-    else{const publication=await readJsonAsset(env,request,"/publications/publication-first-issue-2070.json");published=publication?.id===id;}
+    const settingsRow=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
+    let savedConfig={};try{savedConfig=JSON.parse(settingsRow?.config_json||"{}");}catch{}
+    if(type==="library"){
+      const catalog=await readJsonAsset(env,request,"/books/catalog.json");
+      published=(catalog?.books||[]).some(book=>book.id===id&&book.published!==false)
+        ||(savedConfig.archive?.library||[]).some(book=>book.id===id&&book.published!==false);
+    }else{
+      const publication=await readJsonAsset(env,request,"/publications/publication-first-issue-2070.json");
+      published=publication?.id===id||(savedConfig.archive?.publications||[]).some(item=>item.id===id&&item.published!==false);
+    }
     if(!published)return json({error:"공개된 자료를 찾을 수 없습니다."},404);
     if(body.active===true)await env.DB.prepare("INSERT INTO archive_recommendations(item_type,item_id,visitor_id) VALUES(?,?,?) ON CONFLICT(item_type,item_id,visitor_id) DO NOTHING").bind(type,id,visitorId).run();
     else await env.DB.prepare("DELETE FROM archive_recommendations WHERE item_type=? AND item_id=? AND visitor_id=?").bind(type,id,visitorId).run();
