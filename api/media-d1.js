@@ -20,7 +20,7 @@ export default async function mediaHandler(request,env){
  let bytes;try{const binary=atob(encoded);bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);}catch{return json({error:"이미지 데이터를 해석할 수 없습니다."},400);}
  if(!bytes.length||bytes.byteLength>MAX_BYTES)return json({error:"이미지 크기는 800KB 이하여야 합니다."},413);
  const signature=contentType==="image/jpeg"?bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff:
-  contentType==="image/png"?bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47:
+  contentType==="image/png"?[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a].every((value,index)=>bytes[index]===value):
   contentType==="image/gif"?String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/)!==null:
   bytes[0]===0x52&&bytes[1]===0x49&&bytes[2]===0x46&&bytes[3]===0x46&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
  if(!signature)return json({error:"파일 내용과 이미지 형식이 일치하지 않습니다."},415);
