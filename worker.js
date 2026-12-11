@@ -11,6 +11,7 @@ import d1LikeHandler from "./api/like-d1.js";
 import d1ChatHandler from "./api/chat-d1.js";
 import d1FeedHandler, { runFeedGeneration } from "./api/feed-d1.js";
 import d1AdminCitizenHandler from "./api/admin-citizen-d1.js";
+import { runPublicationGeneration } from "./api/publication-d1.js";
 
 const DISABLED_ADMIN_ACTION = /citizen|signup|progress|rights|event|city|gomoku|feed|like|stats|service-usage|upload|knowledge-base/i;
 const json = (data,status=200) => new Response(JSON.stringify(data), {
@@ -94,6 +95,7 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(controller,env,ctx) {
-    ctx.waitUntil(runFeedGeneration(env));
+    if(controller.cron==="0 * * * *")ctx.waitUntil(runFeedGeneration(env));
+    if(controller.cron==="0 15 * * 0")ctx.waitUntil(runPublicationGeneration(env));
   }
 };
