@@ -5,10 +5,12 @@ package.json
 package-lock.json
 api/
 lib/
-supabase/
+.
 .github/
 *.zip
+CLOUDFLARE-MIGRATION.md
 .dev.vars*
+.env*
 
 # Local/build dependencies and generated metadata
 node_modules/**
