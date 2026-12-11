@@ -42,6 +42,20 @@
       "description": "우주의 시작부터 지구와 생명, 인류 문명과 현대 기술까지 이어지는 빅히스토리 입문서입니다. 과학적 증거와 해석의 차이를 살피며 자연사와 인류사의 연결을 설명합니다.",
       "published": true,
       "file": "/books/town2070-big-history-001.json"
+    },
+    {
+      "id": "library-singularity-after-2070",
+      "title": "특이점 이후의 세상",
+      "category": "문화와 지식",
+      "genre": "사회",
+      "author": "TOWN 미래사회연구회",
+      "date": "2026-12-08",
+      "edition": "초판",
+      "pageCount": 111,
+      "seriesOrder": 4,
+      "description": "기술적 특이점 이후의 노동·경제·정치·문화·도시를 10개 장, 111쪽으로 살펴보는 미래사회 교양서",
+      "published": true,
+      "file": "/books/library-singularity-after-2070.json"
     }
   ]
 }
