@@ -23,7 +23,7 @@ function sanitizeConfig(input,previous){
   id:clean(x.id,80)||"timeline-"+i,year:Math.min(2070,Math.max(2047,Number(x.year)||2047)),
   date:clean(x.date,20),title:clean(x.title,160),content:clean(x.content,5000),published:x.published!==false
  })).filter(x=>x.title&&x.content);
- const allowedPages=new Set(["overview","archive","inquiry"]);
+ const allowedPages=new Set(["overview","citizens","chat","events","simulation","archive","inquiry"]);
  const menu=(Array.isArray(input.menu)?input.menu:old.menu||[]).slice(0,12).map((item,i)=>({
   page:allowedPages.has(item?.page)?item.page:"",label:clean(item?.label,40),visible:item?.visible!==false
  })).filter(item=>item.page&&item.label);
@@ -62,7 +62,7 @@ export default async function handleAdminSettings(request,env){
    const body=await request.json(),config=sanitizeConfig(body.config,stored),now=new Date().toISOString();
    await env.DB.prepare("INSERT INTO app_settings(id,config_json,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET config_json=excluded.config_json,updated_at=excluded.updated_at")
     .bind(JSON.stringify(config),now).run();
-   return json({success:true,config,migrationWarning:"시민 관리·시민 관계 기능은 이전 대상에서 제외되어 저장하지 않았습니다."});
+   return json({success:true,config,migrationWarning:null});
   }
   return json({error:"지원하지 않는 요청입니다."},405);
  }catch(error){console.error("D1 admin settings error:",error?.message||error);return json({error:error.message||"관리자 설정 저장에 실패했습니다."},400);}
