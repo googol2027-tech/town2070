@@ -5,7 +5,7 @@ export default async function serviceUsage(request,env){
  if(request.method!=="GET")return json({error:"GET 요청만 지원합니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  try{
-  const names=["citizen_accounts","citizen_posts","citizen_likes","citizen_conversations","citizen_messages","citizen_attendance","citizen_memory","town_events","town_event_reactions","city_announcements","archive_comments","archive_recommendations","inquiries"];
+  const names=["citizen_accounts","citizen_posts","citizen_likes","citizen_conversations","citizen_messages","citizen_attendance","citizen_memory","media_assets","town_events","town_event_reactions","city_announcements","archive_comments","archive_recommendations","inquiries"];
   const values=await Promise.all(names.map(async name=>[name,await count(env,name)]));
   const counts=Object.fromEntries(values),totalRows=values.reduce((sum,x)=>sum+x[1],0);
   return json({
