@@ -2,6 +2,8 @@ import adminHandler from "./api/admin.js";
 import inquiryHandler from "./api/inquiry.js";
 import inquiryLookupHandler from "./api/inquiry-lookup.js";
 import serviceUsageHandler from "./api/service-usage.js";
+import d1InquiryHandler from "./api/inquiry-d1.js";
+import d1InquiryLookupHandler from "./api/inquiry-lookup-d1.js";
 
 const API_HANDLERS = new Map([
   ["/api/admin", adminHandler],
@@ -100,6 +102,8 @@ async function handleApi(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/inquiry") return d1InquiryHandler(request, env);
+    if (url.pathname === "/api/inquiry-lookup") return d1InquiryLookupHandler(request, env);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
