@@ -52,7 +52,7 @@ export default async function handleAdminSettings(request,env){
     banner:stored.banner||{},
     archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
       publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
-    menu:stored.menu?.filter(item=>["overview","citizens","chat","events","simulation","archive","inquiry"].includes(item.page))?.length?stored.menu.filter(item=>["overview","citizens","chat","events","simulation","archive","inquiry"].includes(item.page)):[
+    menu:(()=>{const defaults=[
       {page:"overview",label:"도시 개요",visible:true},
       {page:"citizens",label:"시민 데이터",visible:true},
       {page:"chat",label:"시민과 대화",visible:true},
@@ -61,7 +61,7 @@ export default async function handleAdminSettings(request,env){
       {page:"simulation",label:"도시 시뮬레이션",visible:true},
       {page:"relationships",label:"시민 관계망",visible:true},
       {page:"inquiry",label:"문의하기",visible:true}
-    ],citizens:stored.citizens||[],relationships:stored.relationships||[]
+    ];const saved=new Map((Array.isArray(stored.menu)?stored.menu:[]).map(item=>[item.page,item]));return defaults.map(item=>({...item,...(saved.get(item.page)||{})}));})(),citizens:stored.citizens||[],relationships:stored.relationships||[]
    }});
   }
   if(request.method==="PUT"){
