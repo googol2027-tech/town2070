@@ -24,11 +24,11 @@ async function rateLimit(request, env) {
 }
 async function verifyPassword(password, encoded) {
   const parts = String(encoded || "").split("$");
-  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || parts[1] !== "120000" || !/^[a-f0-9]{32}$/i.test(parts[2]) || !/^[a-f0-9]{64}$/i.test(parts[3])) return false;
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" || parts[1] !== "100000" || !/^[a-f0-9]{32}$/i.test(parts[2]) || !/^[a-f0-9]{64}$/i.test(parts[3])) return false;
   const salt = new Uint8Array(parts[2].match(/../g).map(v => parseInt(v, 16)));
   const expected = new Uint8Array(parts[3].match(/../g).map(v => parseInt(v, 16)));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const actual = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256));
+  const actual = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: Number(parts[1]), hash: "SHA-256" }, key, 256));
   if (actual.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
