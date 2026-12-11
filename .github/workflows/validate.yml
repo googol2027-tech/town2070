@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - feature/dynamic-citizens-group-chat
+      - cloudflare-migration
   pull_request:
     branches:
       - main
@@ -17,7 +18,7 @@ jobs:
           node-version: 22
       - name: Check API and game JavaScript syntax
         run: |
-          for file in api/*.js gomoku.js; do
+          for file in worker.js api/*.js gomoku.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
       - name: Check inline scripts in HTML
