@@ -621,13 +621,24 @@ const expandSingularity=(chapters)=>chapters.map(ch=>({...ch,pages:ch.pages.map(
  })}));
 const expandedSingularity=expandSingularity(singularityChapters);
 
+const legacyImageMigrations=new Map();
+async function migrateLegacyImageUrl(value){
+ if(typeof value!=="string"||!value.includes("quhppvskgbnvngqmlijj.supabase.co/storage/v1/object/public/town2070-assets/"))return value;
+ if(legacyImageMigrations.has(value))return legacyImageMigrations.get(value);
+ const task=(async()=>{try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({sourceUrl:value})});return d.url||value;}catch(error){console.warn("Legacy image migration skipped:",error?.message||error);status("기존 이미지 일부를 Cloudflare로 옮기지 못했습니다. 관리자에서 해당 이미지를 다시 업로드해 주세요.",true);return value;}})();
+ legacyImageMigrations.set(value,task);return task;
+}
 async function load(){
  const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();
  if(!config.archive||typeof config.archive!=="object")config.archive={timeline:[],library:[],publications:[]};
  if(!Array.isArray(config.archive.timeline))config.archive.timeline=[];
  if(!Array.isArray(config.archive.library))config.archive.library=[];
  if(!Array.isArray(config.archive.publications))config.archive.publications=[];
- let seeded=false;
+ let seeded=false,migratedImages=false;
+ if(config.banner?.image){const value=await migrateLegacyImageUrl(config.banner.image);if(value!==config.banner.image){config.banner.image=value;migratedImages=true;}}
+ for(const citizen of config.citizens||[]){if(citizen?.image){const value=await migrateLegacyImageUrl(citizen.image);if(value!==citizen.image){citizen.image=value;migratedImages=true;}}}
+ for(const book of config.archive.library){if(book?.coverUrl){const value=await migrateLegacyImageUrl(book.coverUrl);if(value!==book.coverUrl){book.coverUrl=value;migratedImages=true;}}}
+ for(const publication of config.archive.publications){if(publication?.coverUrl){const value=await migrateLegacyImageUrl(publication.coverUrl);if(value!==publication.coverUrl){publication.coverUrl=value;migratedImages=true;}}}
  /* Expand the original launch issue and the singularity book into paginated manuscripts. */
  const firstIssue=config.archive.publications.find(x=>x.id==="publication-first-issue-2070"||x.title==="도시를 기록하는 사람들");
  if(firstIssue&&!String(firstIssue.content||"").includes("TOWN2070-EDITION:2026-12-08-v14")){firstIssue.content="TOWN2070-EDITION:2026-12-08-v14\n총 50쪽\n"+buildPagedBook(limitChapterPages(expandedJournal,44),"이 창간호는 TOWN 2070에서 살아가는 시민들의 일상과 관계, 배움, 기술, 공공성에 관한 목소리를 시와 이야기, 에세이, 기사로 담았습니다. 서로 다른 삶의 장면을 기록해 오늘의 도시가 어떤 가치 위에 서 있는지 살펴봅니다.");firstIssue.title="도시를 기록하는 사람들";firstIssue.genre="독립 기사";seeded=true;}
@@ -672,7 +683,7 @@ async function load(){
  const obsoleteTimeline=config.archive.timeline.findIndex(x=>x.id==="timeline-singularity-after-2070"||String(x.title||"").includes("《특이점 이후의 세상》"));
  if(obsoleteTimeline>=0){config.archive.timeline.splice(obsoleteTimeline,1);seeded=true;}
 
- if(seeded){const saved=await request("/api/admin",{method:"PUT",body:JSON.stringify({config})});config=saved.config||config;}
+ if(seeded||migratedImages){const saved=await request("/api/admin",{method:"PUT",body:JSON.stringify({config})});config=saved.config||config;}
  render();
 }
 async function loadSignupPolicy(){
