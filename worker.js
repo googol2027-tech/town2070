@@ -7,6 +7,7 @@ import d1InquiryLookupHandler from "./api/inquiry-lookup-d1.js";
 import d1AdminInquiryHandler from "./api/admin-inquiry-d1.js";
 import d1ArchiveCommentsHandler from "./api/archive-comments-d1.js";
 import d1AdminArchiveCommentsHandler from "./api/admin-archive-d1.js";
+import d1AdminSettingsHandler from "./api/admin-settings-d1.js";
 
 const API_HANDLERS = new Map([
   ["/api/admin", adminHandler],
@@ -27,7 +28,10 @@ async function publicConfig(request, env) {
   let config = {};
   try { config = JSON.parse(row?.config_json || "{}"); } catch {}
   const publication = await readJsonAsset(env, request, "/publications/publication-first-issue-2070.json");
-  return { config: { ...config, archive: { ...(config.archive || {}), publications: publication ? [{ ...publication, published: true }] : [] } } };
+  const publications = Array.isArray(config.archive?.publications) && config.archive.publications.length
+    ? config.archive.publications
+    : (publication ? [{ ...publication, published: true }] : []);
+  return { config: { ...config, archive: { ...(config.archive || {}), publications } } };
 }
 async function archiveRecommendations(request, env) {
   const url = new URL(request.url), type = url.searchParams.get("type") || "";
@@ -145,6 +149,7 @@ async function handleApi(request, env, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/admin" && !url.searchParams.has("action") && ["GET","PUT"].includes(request.method)) return d1AdminSettingsHandler(request, env);
     if (url.pathname === "/api/admin" && ["archive-comments-admin","archive-comment-status","archive-comment-admin-delete","archive-comment-resolve"].includes(url.searchParams.get("action"))) return d1AdminArchiveCommentsHandler(request, env);
     if (url.pathname === "/api/admin" && ["archive-comments","archive-comment","archive-comment-update","archive-comment-delete"].includes(url.searchParams.get("action"))) return d1ArchiveCommentsHandler(request, env);
     if (url.pathname === "/api/admin" && url.searchParams.get("action") === "public" && request.method === "GET") return json(await publicConfig(request, env));
