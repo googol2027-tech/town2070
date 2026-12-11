@@ -4,7 +4,7 @@ function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=Stri
 function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function authorized(request,env){
  const secret=env.ADMIN_SESSION_SECRET;if(typeof secret!=="string"||secret.length<32)return false;
- const cookie=request.headers.get("Cookie")||"",token=cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith("town2070_admin="))?.slice(14);
+ const cookie=request.headers.get("Cookie")||"",token=cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith("town2070_admin="))?.slice("town2070_admin=".length);
  if(!token)return false;
  let decoded;try{decoded=decodeURIComponent(token);}catch{return false;}
  const parts=decoded.split(".");if(parts.length!==2)return false;
