@@ -11,6 +11,9 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: "020d0cda3b248cd5b9e8324cd83b5c9c"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,3 +45,6 @@ jobs:
                   path.write_text(script, encoding='utf-8')
                   subprocess.run(['node', '--check', str(path)], check=True)
           PY
+      - name: Deploy Cloudflare Worker after successful validation
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler deploy
