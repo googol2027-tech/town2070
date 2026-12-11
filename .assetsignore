@@ -1,0 +1,11 @@
+# Server-side source and configuration must never be uploaded as public assets
+worker.js
+wrangler.jsonc
+package.json
+package-lock.json
+api/
+lib/
+supabase/
+.github/
+*.zip
+.dev.vars*
