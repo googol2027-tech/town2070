@@ -96,6 +96,6 @@ export default {
   },
   async scheduled(controller,env,ctx) {
     if(controller.cron==="0 * * * *")ctx.waitUntil(runFeedGeneration(env));
-    if(controller.cron==="0 15 * * 0")ctx.waitUntil(runPublicationGeneration(env));
+    if(controller.cron==="0 15 * * SUN")ctx.waitUntil(runPublicationGeneration(env));
   }
 };
