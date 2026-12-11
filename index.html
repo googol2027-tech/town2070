@@ -2355,7 +2355,17 @@ async function applyPublicConfig(){
  try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
  if(Array.isArray(cfg.relationships))cityRelationships=cfg.relationships.map(r=>({...r}));
  renderPublicArchive(cfg.archive||{});
- if(Array.isArray(cfg.citizens)&&cfg.citizens.length){citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));Object.keys(likeData).forEach(name=>{if(!citizens.some(c=>c.name===name))delete likeData[name];});citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});}
+ if(Array.isArray(cfg.citizens)&&cfg.citizens.length){
+  citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));
+  Object.keys(likeData).forEach(name=>{if(!citizens.some(c=>c.name===name))delete likeData[name];});
+  citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});
+  $("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");
+  $("allCitizens").innerHTML=visibleCitizens().map(citizenCard).join("");
+  loadLikes();
+  loadCityNews();
+  loadLiveFeed();
+  window.dispatchEvent(new Event("town2070:citizens-loaded"));
+ }
  if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image)hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(cfg.banner.image)+')';}}
  if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
  const stat=document.querySelector('.stats .stat strong');if(stat)stat.innerHTML=citizens.length+' <em>명</em>';
@@ -3111,15 +3121,7 @@ async function loadLiveFeed(){
  feedBusy=true;
 
  try{
-  const response=await fetch("/api/feed",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    citizens:citizens,
-    recentFeed:feed.map(f=>({name:f[0],time:f[1],text:f[2],tag:f[3]})),
-    recentEvents:events.map(e=>({icon:e[0],title:e[1],text:e[2],time:e[3]}))
-   })
-  });
+  const response=await fetch("/api/feed",{method:"GET",cache:"no-store"});
 
   const data=await response.json();
 
@@ -3218,6 +3220,9 @@ async function loadLiveFeed(){
 updateClock();
 setInterval(updateClock,1000);
 applyPublicConfig();
+setInterval(loadLiveFeed,5*60*1000);
+setInterval(loadCityNews,5*60*1000);
+setInterval(loadLikes,5*60*1000);
 </script>
 <script>
 const inquiryForm=document.getElementById("townInquiryForm");
