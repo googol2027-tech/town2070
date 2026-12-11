@@ -35,6 +35,7 @@ function sanitizeConfig(input,previous){
  return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},archive:{timeline,library,publications}};
 }
 export default async function handleAdminSettings(request,env){
+ const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
  if(!await authorized(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  try{
   const row=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
