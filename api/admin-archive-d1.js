@@ -17,6 +17,7 @@ async function authorized(request,env){
 }
 export default async function handleAdminArchiveComments(request,env){
  const url=new URL(request.url),action=url.searchParams.get("action")||"";
+ const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
  if(!await authorized(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  try{
   if(action==="archive-comments-admin"&&request.method==="GET"){
