@@ -39,7 +39,7 @@ export default async function handleArchiveComments(request, env) {
       const account = await readAccount(request,env);
       const rows = await env.DB.prepare(`
         SELECT c.id,c.item_type,c.item_id,c.page_number,c.parent_id,c.author_name,c.author_type,
-          CASE WHEN c.owner_account_id IS NOT NULL THEN COALESCE(a.citizenship_type,'deleted') ELSE c.citizenship_type END AS citizenship_type,
+          CASE WHEN c.owner_account_id IS NOT NULL OR a.id IS NOT NULL THEN COALESCE(a.citizenship_type,'deleted') ELSE c.citizenship_type END AS citizenship_type,
           COALESCE(a.avatar_data_url,c.author_avatar) AS author_avatar,c.author_profile_username,
           c.comment,c.status,c.is_private,c.created_at,c.updated_at,c.visitor_id,c.owner_account_id
         FROM archive_comments c
