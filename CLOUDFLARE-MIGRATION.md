@@ -29,11 +29,12 @@ The citizen publication's editorial content remains preserved as a static archiv
 - D1 database binding: `DB`
 - Initial schema migration: `migrations/0001_initial_schema.sql`
 - The migration defines settings, archive comments/recommendations, inquiries, inquiry logs and request rate-limit tables.
-- The migration is schema-only. No legacy records have been copied to D1 yet.
+- The baseline schema has been created in the Cloudflare D1 database and verified. No legacy inquiry, comment or settings records have been copied to D1 yet.
 
 ## Current API status
-- `/api/admin`, `/api/inquiry`, `/api/inquiry-lookup` and `/api/service-usage` are still compatibility-stage handlers.
-- Existing handlers still contain Supabase dependencies and must be ported to D1 or removed before the new deployment can be considered independent.
+- Public inquiry submission (`/api/inquiry`) and private inquiry lookup/deletion (`/api/inquiry-lookup`) now use D1 directly, PBKDF2 password hashes, D1-backed request throttling and the existing content moderation rules.
+- Administrator inquiry listing, AI logs, moderation logs, AI re-check, edit, reply, status change and deletion are routed to D1 through the existing administrator session cookie.
+- The general `/api/admin` settings and archive handlers, plus `/api/service-usage`, still contain Supabase dependencies and must be ported or removed before the new deployment can be considered independent.
 - Archive comments currently depend on citizen sessions. Their replacement requires an explicit visitor/account access design that does not reintroduce the excluded citizen-management system.
 - R2 remains deferred. Static books and current images can be served as Workers Static Assets.
 
