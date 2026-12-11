@@ -36,7 +36,9 @@ function sanitizeConfig(input,previous){
   ...x,id:clean(x.id,80),date:clean(x.date,20),title:clean(x.title,160),author:clean(x.author,100),
   genre:clean(x.genre,40),content:clean(x.content,200000),coverUrl:clean(x.coverUrl,500),published:x.published!==false
  })).filter(x=>x.id&&x.date&&x.title&&x.content);
- return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},menu,archive:{timeline,library,publications}};
+ const citizens=(Array.isArray(input.citizens)?input.citizens:old.citizens||[]).slice(0,200).map(x=>({...x,name:clean(x?.name,40),visible:x?.visible!==false})).filter(x=>x.name);
+ const relationships=(Array.isArray(input.relationships)?input.relationships:old.relationships||[]).slice(0,1000).map(x=>({...x,from:clean(x?.from,40),to:clean(x?.to,40),type:clean(x?.type,40),role:clean(x?.role,120)})).filter(x=>x.from&&x.to&&x.type);
+ return {banner:{title:clean(banner.title,120),description:clean(banner.description,500),image:clean(banner.image,500)},menu,archive:{timeline,library,publications},citizens,relationships};
 }
 export default async function handleAdminSettings(request,env){
  const origin=request.headers.get("Origin");if(origin&&origin!==new URL(request.url).origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
@@ -50,12 +52,15 @@ export default async function handleAdminSettings(request,env){
     banner:stored.banner||{},
     archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
       publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
-    menu:stored.menu?.filter(item=>["overview","archive","inquiry"].includes(item.page))?.length?stored.menu.filter(item=>["overview","archive","inquiry"].includes(item.page)):[
+    menu:stored.menu?.filter(item=>["overview","citizens","chat","events","simulation","archive","inquiry"].includes(item.page))?.length?stored.menu.filter(item=>["overview","citizens","chat","events","simulation","archive","inquiry"].includes(item.page)):[
       {page:"overview",label:"도시 개요",visible:true},
+      {page:"citizens",label:"시민 데이터",visible:true},
+      {page:"chat",label:"시민과 대화",visible:true},
+      {page:"events",label:"도시 기록",visible:true},
       {page:"archive",label:"시민의 아카이브",visible:true},
       {page:"simulation",label:"도시 시뮬레이션",visible:true},
       {page:"inquiry",label:"문의하기",visible:true}
-    ],citizens:[],relationships:[]
+    ],citizens:stored.citizens||[],relationships:stored.relationships||[]
    }});
   }
   if(request.method==="PUT"){
