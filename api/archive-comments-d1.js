@@ -4,6 +4,18 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 const clean = (value, limit) => String(value || "").normalize("NFKC").trim().slice(0, limit);
 const validVisitor = value => /^[0-9a-f-]{36}$/i.test(String(value || ""));
+async function rateLimit(request,env){
+ const ip=request.headers.get("CF-Connecting-IP")||"unknown",raw="archive-comment:"+ip;
+ const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
+ const key=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("");
+ const now=Math.floor(Date.now()/1000),windowSeconds=3600;
+ await env.DB.prepare(`INSERT INTO request_rate_limits(key,action,window_started_at,request_count) VALUES(?,'archive-comment',?,1)
+ ON CONFLICT(key) DO UPDATE SET request_count=CASE WHEN excluded.window_started_at-request_rate_limits.window_started_at>=? THEN 1 ELSE request_rate_limits.request_count+1 END,
+ window_started_at=CASE WHEN excluded.window_started_at-request_rate_limits.window_started_at>=? THEN excluded.window_started_at ELSE request_rate_limits.window_started_at END,
+ updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')`).bind(key,now,windowSeconds,windowSeconds).run();
+ const row=await env.DB.prepare("SELECT request_count FROM request_rate_limits WHERE key=?").bind(key).first();
+ return Number(row?.request_count||0)<=10;
+}
 async function publishedItem(env, request, type, id) {
   const path = type === "library" ? "/books/catalog.json" : "/publications/publication-first-issue-2070.json";
   const response = await env.ASSETS.fetch(new Request(new URL(path, request.url)));
@@ -33,6 +45,7 @@ export default async function handleArchiveComments(request, env) {
       return json({ comments, viewer: { authenticated: false, canParticipate: true, nickname: "" } });
     }
     if (action === "archive-comment" && request.method === "POST") {
+      if(!await rateLimit(request,env))return json({error:"검수 의견은 한 시간에 최대 10회 등록할 수 있습니다."},429);
       const body = await request.json();
       const type = String(body.type || ""), itemId = clean(body.itemId,80), page = Math.min(100,Math.max(1,Number(body.page)||1));
       const visitorId = String(body.visitorId || ""), authorName = clean(body.authorName,40), comment = clean(body.comment,1200);
