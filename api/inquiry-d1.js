@@ -1,3 +1,4 @@
+import { GoogleGenAI } from "@google/genai";
 import { contentViolation } from "../lib/content-moderation.js";
 import { TOWN2070_KNOWLEDGE_BASE } from "../lib/knowledge-base.js";
 
@@ -57,14 +58,16 @@ async function generateAnswer(env, category, title, message) {
     "제목: " + title,
     "문의 내용:\n" + message
   ].join("\n\n");
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 700, temperature: 0.25 } })
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const interaction = await ai.interactions.create({
+    model: "gemini-3.5-flash-lite",
+    store: false,
+    input: prompt,
+    generation_config: { max_output_tokens: 700, thinking_level: "low" }
   });
-  if (!response.ok) throw new Error("Gemini API returned " + response.status);
-  const data = await response.json();
-  const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+  const answer = String(interaction.output_text || interaction.steps?.map(step =>
+    (step.content || []).map(part => part.text || "").join("")
+  ).join("\n") || "").trim();
   if (!answer) throw new Error("Gemini returned an empty answer");
   return answer.slice(0, 5000);
 }
