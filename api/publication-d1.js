@@ -4,6 +4,14 @@ function koreaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seou
 function parseJson(raw){let s=String(raw||"").trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").replace(/,\s*([}\]])/g,"$1");try{return JSON.parse(s)}catch{const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1).replace(/,\s*([}\]])/g,"$1"));throw new Error("Gemini JSON 응답을 해석하지 못했습니다.");}}
 function stripEditionMetadata(value){return String(value||"").replace(/\r\n?/g,"\n").split("\n").filter(line=>!/TOWN\s*2070\s*[-–—]?\s*EDITION\s*:/i.test(line)).join("\n").replace(/\n{3,}/g,"\n\n").trim();}
 function containsEditionMetadata(value){return /TOWN\s*2070\s*[-–—]?\s*EDITION\s*:/i.test(String(value||""));}
+async function readAssetJson(env,path){try{const response=await env.ASSETS.fetch(new Request("https://town2070.internal"+path));if(!response.ok)return null;return await response.json();}catch{return null;}}
+async function staticLibrary(env){
+ const catalog=await readAssetJson(env,"/books/catalog.json"),entries=Array.isArray(catalog?.books)?catalog.books:[];
+ const books=await Promise.all(entries.map(async entry=>{const path=entry.file||("/books/"+encodeURIComponent(entry.id)+".json");const book=await readAssetJson(env,path);return book?{...book,...entry,content:book.content||""}:null;}));
+ return books.filter(Boolean);
+}
+async function staticPublications(env){const item=await readAssetJson(env,"/publications/publication-first-issue-2070.json");return item?[{...item,published:true}]:[];}
+function mergeById(primary,secondary){const map=new Map();for(const item of [...primary,...secondary])if(item?.id)map.set(item.id,item);return [...map.values()];}
 const topics=[
  {category:"철학",title:"동서양 철학사",focus:"고대 그리스부터 현대 서양 철학까지, 인도·중국·한국·일본을 포함한 동양 철학의 흐름을 시대별로 비교한다. 주요 철학자, 핵심 개념, 학파 간 논쟁, 동서양 사상의 교류를 다루는 입문서"},
  {category:"수학",title:"교육 수학: 중학교부터 대학 기초까지",focus:"중학교 1·2·3학년, 고등학교 1·2·3학년, 대학 기초 수학 순서로 핵심 개념·대표 공식·개념 간 연결·기초 예제를 요약하는 학습 참고서"},
@@ -22,8 +30,9 @@ export async function runPublicationGeneration(env){
  const citizens=Array.isArray(config.citizens)?config.citizens.slice(0,50):[];
  if(!citizens.length)throw new Error("등록된 시민이 없습니다.");
  const archive=config.archive&&typeof config.archive==="object"?config.archive:{};
- const publications=Array.isArray(archive.publications)?archive.publications:[];
- const library=Array.isArray(archive.library)?archive.library:[];
+ const [baseLibrary,basePublications]=await Promise.all([staticLibrary(env),staticPublications(env)]);
+ const publications=mergeById(basePublications,Array.isArray(archive.publications)?archive.publications:[]);
+ const library=mergeById(baseLibrary,Array.isArray(archive.library)?archive.library:[]);
  if(publications.some(x=>x.autoWeek===date)&&library.some(x=>x.autoWeek===date))return{success:true,skipped:true,reason:"already-published",date};
  const profiles=citizens.map(c=>({name:String(c.name||"").slice(0,40),job:String(c.job||"").slice(0,80),personality:String(c.personality||"").slice(0,300),bio:String(c.bio||"").slice(0,300),interests:String(c.likes||"").slice(0,120)}));
  const epoch=Date.parse("2026-12-07T00:00:00Z"),weekIndex=Math.max(0,Math.floor((Date.parse(date+"T00:00:00Z")-epoch)/604800000)),topic=topics[weekIndex%topics.length];
