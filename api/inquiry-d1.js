@@ -39,9 +39,9 @@ async function rateLimit(request, env, action, limit, windowSeconds) {
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 120000, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
   const hex = value => [...new Uint8Array(value)].map(v => v.toString(16).padStart(2, "0")).join("");
-  return `pbkdf2-sha256$120000$${hex(salt)}$${hex(bits)}`;
+  return `pbkdf2-sha256$100000$${hex(salt)}$${hex(bits)}`;
 }
 async function generateAnswer(env, category, title, message) {
   if (!env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
