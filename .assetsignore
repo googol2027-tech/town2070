@@ -8,6 +8,7 @@ lib/
 supabase/
 migrations/
 gomoku.js
+gomoku-engine-worker.js
 .github/
 *.zip
 CLOUDFLARE-MIGRATION.md
