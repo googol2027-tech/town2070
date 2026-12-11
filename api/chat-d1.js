@@ -667,7 +667,7 @@ ${message}`;
           value => ({ value, error: null }),
           error => ({ value: '', error })
         ),
-        loadCitizenMemoryContext(citizens)
+        loadCitizenMemoryContext(citizens,env)
       ]);
       relationshipContext = relationshipResult.error
         ? '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.'
@@ -870,14 +870,14 @@ ${message}
 
     const safeReplies = await Promise.all(replies.map(async reply => {
       if(!contentViolation(reply.text))return reply;
-      try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name});}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
+      try{await archiveModeratedMessage({sourceType:"citizen",originalText:reply.text,citizenName:reply.name},env);}catch(e){console.error("Moderated citizen archive failed:",e?.message);}
       return {name:reply.name,text:"이 메시지는 커뮤니티 가이드라인에 따라 블라인드 처리되었습니다.",moderated:true};
     }));
     if (!safeReplies.length) {
       throw new Error("가이드라인에 맞는 시민 답변을 생성하지 못했습니다.");
     }
     const safeNames = new Set(safeReplies.map(reply => reply.name));
-    await persistConversationMemories(memoryState.supabase,memoryState.memories,parsed,allowedNames,new Date().toISOString());
+    await persistConversationMemories(memoryState.db,memoryState.memories,parsed,allowedNames,new Date().toISOString());
     // 방문자에게 실제 시민 답변을 반환한 뒤에만 시민 계정의 유효 대화 횟수를 누적합니다.
     await recordConversation(request,env);
     return res.status(200).json({
