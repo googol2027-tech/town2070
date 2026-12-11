@@ -4,10 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vercel dev"
+    "dev": "wrangler dev",
+    "dev:vercel": "vercel dev",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev",
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
     "@supabase/supabase-js": "^2.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.56.0"
   }
 }
