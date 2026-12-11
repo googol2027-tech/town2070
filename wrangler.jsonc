@@ -7,6 +7,14 @@
     "nodejs_compat",
     "nodejs_compat_populate_process_env"
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "town2070",
+      "database_id": "14a44b1d-3103-4f84-a21c-7ac292b5ebcd",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
