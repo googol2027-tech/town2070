@@ -17,6 +17,10 @@ async function rateLimit(request,env){
  return Number(row?.request_count||0)<=10;
 }
 async function publishedItem(env, request, type, id) {
+  const row = await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
+  let config={};try{config=JSON.parse(row?.config_json||"{}");}catch{}
+  const overrides=type==="library"?config.archive?.library:config.archive?.publications;
+  if(Array.isArray(overrides)&&overrides.some(item=>item.id===id&&item.published!==false))return true;
   const path = type === "library" ? "/books/catalog.json" : "/publications/publication-first-issue-2070.json";
   const response = await env.ASSETS.fetch(new Request(new URL(path, request.url)));
   if (!response.ok) return false;
