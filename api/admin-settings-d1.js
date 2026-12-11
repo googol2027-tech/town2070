@@ -23,7 +23,7 @@ function sanitizeConfig(input,previous){
   id:clean(x.id,80)||"timeline-"+i,year:Math.min(2070,Math.max(2047,Number(x.year)||2047)),
   date:clean(x.date,20),title:clean(x.title,160),content:clean(x.content,5000),published:x.published!==false
  })).filter(x=>x.title&&x.content);
- const allowedPages=new Set(["overview","citizens","chat","events","simulation","archive","inquiry"]);
+ const allowedPages=new Set(["overview","citizens","chat","events","simulation","relationships","archive","inquiry"]);
  const menu=(Array.isArray(input.menu)?input.menu:old.menu||[]).slice(0,12).map((item,i)=>({
   page:allowedPages.has(item?.page)?item.page:"",label:clean(item?.label,40),visible:item?.visible!==false
  })).filter(item=>item.page&&item.label);
@@ -59,6 +59,7 @@ export default async function handleAdminSettings(request,env){
       {page:"events",label:"도시 기록",visible:true},
       {page:"archive",label:"시민의 아카이브",visible:true},
       {page:"simulation",label:"도시 시뮬레이션",visible:true},
+      {page:"relationships",label:"시민 관계망",visible:true},
       {page:"inquiry",label:"문의하기",visible:true}
     ],citizens:stored.citizens||[],relationships:stored.relationships||[]
    }});
