@@ -36,8 +36,19 @@ export default async function handleAdminArchiveComments(request,env){
    return row?json({success:true,comment:row}):json({error:"댓글을 찾을 수 없습니다."},404);
   }
   if(action==="archive-comment-resolve"){
-   const row=await env.DB.prepare("UPDATE archive_comments SET status='resolved',updated_at=? WHERE id=? RETURNING id,status").bind(new Date().toISOString(),id).first();
-   return row?json({success:true,comment:row}):json({error:"댓글을 찾을 수 없습니다."},404);
+   const selected=await env.DB.prepare("SELECT id,parent_id,item_type,item_id,page_number,visitor_id,is_private,author_profile_username FROM archive_comments WHERE id=?").bind(id).first();
+   if(!selected)return json({error:"댓글을 찾을 수 없습니다."},404);
+   if(["__town2070_system_deleted__","__town2070_system_resolved__"].includes(selected.author_profile_username))return json({error:"시스템 안내 댓글은 처리 대상으로 선택할 수 없습니다."},409);
+   const rootId=selected.parent_id||selected.id;
+   const root=await env.DB.prepare("SELECT id,item_type,item_id,page_number,visitor_id,is_private,author_profile_username FROM archive_comments WHERE id=?").bind(rootId).first();
+   if(!root||root.author_profile_username==="__town2070_system_deleted__")return json({error:"원본 검수 댓글을 찾을 수 없습니다."},404);
+   const existing=await env.DB.prepare("SELECT id FROM archive_comments WHERE parent_id=? AND author_profile_username='__town2070_system_resolved__'").bind(rootId).first();
+   if(!existing){
+    await env.DB.prepare("INSERT INTO archive_comments(id,item_type,item_id,page_number,parent_id,visitor_id,author_name,author_type,author_profile_username,comment,is_private,status) VALUES(?,?,?,?,?,?,'TOWN 2070','citizen','__town2070_system_resolved__',?,?, 'resolved')")
+     .bind(crypto.randomUUID(),root.item_type,root.item_id,root.page_number,rootId,root.visitor_id,"검수에 도움을 주셔서 감사합니다. 보내주신 의견을 확인하고 필요한 검토를 완료했습니다. 시민 여러분의 참여가 TOWN 2070의 지식 아카이브를 더욱 정확하고 풍부하게 만듭니다. 해당 검수 건은 처리 완료되었습니다.",root.is_private?1:0).run();
+   }
+   const row=await env.DB.prepare("UPDATE archive_comments SET status='resolved',updated_at=? WHERE id=? RETURNING id,status").bind(new Date().toISOString(),rootId).first();
+   return row?json({success:true,comment:row,message:"TOWN 2070 공식 답글을 등록하고 처리 완료했습니다."}):json({error:"댓글을 찾을 수 없습니다."},404);
   }
   if(action==="archive-comment-admin-delete"){
    const row=await env.DB.prepare("DELETE FROM archive_comments WHERE id=? RETURNING id").bind(id).first();
