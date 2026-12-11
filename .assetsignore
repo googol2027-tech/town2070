@@ -7,6 +7,9 @@ api/
 lib/
 supabase/
 migrations/
+gomoku.js
+city-sim.js
+citizen-auth-ui.js
 .github/
 *.zip
 CLOUDFLARE-MIGRATION.md
