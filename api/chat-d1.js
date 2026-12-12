@@ -28,6 +28,17 @@ function cleanString(value, maxLength = 1500) {
     ? value.trim().slice(0, maxLength)
     : '';
 }
+async function chatRateAllowed(request,env,action,limit,seconds,subject='') {
+ const secret=env.CITIZEN_SESSION_SECRET||env.ADMIN_SESSION_SECRET;
+ if(!env.DB||typeof secret!=='string'||secret.length<32)return false;
+ const identity=subject?'subject:'+String(subject).slice(0,100):'ip:'+(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,128);
+ const keyObj=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const digest=await crypto.subtle.sign('HMAC',keyObj,new TextEncoder().encode(identity));
+ const key=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ const now=Math.floor(Date.now()/1000);
+ const row=await env.DB.prepare("INSERT INTO citizen_auth_rate_limits(rate_key,action,window_started_at,request_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(rate_key,action) DO UPDATE SET request_count=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN 1 ELSE citizen_auth_rate_limits.request_count+1 END,window_started_at=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN excluded.window_started_at ELSE citizen_auth_rate_limits.window_started_at END,updated_at=excluded.updated_at RETURNING request_count").bind(key,'chat-'+action,now,new Date().toISOString(),now-seconds,now-seconds).first();
+ return Number(row?.request_count||0)<=limit;
+}
 
 function parseJson(text) {
   const cleaned = String(text || '')
@@ -517,6 +528,9 @@ async function handler(req, res, env, request) {
 
   const body = req.body || {};
   const action = cleanString(body.action, 30);
+  if(!await chatRateAllowed(request,env,'ip',60,600))return res.status(429).json({error:'대화 요청이 집중되었습니다. 잠시 후 다시 시도해 주세요.'});
+  const visitorId=cleanString(body.visitorId,80);
+  if(visitorId&&!await chatRateAllowed(request,env,'visitor',20,600,visitorId))return res.status(429).json({error:'이 대화 세션의 요청이 많습니다. 잠시 후 다시 시도해 주세요.'});
 
   if (
     action !== 'opening' &&
@@ -923,7 +937,9 @@ ${message}
 
 export default async function chatD1(request,env) {
  if(request.method!=="POST")return new Response(JSON.stringify({error:"POST 요청만 지원합니다."}),{status:405,headers:{"content-type":"application/json; charset=utf-8"}});
- let body={};try{body=await request.json()}catch{return new Response(JSON.stringify({error:"요청 본문이 올바르지 않습니다."}),{status:400,headers:{"content-type":"application/json; charset=utf-8"}});}
+ const declared=Number(request.headers.get('Content-Length')||0);if(declared>262144)return new Response(JSON.stringify({error:'대화 요청 데이터가 너무 큽니다.'}),{status:413,headers:{'content-type':'application/json; charset=utf-8'}});
+ let raw='';try{raw=await request.text();if(new TextEncoder().encode(raw).byteLength>262144)return new Response(JSON.stringify({error:'대화 요청 데이터가 너무 큽니다.'}),{status:413,headers:{'content-type':'application/json; charset=utf-8'}});}catch{return new Response(JSON.stringify({error:'요청 본문을 읽을 수 없습니다.'}),{status:400,headers:{'content-type':'application/json; charset=utf-8'}});}
+ let body={};try{body=JSON.parse(raw);}catch{return new Response(JSON.stringify({error:"요청 본문이 올바르지 않습니다."}),{status:400,headers:{"content-type":"application/json; charset=utf-8"}});}
  const req={method:request.method,body,headers:{cookie:request.headers.get("Cookie")||"","x-forwarded-for":request.headers.get("X-Forwarded-For")||"", "x-real-ip":request.headers.get("CF-Connecting-IP")||""}};
  const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
  const res={code:200,status(n){this.code=n;return this;},setHeader(k,v){headers.set(k,String(v));},json(data){return new Response(JSON.stringify(data),{status:this.code,headers});},end(){return new Response(null,{status:this.code,headers});}};
