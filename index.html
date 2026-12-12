@@ -2368,9 +2368,9 @@ if(!window.__townArchiveReviewBound){
   if(reply){
    const panel=reply.closest(".book-review");
    if(!panel||panel.querySelector(".book-review-form")?.hidden){alert("답글은 시민 계정으로 로그인한 경우 작성할 수 있습니다.");return;}
-   const article=reply.closest("[data-review-id]"),children=article?.querySelector(":scope > .book-review-children");
+   const article=reply.closest("[data-review-id]"),children=article&&Array.from(article.children).find(el=>el.classList?.contains("book-review-children"));
    if(!article||!children)return;
-   const existing=children.querySelector("[data-review-reply-form]");
+   const existing=Array.from(children.children).find(el=>el.matches?.("[data-review-reply-form]"));
    if(existing){existing.querySelector("textarea")?.focus();return;}
    children.hidden=false;
    const replyContent=Array.from(article.children).find(el=>el.classList?.contains("book-review-reply-content"));const toggle=replyContent?.querySelector("[data-review-thread]");
