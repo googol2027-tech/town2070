@@ -2299,8 +2299,8 @@ window.loadBookReview=async function(panel){
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
-   '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
-   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false"><span class="book-review-count" aria-label="답글 '+children.length+'개">'+children.length+'</span></button>':'')+
+   '<div class="book-review-text">'+escReview(item.comment)+'(children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false"><span class="book-review-count" aria-label="답글 '+children.length+'개">'+children.length+'</span></button>':'')+'</div>'+
+   
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
    '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
@@ -2813,7 +2813,7 @@ const TOWN_EMOJI_STYLE={
 };
 let townEmojiMode='basic',townToonStyle='kr';
 try{const savedEmojiMode=localStorage.getItem('town2070_emoji_mode');if(['basic','toon','illust'].includes(savedEmojiMode))townEmojiMode=savedEmojiMode;const savedToon=localStorage.getItem('town2070_toon_style');if(['kr','jp','eu','us'].includes(savedToon))townToonStyle=savedToon;}catch{}
-function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));document.querySelectorAll('.town-emoji').forEach(el=>{const key=el.getAttribute('aria-label');if(key&&TOWN_EMOJI_STYLE[key])el.outerHTML=townEmojiSvg(key,townEmojiMode);});const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
+function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));const toonTabs=document.querySelector('.emoji-toon-tabs');if(toonTabs)toonTabs.style.display=townEmojiMode==='toon'?'flex':'none';document.querySelectorAll('.town-emoji').forEach(el=>{const key=el.getAttribute('aria-label');if(key&&TOWN_EMOJI_STYLE[key])el.outerHTML=townEmojiSvg(key,townEmojiMode);});const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
 function setTownToonStyle(style){townToonStyle=['kr','jp','eu','us'].includes(style)?style:'kr';try{localStorage.setItem('town2070_toon_style',townToonStyle);}catch{}document.querySelectorAll('[data-toon-style]').forEach(el=>el.classList.toggle('active',el.dataset.toonStyle===townToonStyle));document.querySelectorAll('.emoji-mode-grid .emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
 function townEmojiSvg(key,mode=townEmojiMode){
  const item=TOWN_EMOJI_STYLE[key];if(!item)return '<span class="town-emoji-fallback">✦</span>';
@@ -4015,6 +4015,40 @@ html body .book-review-list article.book-review-reply:last-child{margin-bottom:0
 .town-emoji.mode-basic{filter:drop-shadow(0 1px 1px #20304030)}
 .town-emoji.mode-toon{filter:drop-shadow(0 1px 0 #26313d25) saturate(1.08)}
 .town-emoji.mode-illust{filter:drop-shadow(0 2px 2px #8d6d5638)}
+
+
+/* Final deterministic layout: emoji panel is a compact horizontal popover, never a grid of mixed controls. */
+html body .chat-form .emoji-picker{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;position:absolute!important;left:0!important;right:auto!important;bottom:54px!important;width:min(344px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;max-height:min(68vh,430px)!important;overflow:hidden!important;padding:10px!important;box-sizing:border-box!important}
+html body .chat-form .emoji-picker.hidden{display:none!important}
+html body .emoji-mode-tabs{display:flex!important;flex:0 0 auto!important;flex-direction:row!important;gap:6px!important;width:100%!important}
+html body .emoji-mode-tabs button{flex:1 1 0!important;min-width:0!important;padding:8px 5px!important;white-space:nowrap!important}
+html body .emoji-toon-tabs{display:flex;flex:0 0 auto!important;flex-direction:row!important;flex-wrap:wrap!important;gap:4px!important;width:100%!important}
+html body .emoji-toon-tabs button{flex:1 1 auto!important;min-height:27px!important;padding:5px 7px!important;white-space:nowrap!important;font-size:10px!important}
+html body .emoji-mode-grid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important;width:100%!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:1px!important;box-sizing:border-box!important}
+html body .emoji-mode-grid .emoji-choice{display:grid!important;place-items:center!important;width:100%!important;height:auto!important;aspect-ratio:1!important;min-width:0!important;min-height:0!important;padding:3px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-sizing:border-box!important}
+html body .emoji-mode-grid .emoji-choice:hover{background:#edf3f5!important}
+html body .emoji-mode-grid .emoji-choice .town-emoji{width:29px!important;height:29px!important;max-width:100%!important;max-height:100%!important}
+html body .emoji-toon-tabs[style*="display: none"]{display:none!important}
+
+/* One tree rail per parent. Each child gets one horizontal branch; no conflicting connector pseudo-elements. */
+html body .book-review-list{display:block!important;max-height:unset}
+html body .book-review-list>article.book-review-comment:not(.book-review-reply){display:block!important;position:relative!important;margin:0 0 12px!important;padding:9px 11px!important;border:1px solid #e5e0d7!important;border-radius:9px!important;background:#fff!important;overflow:visible!important}
+html body .book-review-list article.book-review-comment>.book-review-reply-content{display:block!important;min-width:0!important}
+html body .book-review-list article.book-review-comment .book-review-text{display:inline!important;overflow-wrap:anywhere!important}
+html body .book-review-list .book-review-thread-toggle{display:inline-flex!important;vertical-align:baseline!important;align-items:center!important;justify-content:center!important;min-width:0!important;margin:0 0 0 5px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;line-height:1!important}
+html body .book-review-list .book-review-count{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:13px!important;height:13px!important;padding:0 2px!important;color:#81919a!important;background:#edf1f3!important;border-radius:7px!important;font-size:9px!important;font-weight:700!important;line-height:1!important}
+html body .book-review-list article.book-review-comment>.book-review-children{display:block!important;position:relative!important;margin:9px 0 0 17px!important;padding:0 0 0 19px!important;border:0!important;border-left:1.5px solid #a9bac3!important;box-sizing:border-box!important}
+html body .book-review-list .book-review-children[hidden]{display:none!important}
+html body .book-review-list article.book-review-reply{display:block!important;position:relative!important;width:auto!important;max-width:100%!important;min-width:0!important;margin:0 0 9px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;overflow:visible!important}
+html body .book-review-list article.book-review-reply::before{content:""!important;display:block!important;position:absolute!important;left:-20px!important;top:8px!important;width:18px!important;height:10px!important;border:0!important;border-bottom:1.5px solid #a9bac3!important;box-sizing:border-box!important;pointer-events:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-connector{display:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content{display:block!important;position:relative!important;margin:0!important;padding:0 0 0 1px!important;min-width:0!important}
+html body .book-review-list article.book-review-reply>.book-review-children{display:block!important;position:relative!important;margin:8px 0 0 17px!important;padding:0 0 0 19px!important;border:0!important;border-left:1.5px solid #a9bac3!important}
+html body .book-review-list article.book-review-reply>.book-review-children[hidden]{display:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content>.book-review-text{display:inline!important}
+html body .book-review-list article.book-review-reply:last-child{margin-bottom:0!important}
+html body .book-review-list article.book-review-reply>.book-review-children:empty{display:none!important}
+@media(max-width:480px){html body .chat-form .emoji-picker{width:min(320px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important}html body .emoji-mode-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}html body .emoji-mode-grid .emoji-choice .town-emoji{width:26px!important;height:26px!important}}
 
 </style>
 
