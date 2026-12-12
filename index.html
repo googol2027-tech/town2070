@@ -2348,11 +2348,15 @@ if(!window.__townArchiveReviewBound){
     const r=await fetch("/api/admin?action=archive-comment",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:panel.dataset.type,itemId:panel.dataset.itemId,page:Number(panel.dataset.page),visitorId:getArchiveVisitorId(),comment,parentId})});
     const d=await r.json();if(!r.ok)throw new Error(d.error||"답글을 등록하지 못했습니다.");
     await reload(panel);
-    const parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
-    if(parent){
+    let parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
+    while(parent){
      const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > [data-review-thread]");
      if(children)children.hidden=false;
      if(toggle){toggle.setAttribute("aria-expanded","true");toggle.textContent="답글 접기 "+(toggle.dataset.reviewCount||"1");}
+     const ancestorContainer=parent.parentElement?.closest(".book-review-children");
+     if(!ancestorContainer)break;
+     ancestorContainer.hidden=false;
+     parent=ancestorContainer.parentElement?.closest("[data-review-id]")||null;
     }
     const status=panel.querySelector("[data-review-status]");if(status)status.textContent="답글이 등록되었습니다.";
    }catch(e){const status=panel?.querySelector("[data-review-status]");if(status)status.textContent=e.message||"답글 등록에 실패했습니다.";else alert(e.message);}
