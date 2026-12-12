@@ -1776,6 +1776,7 @@ body.citizen-modal-open{overflow:hidden!important}
 
 <script>
 const citizens=[];
+let publicConfigReady=Promise.resolve();
 
 function getArchiveVisitorId(){
  const key="town2070_archive_visitor_v1";
@@ -2930,13 +2931,17 @@ async function beginChatOpening(preferredName="",requestedNames=[]){
  $("sendButton").disabled=true;
 
  try{
+  await publicConfigReady;
+  if(!citizens.length)throw new Error("도시 시민 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  const validRequestedNames=requestedNames.filter(name=>citizens.some(c=>c.name===name));
+  if(preferredName&&!citizens.some(c=>c.name===preferredName))throw new Error("선택한 시민 정보를 찾을 수 없습니다. 시민 목록을 새로고침해 주세요.");
   const response=await fetch("/api/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({
     action:"opening",
     mainCitizen:preferredName,
-    active:requestedNames,
+    active:validRequestedNames,
     citizens:citizens.map(getCitizenProfile)
    })
   });
@@ -3159,8 +3164,8 @@ $("chatForm").addEventListener("submit",async e=>{
   $("talkCount").innerHTML=talks+' <em>건</em>';
 
  }catch(err){
-  visitorBubble.style.visibility="visible";
-  waiting.textContent="AI 연결에 문제가 생겼습니다: "+err.message;
+  waiting.remove();
+  addChatBubble("타운 중앙 AI","시민 답변을 불러오지 못했습니다: "+err.message);
  }finally{
   chatBusy=false;
   const lockUntil=getModerationState().blockedUntil;
@@ -3292,7 +3297,7 @@ async function loadLiveFeed(){
 
 updateClock();
 setInterval(updateClock,1000);
-applyPublicConfig();
+publicConfigReady=applyPublicConfig();
 setInterval(loadLiveFeed,5*60*1000);
 setInterval(loadCityNews,5*60*1000);
 setInterval(loadLikes,5*60*1000);
