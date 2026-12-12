@@ -2227,7 +2227,10 @@ window.applyBookFontScale=function(reader){
  const value=Number(picker?.value||100);
  const factor=Number.isFinite(value)&&value>0?String(value/100):"1";
  reader.style.setProperty("--book-font-scale",factor);
- reader.querySelectorAll(".book-page-copy").forEach(el=>el.style.setProperty("--book-font-scale",factor));
+ reader.querySelectorAll(".book-page-copy").forEach(el=>{
+  el.style.setProperty("--book-font-scale",factor);
+  el.style.setProperty("font-size","calc(var(--book-font-base, clamp(18px, 1.7vw, 22px)) * var(--book-font-scale, 1))","important");
+ });
 };
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
@@ -2286,8 +2289,8 @@ window.loadBookReview=async function(panel){
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
-   (depth===0&&children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false">답글 '+children.length+'</button>':'')+
-   (canParticipate&&!item.system_notice&&!item.is_private&&depth===0&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
+   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false">답글 '+children.length+'</button>':'')+
+   (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
    '<div class="book-review-children"'+(depth===0&&children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
@@ -3413,98 +3416,59 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
    if(reader&&reader.dataset.bookZoomGesture==="1"){
     event.preventDefault();event.stopImmediatePropagation();delete reader.dataset.bookZoomGesture;
    }
-  },true);
- })();
- </script>
- 
- 
- 
- <script src="./citizen-auth-ui.js"></script>
- <script src="./city-sim.js"></script>
-
-<style id="TOWN2070_READER_SPREAD_SCALE_FIX">
-/* Desktop facing pages: .book-page elements are siblings inside .book-zoom-surface.
-   The reader-pages element contains only that zoom surface, so the spread belongs here. */
+  <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
+/* Desktop two-page reader: the two actual page articles are children of .book-zoom-surface. */
 @media(min-width:701px){
-  .archive-reader-details,
   .book-reader[data-book-spread="two"] .book-reader-pages{
-    display:block!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
+    display:block!important;width:100%!important;height:clamp(520px,72vh,860px)!important;
+    min-height:520px!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important;
   }
-  /* Keep the fullscreen reader's own display:flex rule in control. */
-  .archive-reader-details>.book-reader{
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    box-sizing:border-box!important;
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+    flex:1 1 auto!important;height:auto!important;min-height:0!important;
   }
-  .book-reader[data-book-spread="two"] .book-zoom-surface,
-  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
-    display:flex!important;
-    flex-flow:row nowrap!important;
-    justify-content:center!important;
-    align-items:stretch!important;
-    gap:8px!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    height:auto!important;
-    margin:0!important;
-    box-sizing:border-box!important;
+  .book-reader[data-book-spread="two"] .book-zoom-surface{
+    display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:stretch!important;
+    gap:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;box-sizing:border-box!important;
   }
-  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page,
-  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page{
-    display:block;
-    flex:1 1 0!important;
-    width:calc(50% - 4px)!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:0!important;
-    box-sizing:border-box!important;
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
+    display:block;flex:0 0 50%!important;width:50%!important;max-width:50%!important;min-width:0!important;
+    height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;
+    overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;scrollbar-gutter:stable;
   }
-  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper,
-  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper{
-    display:block!important;
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    box-sizing:border-box!important;
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper{
+    display:block!important;width:100%!important;height:auto!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;
   }
-  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner,
-  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    box-sizing:border-box!important;
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
+    display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:0!important;
+    max-width:none!important;margin:0!important;padding:clamp(14px,2vw,30px)!important;box-sizing:border-box!important;
   }
+  .book-reader[data-book-spread="two"] .book-page-copy{min-height:0!important;flex:0 0 auto!important}
 }
-/* Mobile always remains single-page, vertically stacked. */
+/* Mobile remains single-page and retains its existing layout. */
 @media(max-width:700px){
   .book-reader[data-book-spread="two"] .book-reader-pages{display:block!important;width:100%!important}
   .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
   .book-reader[data-book-spread="two"] .book-page{width:100%!important}
 }
-/* Font scale is applied to the actual text nodes in both one-page and two-page modes. */
-html body .book-reader .book-page-copy{
-  font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important;
-}
-html body .book-reader[data-book-spread="two"] .book-page-copy{
-  --book-font-base:clamp(14px,1.05vw,17px);
-}
-html body .book-reader.is-fullscreen .book-page-copy{
-  --book-font-base:clamp(16px,1.45vw,20px);
-}
-html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{
-  --book-font-base:clamp(16px,1.25vw,19px);
-}
+/* Apply the selected scale to the rendered text in both reader modes. */
+html body .book-reader .book-page-copy{font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important}
+html body .book-reader[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
+html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:clamp(16px,1.45vw,20px)}
+html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(16px,1.25vw,19px)}
 @media(max-width:700px){
   html body .book-reader .book-page-copy{--book-font-base:17px}
+  html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
+}
+/* Nested review replies: the vertical rail and short horizontal branch form an L connector. */
+.book-review-children{position:relative;margin:6px 0 0 18px!important;padding:0 0 0 18px!important;border-left:2px solid #7896a2!important}
+.book-review-children:empty{display:none}
+.book-review-children>.book-review-reply{position:relative;margin:0!important;padding:8px 10px!important;background:transparent!important;border:0!important}
+.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-20px;top:18px;width:18px;border-top:2px solid #7896a2}
+.book-review-reply{min-width:0;overflow-wrap:anywhere}
+.book-review-reply-to{font-weight:700;color:#527481}
+.book-review-reply-number{font-size:9px;color:#71818a}
+.book-review-thread-toggle{margin:5px 7px 0 0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;cursor:pointer}
+</style>ge-copy{--book-font-base:17px}
   html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
 }
 </style>
