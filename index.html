@@ -3391,19 +3391,22 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
  <script src="./city-sim.js"></script>
 
 <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
-/* PC 두 쪽 보기: 책의 가운데 접힘선을 기준으로 좌우 페이지를 정확히 반씩 배치 */
+/* PC 양면 보기: 실제 DOM(.zoom-surface > .book-page > .book-paper > .book-page-inner)을 기준으로 중앙 분할 */
 @media(min-width:701px){
   .book-reader[data-book-spread="two"] .book-reader-pages{
     display:block!important;
     width:100%!important;
+    max-width:none!important;
     min-width:0!important;
+    box-sizing:border-box!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface{
     display:grid!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
     align-items:stretch!important;
     justify-content:stretch!important;
-    gap:8px!important;
+    column-gap:8px!important;
+    row-gap:0!important;
     width:100%!important;
     max-width:none!important;
     min-width:0!important;
@@ -3411,29 +3414,37 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
     box-sizing:border-box!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
-    display:block;
+    display:block!important;
+    grid-column:auto!important;
     width:100%!important;
     max-width:none!important;
     min-width:0!important;
     margin:0!important;
+    padding:0!important;
     box-sizing:border-box!important;
   }
-  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-page-inner{
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    box-sizing:border-box!important;
-  }
-}
-/* 모바일에서는 기존의 한 페이지 세로 보기 유지 */
-@media(max-width:700px){
-  .book-reader[data-book-spread="two"] .book-zoom-surface{
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper{
     display:block!important;
     width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
   }
 }
-/* 글자 크기 선택값(100/150/200%) 우선 적용 */
+/* 모바일은 기존 단일 페이지 세로 보기 유지 */
+@media(max-width:700px){
+  .book-reader[data-book-spread="two"] .book-reader-pages{display:block!important;width:100%!important}
+  .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
+}
+/* 선택한 글자 배율 유지 */
 html body .book-reader .book-page-copy{
   font-size:calc(clamp(17px,1.55vw,20px)*var(--book-font-scale,1))!important;
 }
