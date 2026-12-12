@@ -59,7 +59,7 @@ export default async function handleAdminArchiveComments(request,env){
    if(selected.owner_account_id){
     const book=selected.item_type==="library"?"디지털 도서관 도서": "시민 간행물";
     const body="TOWN 2070 디지털 아카이브 검수 댓글 삭제 안내\n\n회원님이 작성하신 "+book+" 검수 의견이 관리자에 의해 삭제되었습니다.\n\n삭제된 의견: "+String(selected.comment||"").slice(0,700)+"\n\n이 메시지는 안내 전용이며 답장을 받을 수 없습니다.";
-    statements.push(env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,'admin','archive_comment_deleted',?,?,?)").bind(notificationId,selected.owner_account_id,"검수 댓글 삭제 안내",body,now));
+    statements.push(env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,source_comment_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,?, 'admin','archive_comment_deleted',?,?,?)").bind(notificationId,selected.owner_account_id,id,"검수 댓글 삭제 안내",body,now));
    }
    statements.push(env.DB.prepare("DELETE FROM archive_comments WHERE id=?").bind(id));
    await env.DB.batch(statements);
