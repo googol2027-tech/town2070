@@ -2668,7 +2668,7 @@ function renderRelationshipNetwork(){
   const p=positions.get(c.name),related=edges.filter(e=>e.a===c.name||e.b===c.name);
   const glyph=related.some(e=>e.type==="family")?"⌂":related.some(e=>e.type==="acquaintance")?"◇":related.length?"♡":"·";
   const photo=c.image?'<image href="'+escapeHtml(c.image)+'" x="'+(p.x-22)+'" y="'+(p.y-22)+'" width="44" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#relationship-avatar-'+i+')"/>':'<text x="'+p.x+'" y="'+(p.y+6)+'" text-anchor="middle" font-size="16" fill="#527481">'+escapeHtml((c.name||"?").slice(0,1))+'</text>';
-  return '<g>'+photo+'<circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23" fill="none"/><circle cx="'+(p.x+17)+'" cy="'+(p.y+17)+'" r="9" fill="#fff" stroke="#7896a2" stroke-width="1.2"/><text x="'+(p.x+17)+'" y="'+(p.y+20.5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#527481">'+glyph+'</text><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';
+  return '<g>'+photo+'<circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23" style="fill:none"/><circle cx="'+(p.x+17)+'" cy="'+(p.y+17)+'" r="9" fill="#fff" stroke="#7896a2" stroke-width="1.2"/><text x="'+(p.x+17)+'" y="'+(p.y+20.5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#527481">'+glyph+'</text><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';
  }).join("");
  host.innerHTML='<svg class="relationship-map" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="시민 프로필 사진과 관계 유형을 표시한 연결도"><defs>'+defs+'</defs>'+lines+nodes+'</svg>';
  $("relationshipCount").textContent=people.length+"명 · "+edges.length+"개 연결";
@@ -3835,6 +3835,7 @@ html body .book-review-children>article.book-review-reply{
  padding:4px 0 4px 36px!important;border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;
 }
+html body .book-review-children>article.book-review-reply::before{content:none!important;display:none!important}
 html body .book-review-children>article.book-review-reply>.book-review-reply-connector{
  position:absolute!important;left:8px!important;top:2px!important;display:block!important;
  width:17px!important;height:17px!important;box-sizing:border-box!important;
