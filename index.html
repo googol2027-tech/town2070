@@ -368,7 +368,7 @@ main{min-width:0}
 .book-reader.is-fullscreen .book-review-form button{width:auto!important;min-width:92px!important;justify-self:start!important}
 .book-reader.is-fullscreen .book-review-list{max-height:110px;overflow:auto}
 @media(min-width:701px){
- 
+ .book-reader[data-book-spread="two"] .book-reader-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
  .book-reader[data-book-spread="two"] .book-page-inner{padding:clamp(18px,2.5vw,38px)}
  .book-reader[data-book-spread="two"] .book-page-copy{font-size:clamp(15px,1.1vw,18px)}
 }
@@ -424,12 +424,12 @@ main{min-width:0}
 .book-reader.is-fullscreen .book-reader-toolbar .book-spread-picker{display:inline-flex}
 .book-reader.is-fullscreen .book-reader-toolbar .book-font-picker,
 .book-reader.is-fullscreen .book-reader-toolbar .book-scale-picker{display:inline-flex}
-
+.book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(8px,1.2vw,18px)!important}
 .book-reader.is-fullscreen[data-book-spread="two"] .book-page{overflow-y:auto;scrollbar-width:none}
 .book-reader.is-fullscreen[data-book-spread="two"] .book-page::-webkit-scrollbar{display:none;width:0;height:0}
 .book-reader.is-fullscreen[data-book-spread="two"] .book-page-inner{max-width:none!important;width:100%;padding:clamp(16px,2vw,32px)!important}
 .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{min-height:52vh!important;font-size:calc(clamp(16px,1.25vw,19px)*var(--book-font-scale,1))!important}
-
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-reader-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-inner{min-height:860px!important;padding:24px!important}
 .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{min-height:480px!important;font-size:calc(17px*var(--book-font-scale,1))!important}
 @media(max-width:700px){
@@ -455,7 +455,12 @@ main{min-width:0}
 .book-page-copy[data-book-font="serif"]{font-family:"Noto Serif KR","Nanum Myeongjo",Batang,serif!important}
 .book-page-copy[data-book-font="gothic"]{font-family:"Nanum Myeongjo","Noto Serif KR",Batang,serif!important}
 .book-page-copy[data-book-font="sans"]{font-family:"Noto Sans KR",Pretendard,Arial,sans-serif!important}
-
+.book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-reader-pages{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:clamp(8px,1.2vw,16px)!important;
+  align-items:stretch;
+}
 .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page{
   min-width:0;
 }
@@ -533,7 +538,7 @@ main{min-width:0}
   font-size:10px!important;line-height:1.2!important;
  }
  .book-reader.is-fullscreen .book-reader-toolbar label{font-size:10px!important}
- 
+ .book-reader.is-fullscreen .book-reader-pages{grid-template-columns:1fr!important}
 }
 
 
@@ -3418,41 +3423,83 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
  <script src="./city-sim.js"></script>
 
 <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
-/* Desktop: page pair is laid out inside zoom-surface, not reader-pages. */
+/* Desktop facing pages: .book-page elements are siblings inside .book-zoom-surface.
+   The reader-pages element contains only that zoom surface, so the spread belongs here. */
 @media(min-width:701px){
- .archive-reader-details,.archive-reader-details>.book-reader,
- html body .book-reader[data-book-spread="two"] .book-reader-pages{
-  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;
- }
- html body .book-reader[data-book-spread="two"] .book-zoom-surface{
-  display:flex!important;flex-flow:row nowrap!important;justify-content:center!important;align-items:stretch!important;
-  gap:8px!important;width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;margin:0!important;box-sizing:border-box!important;
- }
- html body .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
-  display:block;flex:1 1 0!important;width:calc(50% - 4px)!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;
- }
- html body .book-reader[data-book-spread="two"] .book-page>.book-paper,
- html body .book-reader[data-book-spread="two"] .book-page>.book-paper>.book-page-inner{
-  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;
- }
+  .archive-reader-details,
+  .archive-reader-details>.book-reader,
+  .book-reader[data-book-spread="two"] .book-reader-pages{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    justify-content:center!important;
+    align-items:stretch!important;
+    gap:8px!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    height:auto!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page{
+    display:block;
+    flex:1 1 0!important;
+    width:calc(50% - 4px)!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper{
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
 }
-/* Mobile remains single-page. */
+/* Mobile always remains single-page, vertically stacked. */
 @media(max-width:700px){
- html body .book-reader[data-book-spread="two"] .book-reader-pages,
- html body .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
- html body .book-reader[data-book-spread="two"] .book-page{width:100%!important}
+  .book-reader[data-book-spread="two"] .book-reader-pages{display:block!important;width:100%!important}
+  .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
+  .book-reader[data-book-spread="two"] .book-page{width:100%!important}
 }
-/* One scale variable governs every page, spread mode, and fullscreen state.
-   The explicit state selectors outrank legacy !important declarations. */
+/* Font scale is applied to the actual text nodes in both one-page and two-page modes. */
 html body .book-reader .book-page-copy{
- font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important;
+  font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important;
 }
-html body .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
-html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:clamp(16px,1.45vw,20px)}
-html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(16px,1.25vw,19px)}
+html body .book-reader[data-book-spread="two"] .book-page-copy{
+  --book-font-base:clamp(14px,1.05vw,17px);
+}
+html body .book-reader.is-fullscreen .book-page-copy{
+  --book-font-base:clamp(16px,1.45vw,20px);
+}
+html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{
+  --book-font-base:clamp(16px,1.25vw,19px);
+}
 @media(max-width:700px){
- html body .book-reader .book-page-copy{--book-font-base:17px}
- html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
+  html body .book-reader .book-page-copy{--book-font-base:17px}
+  html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
 }
 </style>
 
