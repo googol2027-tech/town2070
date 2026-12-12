@@ -4103,8 +4103,8 @@ html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .bo
  };
  const show=(node,visible)=>{if(node)node.classList.toggle("hidden",!visible)};
  const error=(id,message="")=>{const el=$(id);if(el)el.textContent=message};
- const open=()=>{if(!dialog.open)dialog.showModal();document.body.classList.add("citizen-modal-open")};
- const close=()=>{if(dialog.open)dialog.close();document.body.classList.remove("citizen-modal-open")};
+ const open=()=>{dialog.setAttribute("open","");dialog.setAttribute("aria-hidden","false");document.body.classList.add("citizen-modal-open")};
+ const close=()=>{dialog.removeAttribute("open");dialog.setAttribute("aria-hidden","true");document.body.classList.remove("citizen-modal-open")};
  const tab=name=>{
   const login=name==="login";
   show($("citizenLoginForm"),login);show($("citizenRegisterForm"),!login);
@@ -4147,7 +4147,7 @@ html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .bo
  $("citizenRegisterTab")?.addEventListener("click",()=>tab("register"));
  $("citizenProfileBack")?.addEventListener("click",()=>{tab("login");if(account)showProfile();});
  dialog.addEventListener("click",e=>{if(e.target===dialog)close();});
- dialog.addEventListener("close",()=>document.body.classList.remove("citizen-modal-open"));
+
  const remembered=localStorage.getItem("town2070_citizen_username");
  if(remembered){$("citizenLoginUsername").value=remembered;$("citizenRememberUsername").checked=true;}
  $("citizenLoginForm").addEventListener("submit",async e=>{
