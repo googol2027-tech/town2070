@@ -3710,6 +3710,112 @@ html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--b
   margin:6px 0 0 0!important;
   padding:0 0 0 12px!important;
 }
+
+/* Final authoritative reader behavior: inline desktop is always single-page. */
+@media(min-width:701px){
+  html body .book-reader:not(.is-fullscreen) .book-spread-picker{
+    display:none!important;
+  }
+  html body .book-reader:not(.is-fullscreen) .book-reader-pages{
+    display:block!important;
+    width:100%!important;
+    overflow:visible!important;
+  }
+  html body .book-reader:not(.is-fullscreen) .book-zoom-surface{
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    transform:none!important;
+  }
+  html body .book-reader:not(.is-fullscreen) .book-zoom-surface>.book-page{
+    width:100%!important;
+    max-width:100%!important;
+  }
+  /* In fullscreen spread mode, each page is its own vertical scroll viewport. */
+  html body .book-reader.is-fullscreen[data-book-spread="two"]{
+    height:100dvh!important;
+    min-height:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+    flex:1 1 0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:hidden!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
+    height:100%!important;
+    min-height:0!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page{
+    height:100%!important;
+    min-height:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    scrollbar-width:thin!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper,
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
+    height:auto!important;
+    min-height:100%!important;
+    max-height:none!important;
+    overflow:visible!important;
+  }
+}
+/* Reply count toggle and the requested hanging L-shaped connector. */
+html body .book-review-thread-toggle{
+  display:inline-flex!important;
+  visibility:visible!important;
+  align-items:center!important;
+  margin:5px 8px 0 0!important;
+  padding:2px 0!important;
+  border:0!important;
+  background:transparent!important;
+  color:#527481!important;
+  font:inherit!important;
+  font-size:10px!important;
+  font-weight:700!important;
+  cursor:pointer!important;
+}
+html body .book-review-children[hidden]{display:none!important}
+html body .book-review-children>.book-review-reply{
+  position:relative!important;
+  display:block!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:7px 0 0!important;
+  padding:3px 0 3px 34px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-sizing:border-box!important;
+}
+html body .book-review-children>.book-review-reply::before{
+  content:""!important;
+  position:absolute!important;
+  left:8px!important;
+  top:1px!important;
+  width:15px!important;
+  height:15px!important;
+  border-left:1.5px solid #7896a2!important;
+  border-bottom:1.5px solid #7896a2!important;
+  border-bottom-left-radius:3px!important;
+  box-sizing:border-box!important;
+  pointer-events:none!important;
+}
+html body .book-review-children>.book-review-reply>small,
+html body .book-review-children>.book-review-reply>.book-review-text{
+  display:block!important;
+  margin-left:0!important;
+  padding-left:0!important;
+}
+html body .book-review-children>.book-review-reply>.book-review-children{
+  margin:7px 0 0!important;
+  padding-left:15px!important;
+}
 </style>
 
 </body>
