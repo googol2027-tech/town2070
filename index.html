@@ -3391,32 +3391,49 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
  <script src="./city-sim.js"></script>
 
 <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
-/* 두 쪽 보기: 페이지 요소를 실제 보유한 zoom surface를 2열 그리드로 구성 */
-.book-reader[data-book-spread="two"] .book-reader-pages{
-  display:block!important;
+/* PC 두 쪽 보기: 책의 가운데 접힘선을 기준으로 좌우 페이지를 정확히 반씩 배치 */
+@media(min-width:701px){
+  .book-reader[data-book-spread="two"] .book-reader-pages{
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:8px!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
+    display:block;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-page-inner{
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
 }
-.book-reader[data-book-spread="two"] .book-zoom-surface{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:start!important;
-  gap:12px!important;
-  width:100%!important;
-  box-sizing:border-box!important;
-}
-.book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
-  width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-.book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
-  gap:clamp(8px,1.2vw,20px)!important;
-}
+/* 모바일에서는 기존의 한 페이지 세로 보기 유지 */
 @media(max-width:700px){
   .book-reader[data-book-spread="two"] .book-zoom-surface{
     display:block!important;
+    width:100%!important;
   }
 }
-/* 글자 크기 선택값(100/150/200%)이 기존의 고정 글자 크기 규칙에 덮이지 않도록 보장 */
+/* 글자 크기 선택값(100/150/200%) 우선 적용 */
 html body .book-reader .book-page-copy{
   font-size:calc(clamp(17px,1.55vw,20px)*var(--book-font-scale,1))!important;
 }
