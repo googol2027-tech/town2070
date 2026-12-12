@@ -416,7 +416,7 @@ export default async function handler(req, res) {
         const { data, error } = await client.from('town2070_archive_comments').select('id,parent_id,status,is_private,item_type,item_id,page_number')
           .eq('id', parentId).maybeSingle();
         if (error) throw error;
-        if (!data || data.parent_id || data.item_type !== type || data.item_id !== itemId || data.page_number !== page || data.status !== 'visible' || data.is_private) {
+        if (!data || data.item_type !== type || data.item_id !== itemId || data.page_number !== page || data.status !== 'visible' || data.is_private) {
           return res.status(400).json({ error: '답글을 달 수 있는 공개 댓글을 찾을 수 없습니다.' });
         }
         parent = data;
