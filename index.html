@@ -2272,7 +2272,7 @@ window.turnBookPage=function(reader,delta){
 function updateReviewThreadLabel(button,expanded){
  if(!button)return;
  const count=Number(button.dataset.reviewCount||0);
- button.innerHTML='<span class="book-review-thread-label">'+(expanded?"답글 접기":"답글")+'</span><span class="book-review-count">'+count+'</span>';
+ button.innerHTML='<span class="book-review-count" aria-label="답글 '+count+'개">'+count+'</span>';
 }
 window.loadBookReview=async function(panel){
  if(!panel||panel.dataset.loaded==="1")return;
@@ -2300,8 +2300,8 @@ window.loadBookReview=async function(panel){
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
-   (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false"><span class="book-review-thread-label">답글</span><span class="book-review-count">'+children.length+'</span></button>':'')+
+   (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
    '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
@@ -2811,9 +2811,10 @@ const TOWN_EMOJI_STYLE={
  smile:["#ffcf5a","#f59b38","happy"],heart:["#ff8da8","#ed4776","heart"],laugh:["#ffd36a","#f6a23d","laugh"],sad:["#91c9ff","#438bd7","sad"],surprise:["#b9a5ff","#8160d9","wow"],wink:["#f9cf70","#eaa03b","wink"],blush:["#ffb7c5","#ed7796","blush"],sparkle:["#fff18b","#f6bf38","star"],goofy:["#b7e986","#5bbd75","goofy"],derp:["#c6b5ff","#826bd4","dizzy"],panic:["#a8dcff","#5d9edc","panic"],nerd:["#a9d9ff","#4b91d2","nerd"],cool:["#8de3df","#36a9a5","cool"],sweat:["#a8dcff","#589edb","sweat"],facepalm:["#ffc18d","#e58b51","facepalm"],angry:["#ff9a86","#e65b52","angry"],relieved:["#b9e8a0","#6dbb72","relieved"],tired:["#b8c6e8","#7788b8","tired"],thinking:["#d8c4ff","#9a78d7","thinking"],celebrate:["#ffd36a","#ef9a38","party"],thumbsup:["#9de1a8","#4caf76","thumb"],hug:["#ffb4c8","#e879a0","hug"],wave:["#a9dfff","#4e9ed2","wave"],ok:["#9fe2d4","#4cae9b","ok"],
  coffee:["#d5a17c","#986044","coffee"],tea:["#c5e7a4","#79b75d","tea"],pizza:["#ffd16f","#e99b3f","pizza"],cake:["#ffb9d2","#e77ca6","cake"],flower:["#ffc4d9","#df75a3","flower"],sun:["#ffe27a","#f3ad38","sun"],rain:["#a8d7f5","#5a9acb","rain"],fire:["#ffb16c","#ed6b3f","fire"],clap:["#ffca91","#df9454","clap"],book:["#b8c8ff","#718bd7","book"],music:["#d6b5ff","#9873d2","music"],walk:["#b9dfad","#6aab70","walk"],gift:["#ffb7ba","#df6978","gift"],camera:["#b8d5e9","#688ca8","camera"],cat:["#ffd29a","#d99450","cat"],dog:["#e7c59d","#b58a5d","dog"],pray:["#c6d9ff","#819bd4","pray"],sparkling_heart:["#ffb2ca","#e66e9a","heart"],check:["#a9e4bb","#53b77d","check"],rainbow:["#b9d9ff","#8c83d8","rainbow"]
 };
-let townEmojiMode='basic';
-try{const savedEmojiMode=localStorage.getItem('town2070_emoji_mode');if(['basic','toon','illust'].includes(savedEmojiMode))townEmojiMode=savedEmojiMode;}catch{}
+let townEmojiMode='basic',townToonStyle='kr';
+try{const savedEmojiMode=localStorage.getItem('town2070_emoji_mode');if(['basic','toon','illust'].includes(savedEmojiMode))townEmojiMode=savedEmojiMode;const savedToon=localStorage.getItem('town2070_toon_style');if(['kr','jp','eu','us'].includes(savedToon))townToonStyle=savedToon;}catch{}
 function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));document.querySelectorAll('.town-emoji').forEach(el=>{el.classList.remove('mode-basic','mode-toon','mode-illust');el.classList.add('mode-'+townEmojiMode);});const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
+function setTownToonStyle(style){townToonStyle=['kr','jp','eu','us'].includes(style)?style:'kr';try{localStorage.setItem('town2070_toon_style',townToonStyle);}catch{}document.querySelectorAll('[data-toon-style]').forEach(el=>el.classList.toggle('active',el.dataset.toonStyle===townToonStyle));document.querySelectorAll('.emoji-mode-grid .emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
 function townEmojiSvg(key,mode=townEmojiMode){
  const item=TOWN_EMOJI_STYLE[key];if(!item)return '<span class="town-emoji-fallback">✦</span>';
  const [light,dark,type]=item, id='te-'+key;
@@ -2859,7 +2860,22 @@ function townEmojiSvg(key,mode=townEmojiMode){
  if(type==='pizza')features='<path d="M8 8 L30 11 L19 31Z" fill="#ffd76a" stroke="#b66c38" stroke-width="1.8"/><path d="M11 11 L27 13" stroke="#fff0bd" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="#dc6651"/><circle cx="23" cy="20" r="2" fill="#dc6651"/>';
  if(type==='sun')features='<circle cx="18" cy="18" r="8" fill="#fff6b0"/><g stroke="#fff3a0" stroke-width="2.5" stroke-linecap="round"><path d="M18 3 V7 M18 29 V33 M3 18 H7 M29 18 H33 M7 7 L10 10 M26 26 L29 29 M29 7 L26 10 M10 26 L7 29"/></g>';
  if(type==='fire')features='<path d="M19 4 C23 12 30 15 27 25 C24 34 10 32 8 24 C6 17 13 13 14 8 C17 12 17 14 17 16 C21 12 19 8 19 4Z" fill="#fff0a5" stroke="#e56c3b" stroke-width="1.5"/><path d="M18 20 C23 25 19 30 15 28 C12 26 15 22 18 20Z" fill="#ffad58"/>';
- return '<svg class="town-emoji mode-'+mode+'" viewBox="0 0 36 36" role="img" aria-label="'+key+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient><radialGradient id="'+id+'-shine" cx=".3" cy=".2" r=".8"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="18" cy="32" rx="11" ry="2" fill="#23384a" opacity=".16"/><circle cx="18" cy="17" r="15" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".65" stroke-width="1.1"/><circle cx="18" cy="17" r="15" fill="url(#'+id+'-shine)"/><path d="M7 12 Q10 3 20 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2.2" stroke-linecap="round"/>'+features+'</svg>';
+ const toonInk=townToonStyle==='jp'?'#26243a':townToonStyle==='eu'?'#263d3a':townToonStyle==='us'?'#26334c':'#27313c';
+ let silhouette='<circle cx="18" cy="17" r="15" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".65" stroke-width="1.1"/>';
+ let overlay='<circle cx="18" cy="17" r="15" fill="url(#'+id+'-shine)"/><path d="M7 12 Q10 3 20 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2.2" stroke-linecap="round"/>';
+ if(mode==='toon'){
+  if(townToonStyle==='kr'){silhouette='<path d="M18 2 C27 2 33 9 32 18 C31 28 25 33 17 32 C7 32 2 25 3 16 C4 7 10 2 18 2Z" fill="url(#'+id+')" stroke="'+toonInk+'" stroke-width="1.8"/>';overlay='<path d="M6 9 Q16 -1 29 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M27 4 L32 1 M30 10 L35 9" stroke="'+toonInk+'" stroke-width="1.4"/>';}
+  else if(townToonStyle==='jp'){silhouette='<circle cx="18" cy="17" r="15" fill="url(#'+id+')" stroke="'+toonInk+'" stroke-width="2.3"/>';overlay='<path d="M7 10 Q17 -1 29 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M5 25 L1 29 M31 25 L35 29 M3 17 L0 17 M33 17 L36 17" stroke="#fff" stroke-width="1.5"/>';}
+  else if(townToonStyle==='eu'){silhouette='<path d="M18 2 L30 8 L33 20 L25 31 L11 31 L3 20 L6 8Z" fill="url(#'+id+')" stroke="'+toonInk+'" stroke-width="1.8"/>';overlay='<path d="M7 10 L14 4 L27 7" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M6 27 L13 31 L27 28" fill="none" stroke="'+toonInk+'" stroke-width=".8" opacity=".5"/>';}
+  else{silhouette='<path d="M18 2 L22 5 L28 4 L30 10 L34 15 L31 21 L32 27 L25 29 L19 33 L13 30 L6 31 L5 24 L2 18 L6 12 L6 6 L13 6Z" fill="url(#'+id+')" stroke="'+toonInk+'" stroke-width="2.2"/>';overlay='<path d="M7 9 L29 9" stroke="#fff" stroke-width="2.4"/><path d="M28 5 L34 1 M31 12 L36 10 M5 27 L1 31" stroke="'+toonInk+'" stroke-width="1.5"/>';}
+  features='<g stroke="'+toonInk+'" stroke-width="1.15" stroke-linejoin="round">'+features+'</g>';
+  overlay+='<path d="M5 5 L7 7 M29 29 L31 31" stroke="#fff" stroke-width="1.5" opacity=".9"/>';
+ }else if(mode==='illust'){
+  silhouette='<path d="M18 2 C24 1 29 6 32 12 C35 19 29 26 24 31 C18 35 10 31 5 26 C0 20 4 10 9 5 C12 3 15 2 18 2Z" fill="url(#'+id+')" stroke="'+dark+'" stroke-opacity=".48" stroke-width="1.1"/>';
+  overlay='<path d="M7 12 C11 4 20 3 27 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".72"/><path d="M7 27 Q14 32 22 30" fill="none" stroke="'+dark+'" stroke-opacity=".35" stroke-width="1.2"/><circle cx="28" cy="7" r="2" fill="#fff" opacity=".75"/>';
+  features='<g opacity=".94">'+features+'</g>';
+ }
+ return '<svg class="town-emoji mode-'+mode+' toon-'+townToonStyle+'" viewBox="0 0 36 36" role="img" aria-label="'+key+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient><radialGradient id="'+id+'-shine" cx=".3" cy=".2" r=".8"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="18" cy="32" rx="11" ry="2" fill="#23384a" opacity=".16"/>'+silhouette+overlay+features+'</svg>';
 }
 function renderChatText(text){return escapeHtml(String(text||'')).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key,townEmojiMode));}
 const emojiChoices=[
@@ -2870,10 +2886,10 @@ const emojiChoices=[
  ["camera","사진"],["cat","고양이"],["dog","강아지"],["sweat","진땀"],["facepalm","난감"],["thumbsup","좋아요"],["pray","부탁"],["sparkling_heart","반짝이는 마음"],
  ["hug","포옹"],["wave","인사"],["check","확인"],["ok","오케이"],["rainbow","무지개"]
 ];
-$("emojiPicker").innerHTML='<div class="emoji-mode-tabs"><button type="button" data-emoji-mode="basic">기본</button><button type="button" data-emoji-mode="toon">툰</button><button type="button" data-emoji-mode="illust">일러</button></div><div class="emoji-mode-grid">'+emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key,townEmojiMode)+'</button>').join('')+'</div>';
-setTownEmojiMode(townEmojiMode);
+$("emojiPicker").innerHTML='<div class="emoji-mode-tabs"><button type="button" data-emoji-mode="basic">기본</button><button type="button" data-emoji-mode="toon">툰</button><button type="button" data-emoji-mode="illust">일러스트</button></div><div class="emoji-toon-tabs"><button type="button" data-toon-style="kr">한국 웹툰</button><button type="button" data-toon-style="jp">일본 만화</button><button type="button" data-toon-style="eu">유럽 그래픽</button><button type="button" data-toon-style="us">미국 코믹</button></div><div class="emoji-mode-grid">'+emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key,townEmojiMode)+'</button>').join('')+'</div>';
+setTownEmojiMode(townEmojiMode);setTownToonStyle(townToonStyle);
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
-$("emojiPicker").addEventListener("click",e=>{const modeButton=e.target.closest("[data-emoji-mode]");if(modeButton){setTownEmojiMode(modeButton.dataset.emojiMode);return;}const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
+$("emojiPicker").addEventListener("click",e=>{const toonButton=e.target.closest("[data-toon-style]");if(toonButton){setTownToonStyle(toonButton.dataset.toonStyle);return;}const modeButton=e.target.closest("[data-emoji-mode]");if(modeButton){setTownEmojiMode(modeButton.dataset.emojiMode);const sub=$("emojiPicker").querySelector(".emoji-toon-tabs");if(sub)sub.style.display=townEmojiMode==="toon"?"flex":"none";return;}const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
 document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiToggle"))$("emojiPicker").classList.add("hidden");});
 const TOWN_MODERATION_KEY="town2070_moderation_v1";
 const TOWN_VISITOR_KEY="town2070_visitor_id_v1";
@@ -3974,6 +3990,31 @@ html body .book-review-list article.book-review-reply>.book-review-reply-content
 .town-emoji.mode-basic{filter:drop-shadow(0 1px 1px #20304030)}
 .town-emoji.mode-toon{filter:drop-shadow(0 2px 0 #4b3440) saturate(1.3) contrast(1.12);transform:rotate(-2deg)}
 .town-emoji.mode-illust{filter:drop-shadow(0 2px 2px #8d6d5638) saturate(.86);background:linear-gradient(145deg,#fff8ed,#f1e4d3);border:1px solid #e8d8c4;border-radius:10px;padding:1px;box-sizing:border-box}
+
+
+/* TOWN 2070 reply tree v2: separate root comments, nested branches, count-only disclosure. */
+html body .book-review-list article.book-review-comment{position:relative!important;display:block!important;overflow:visible!important}
+html body .book-review-list article.book-review-comment>.book-review-reply-content{display:block!important;min-width:0!important}
+html body .book-review-list article.book-review-comment>.book-review-reply-content>.book-review-text{display:inline!important}
+html body .book-review-list article.book-review-comment>.book-review-reply-content>.book-review-thread-toggle{display:inline-flex!important;vertical-align:baseline!important;align-items:center!important;justify-content:center!important;margin:0 0 0 5px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important;line-height:1!important}
+html body .book-review-list .book-review-count{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:15px!important;height:15px!important;padding:0 3px!important;border-radius:8px!important;background:#e7edf1!important;color:#637985!important;font-size:9px!important;font-weight:800!important;line-height:1!important}
+html body .book-review-list article.book-review-comment>.book-review-children{display:block!important;position:relative!important;margin:9px 0 0 17px!important;padding:0 0 0 19px!important;border-left:2px solid #a9bac3!important;box-sizing:border-box!important}
+html body .book-review-list article.book-review-comment>.book-review-children[hidden]{display:none!important}
+html body .book-review-list article.book-review-reply{position:relative!important;display:block!important;margin:0 0 9px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important}
+html body .book-review-list article.book-review-reply:before{content:""!important;position:absolute!important;display:block!important;left:-19px!important;top:0!important;width:15px!important;height:17px!important;border-left:0!important;border-bottom:2px solid #a9bac3!important;border-radius:0 0 0 0!important;background:transparent!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-connector{display:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content{display:block!important;margin:0!important;padding:0 0 0 1px!important}
+html body .book-review-list article.book-review-reply>.book-review-children{display:block!important;position:relative!important;margin:8px 0 0 17px!important;padding:0 0 0 19px!important;border-left:2px solid #a9bac3!important}
+html body .book-review-list article.book-review-reply>.book-review-children[hidden]{display:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content>.book-review-thread-toggle{margin-left:5px!important}
+html body .book-review-list article.book-review-reply:last-child{margin-bottom:0!important}
+.emoji-toon-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.emoji-toon-tabs button{border:1px solid #d8e0e5;border-radius:8px;padding:4px 6px;background:#f7f8fa;color:#526674;font-size:9px;font-weight:700}
+.emoji-toon-tabs button.active{background:#344b60;color:white;border-color:#344b60}
+.emoji-toon-tabs[style*="display: none"]{display:none!important}
+.town-emoji.mode-basic{filter:drop-shadow(0 1px 1px #20304030)}
+.town-emoji.mode-toon{filter:drop-shadow(0 1px 0 #26313d25) saturate(1.08)}
+.town-emoji.mode-illust{filter:drop-shadow(0 2px 2px #8d6d5638)}
 
 </style>
 
