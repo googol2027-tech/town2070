@@ -695,12 +695,11 @@ main{min-width:0}
 }
 
 
-/* 검수 댓글: 원댓글-대댓글 계층 구조를 명확히 표시 */
-.book-review-list>.book-review-comment{display:block!important;margin:0 0 18px!important;padding:0 0 12px!important;border-bottom:1px solid #e5eaed!important}
-.book-review-list>.book-review-comment>.book-review-children{display:block!important;margin:9px 0 0 30px!important;padding:0 0 0 18px!important;border-left:2px solid #8aa4af!important}
-.book-review-children>.book-review-reply{display:block!important;position:relative!important;margin:0 0 8px!important;padding:0 0 8px!important;background:transparent!important;border:0!important;border-bottom:1px solid #edf0f2!important}
-.book-review-children>.book-review-reply:last-child{margin-bottom:0!important;border-bottom:0!important}
-.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-19px;top:9px;width:15px;border-top:2px solid #8aa4af}
+/* 검수 댓글: 대댓글을 원댓글에 직접 연결하고, 원댓글 간 간격은 추가하지 않음 */
+.book-review-list>.book-review-comment{display:block!important;margin:0!important;padding:0!important;border:0!important}
+.book-review-list>.book-review-comment>.book-review-children{display:block!important;margin:5px 0 0 44px!important;padding:0 0 0 18px!important;border-left:2px solid #8aa4af!important}
+.book-review-children>.book-review-reply{display:block!important;position:relative!important;margin:0!important;padding:2px 0 2px!important;background:transparent!important;border:0!important}
+.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-20px;top:10px;width:16px;border-top:2px solid #8aa4af}
 .book-review-reply-to{display:inline-block;margin-right:5px;padding:2px 6px;border-radius:4px;background:#e8f0f3;color:#385b68;font-size:10px;font-weight:800}
 .book-review-reply-context{display:none!important}
 </style>
