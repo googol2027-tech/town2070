@@ -75,7 +75,7 @@ export default async function handleAdminArchiveComments(request,env){
    // Deleting a root comment notifies only the root author's account.
    // Replies and deeper descendants are removed as part of the same thread.
    if(selected.owner_account_id){
-    const book=selected.item_type==="library"?"디지털 도서관 도서": "시민 간행물";
+    const book="디지털 도서관 도서";
     const body="TOWN 2070 디지털 아카이브 검수 댓글 삭제 안내\n\n회원님이 작성하신 "+book+" 검수 의견은 관리자 검토 결과, 아카이브 운영 취지 및 이용 기준에 부합하지 않는 내용으로 판단되어 삭제 조치되었습니다.\n\n삭제된 의견: "+String(selected.comment||"").slice(0,700)+"\n\n해당 원댓글에 연결된 모든 답글과 대댓글도 함께 삭제되었습니다.\n\n이 메시지는 안내 전용이며 답장을 받을 수 없습니다.";
     statements.push(env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,source_comment_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,?, 'admin','archive_comment_deleted',?,?,?)").bind(notificationId,selected.owner_account_id,id,"검수 댓글 삭제 안내",body,now));
    }
