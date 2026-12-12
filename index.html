@@ -2229,7 +2229,11 @@ window.applyBookFontScale=function(reader){
  reader.style.setProperty("--book-font-scale",factor);
  reader.querySelectorAll(".book-page-copy").forEach(el=>{
   el.style.setProperty("--book-font-scale",factor);
-  el.style.setProperty("font-size","calc(var(--book-font-base, clamp(18px, 1.7vw, 22px)) * var(--book-font-scale, 1))","important");
+  if(window.matchMedia("(min-width:701px)").matches){
+   el.style.setProperty("font-size","calc(var(--book-font-base, clamp(18px, 1.7vw, 22px)) * var(--book-font-scale, 1))","important");
+  }else{
+   el.style.removeProperty("font-size");
+  }
  });
 };
 if(!window.__townBookNavigationBound){
