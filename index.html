@@ -4064,6 +4064,12 @@ html body .book-review-list article.book-review-reply:last-child{margin-bottom:0
 html body .book-review-list article.book-review-reply>.book-review-children:empty{display:none!important}
 @media(max-width:480px){html body .chat-form .emoji-picker{width:min(320px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important}html body .emoji-mode-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}html body .emoji-mode-grid .emoji-choice .town-emoji{width:26px!important;height:26px!important}}
 
+
+/* Animated illustrated portrait stickers: CSS motion keeps assets vector-only and tiny. */
+.town-emoji.mode-toon{filter:none!important;transform:none!important;background:none!important;border:0!important;padding:0!important}
+.town-emoji.mode-illust{filter:drop-shadow(0 1px 2px #765b4b35)!important;transform-origin:50% 70%;animation:town-emoji-breathe 2.8s ease-in-out infinite}
+@keyframes town-emoji-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1px) scale(1.035)}}
+
 </style>
 
 <script src="/city-sim.js" defer></script>
