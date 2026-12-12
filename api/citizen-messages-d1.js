@@ -5,6 +5,7 @@ const iso=()=>new Date().toISOString();
 async function count(env,table,where,params){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE "+where).bind(...params).first();return Number(r?.n||0);}
 export default async function citizenMessages(request,env){
  try{
+ const url=new URL(request.url),origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);if(request.headers.get("Sec-Fetch-Site")==="cross-site")return json({error:"요청 출처가 올바르지 않습니다."},403);
  const account=await readAccount(request,env);if(!account)return json({error:"시민 로그인이 필요합니다."},401);
  if(request.method==="GET"){const rows=await env.DB.prepare("SELECT id,subject,body,created_at,read_at,sender_type,message_kind,parent_message_id,admin_read_at FROM citizen_messages WHERE recipient_account_id=? ORDER BY created_at DESC LIMIT 100").bind(account.id).all();const messages=rows.results||[];return json({messages,unreadCount:messages.filter(m=>m.sender_type==="admin"&&!m.read_at).length});}
  if(request.method!=="POST")return json({error:"지원하지 않는 요청 방식입니다."},405);
