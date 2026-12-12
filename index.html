@@ -694,6 +694,15 @@ main{min-width:0}
   .book-reader.is-fullscreen .book-reader-controls{gap:5px!important}
 }
 
+
+/* 검수 댓글: 원댓글-대댓글 계층 구조를 명확히 표시 */
+.book-review-list>.book-review-comment{display:block!important;margin:0 0 18px!important;padding:0 0 12px!important;border-bottom:1px solid #e5eaed!important}
+.book-review-list>.book-review-comment>.book-review-children{display:block!important;margin:9px 0 0 30px!important;padding:0 0 0 18px!important;border-left:2px solid #8aa4af!important}
+.book-review-children>.book-review-reply{display:block!important;position:relative!important;margin:0 0 8px!important;padding:0 0 8px!important;background:transparent!important;border:0!important;border-bottom:1px solid #edf0f2!important}
+.book-review-children>.book-review-reply:last-child{margin-bottom:0!important;border-bottom:0!important}
+.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-19px;top:9px;width:15px;border-top:2px solid #8aa4af}
+.book-review-reply-to{display:inline-block;margin-right:5px;padding:2px 6px;border-radius:4px;background:#e8f0f3;color:#385b68;font-size:10px;font-weight:800}
+.book-review-reply-context{display:none!important}
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -2259,7 +2268,8 @@ window.loadBookReview=async function(panel){
 
   comments.forEach(item=>{const key=item.parent_id||"";if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(item);});
   const render=(item,depth=0,parentItem=null)=>'<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
-   '<small>'+(item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
+   '<small>'+(depth&&parentItem?'<span class="book-review-reply-to">@'+escReview(parentItem.author_name)+'</span>':'')+
+   (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
