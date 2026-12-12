@@ -319,10 +319,13 @@ function render(){
   $("bannerPreview").src=localUrl;
   $("bannerPreview").onload=()=>{if($("bannerPreview").dataset.localPreview===localUrl){URL.revokeObjectURL(localUrl);delete $("bannerPreview").dataset.localPreview;}};
   $("bannerPreview").dataset.localPreview=localUrl;
-  await uploadFile(input,url=>{
+  await uploadFile(input,async url=>{
    $("bannerImage").value=url;
    $("bannerPreview").src=url;
    $("bannerPreview").dataset.localPreview="";
+   config.banner=config.banner||{};
+   config.banner.image=url;
+   await saveAdminSettings();
   });
  };
  $("bannerImage").oninput=()=>{const value=$("bannerImage").value.trim();$("bannerPreview").src=value;};
