@@ -329,12 +329,15 @@ async function loadCitizenInbox(){
    const card=document.createElement("article");
    card.style.cssText="border:1px solid #e2e9ec;border-radius:9px;padding:10px;background:"+(message.read_at?"#fff":"#f1f7f9");
    const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:start";
-   const subject=document.createElement("strong");subject.style.cssText="font-size:12px";subject.textContent=(message.sender_type==="citizen"?"내 답장 · ":"관리자 · ")+(message.subject||"안내 메시지");
+   const subject=document.createElement("strong");subject.style.cssText="font-size:12px";subject.textContent=(message.sender_type==="citizen"?"내 답장 · ":message.message_kind==="archive_comment_deleted"?"TOWN 2070 안내 · ":"관리자 · ")+(message.subject||"안내 메시지");
    const date=document.createElement("small");date.style.cssText="font-size:10px;color:#73818c;white-space:nowrap";
    const parsedDate=new Date(message.created_at);date.textContent=Number.isNaN(parsedDate.getTime())?"":parsedDate.toLocaleString("ko-KR");
    head.append(subject,date);
    const body=document.createElement("p");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.45;letter-spacing:normal;word-spacing:normal;color:#52616b;margin:6px 0 0";body.textContent=message.body||"";
    card.append(head,body);
+   if(message.message_kind==="archive_comment_deleted"){
+    const notice=document.createElement("small");notice.textContent="안내 전용 메시지 · 답장할 수 없습니다.";notice.style.cssText="display:block;margin-top:8px;color:#7b8790;font-size:10px";card.append(notice);
+   }
    if(message.sender_type==="admin" && message.message_kind==="special_invitation"){
     const invite=document.createElement("strong");invite.textContent="특별시민 후보 공모 제안";invite.style.cssText="display:block;margin-top:8px;color:#245b6e;font-size:11px";card.append(invite);
    }
