@@ -3389,5 +3389,46 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
  
  <script src="./citizen-auth-ui.js"></script>
  <script src="./city-sim.js"></script>
+
+<style id="TOWN2070_READER_SPREAD_SCALE_FIX">
+/* 두 쪽 보기: 페이지 요소를 실제 보유한 zoom surface를 2열 그리드로 구성 */
+.book-reader[data-book-spread="two"] .book-reader-pages{
+  display:block!important;
+}
+.book-reader[data-book-spread="two"] .book-zoom-surface{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  gap:12px!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+.book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+.book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
+  gap:clamp(8px,1.2vw,20px)!important;
+}
+@media(max-width:700px){
+  .book-reader[data-book-spread="two"] .book-zoom-surface{
+    display:block!important;
+  }
+}
+/* 글자 크기 선택값(100/150/200%)이 기존의 고정 글자 크기 규칙에 덮이지 않도록 보장 */
+html body .book-reader .book-page-copy{
+  font-size:calc(clamp(17px,1.55vw,20px)*var(--book-font-scale,1))!important;
+}
+html body .book-reader.is-fullscreen .book-page-copy{
+  font-size:calc(clamp(16px,1.25vw,19px)*var(--book-font-scale,1))!important;
+}
+@media(max-width:700px){
+  html body .book-reader.is-fullscreen .book-page-copy{
+    font-size:calc(16px*var(--book-font-scale,1))!important;
+  }
+}
+</style>
+
 </body>
   </html>
