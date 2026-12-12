@@ -715,6 +715,14 @@ html body .book-review-list article.book-review-reply-nested::before{content:"�
 html body .book-review-list .book-review-children>.book-review-reply{display:block!important;width:auto!important;max-width:100%!important;min-width:0!important;margin:6px 0 0!important;padding:2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important}
 html body .book-review-list .book-review-reply::before,html body .book-review-list .book-review-reply::after,html body .book-review-list .book-review-reply-connector,html body .book-review-list .book-review-children::before,html body .book-review-list .book-review-children::after{content:none!important;display:none!important;border:0!important;background:none!important}
 html body .book-review-list .book-review-reply-content{min-width:0!important;overflow-wrap:anywhere!important}
+/* 접힌 답글은 숫자를 감추고 펼침 표시만 남겨 높이를 최소화 */
+html body .book-review-list .book-review-thread-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:12px!important;min-width:12px!important;height:12px!important;margin:4px 0 0 4px!important;padding:0!important;line-height:1!important;vertical-align:middle!important}
+html body .book-review-list .book-review-thread-toggle[aria-expanded="false"] .book-review-count{display:none!important}
+html body .book-review-list .book-review-thread-toggle[aria-expanded="false"] .book-review-disclosure{display:inline-block!important;font-size:11px!important}
+html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .book-review-disclosure{display:none!important}
+html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .book-review-count{display:inline-block!important}
+html body .book-review-list .book-review-children[hidden]{display:none!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+
 html body .book-review-list .book-review-reply-nested>.book-review-reply-content>small{display:flex!important;gap:4px!important;align-items:center!important;margin:0 0 3px!important}
 html body .book-review-list .book-review-reply-nested>.book-review-reply-content>.book-review-text{margin:0!important;padding:0!important}
 html body .book-review,html body .book-review *{-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important}
@@ -2289,7 +2297,7 @@ window.turnBookPage=function(reader,delta){
 function updateReviewThreadLabel(button,expanded){
  if(!button)return;
  const count=Number(button.dataset.reviewCount||0);
- button.innerHTML='<span class="book-review-count">'+count+'</span>';
+ button.innerHTML=expanded?'<span class="book-review-count">'+count+'</span>':'<span class="book-review-disclosure" aria-hidden="true">⌄</span>';
  button.setAttribute("aria-label","답글 "+count+"개 "+(expanded?"접기":"펼치기"));
 }
 window.loadBookReview=async function(panel){
@@ -2311,7 +2319,7 @@ window.loadBookReview=async function(panel){
   comments.forEach(item=>{const key=item.parent_id||"";if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(item);});
   const render=(item,depth=0,parentItem=null,replyNumber=0)=>{
    const children=byParent.get(item.id)||[];
-   return '<article class="book-review-comment'+(depth?' book-review-reply':'')+(depth===1?' book-review-reply-branch':'')+(depth>1?' book-review-reply-nested':'')+'" data-review-id="'+escReview(item.id)+'" data-review-author="'+escReview(item.author_name||"")+'">'+
+   return '<article class="book-review-comment'+(depth?' book-review-reply':'')+(depth===1?' book-review-reply-branch':'')+(depth>1?' book-review-reply-nested':'')+'" data-review-id="'+escReview(item.id)+'" data-review-depth="'+depth+'" data-review-author="'+escReview(item.author_name||"")+'">'+
    (depth?'<span class="book-review-reply-connector" aria-hidden="true"></span>':'')+
    '<div class="book-review-reply-content"><small>' +
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
@@ -2322,7 +2330,7 @@ window.loadBookReview=async function(panel){
    
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
-   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false" aria-label="답글 '+children.length+'개 펼치기"><span class="book-review-count">'+children.length+'</span></button>':'')+
+   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false" aria-label="답글 '+children.length+'개 펼치기"><span class="book-review-disclosure" aria-hidden="true">⌄</span></button>':'')+
    '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
   panel.__renderReviewComment=render;
@@ -2385,7 +2393,7 @@ if(!window.__townArchiveReviewBound){
     const parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
     const children=parent?.querySelector(":scope > .book-review-children");
     if(!parent||!children||typeof panel.__renderReviewComment!=="function")throw new Error("답글을 표시할 부모 댓글 영역을 찾지 못했습니다. 새로고침 후 확인해 주세요.");
-    const depth=parent.classList.contains("book-review-reply")?2:1;
+    const depth=Number(parent.dataset.reviewDepth||0)+1;
     children.hidden=false;
     children.insertAdjacentHTML("beforeend",panel.__renderReviewComment(d.comment,depth,parent));
     const toggle=parent.querySelector(":scope > .book-review-reply-content .book-review-thread-toggle");
