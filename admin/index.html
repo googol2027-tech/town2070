@@ -352,7 +352,7 @@ async function uploadFile(input,onDone){
   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   const d=await request("/api/media",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
   if(!d.url)throw new Error("서버가 이미지 주소를 반환하지 않았습니다.");
-  onDone(d.url);status("이미지를 저장했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
+  status("이미지 파일을 저장했습니다.");await onDone(d.url);
  }catch(e){
   const message=e.message||"이미지 업로드에 실패했습니다.";
   status(message.includes("HTTP 401")||message.includes("관리자 로그인이 필요")?"관리자 인증이 만료되어 이미지 업로드가 거부되었습니다. 현재 화면은 유지됩니다. 페이지를 새로고침한 뒤 다시 로그인해 주세요.":message,true);
