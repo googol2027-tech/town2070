@@ -2814,12 +2814,12 @@ const TOWN_STICKER_PALETTE=[
  ["#b7e6e7","#66b9bd","#294e56"],["#f7b9a8","#dc796f","#603c42"],["#d6e5ff","#8ba5d7","#3b4664"],["#e9d3a7","#c29b59","#51432f"]
 ];
 const TOWN_STICKER_NAMES=["모찌","구름강아지","하트여우","졸린펭귄","눈물물범","햇살병아리","수줍토끼","곰돌이","댄스고양이","개구리","다람쥐","비구름","꽃곰","꼬마용","유령","별콩"];
+const TOWN_STICKER_KEYS=["smile","heart","laugh","sad","surprise","wink","blush","sparkle","goofy","derp","panic","nerd","cool","sweat","facepalm","angry","relieved","tired","thinking","celebrate","thumbsup","hug","wave","ok","coffee","tea","pizza","cake","flower","sun","rain","fire","clap","book","music","walk","gift","camera","cat","dog","pray","sparkling_heart","check","rainbow"];
 let townEmojiMode="sticker";
 function setTownEmojiMode(){townEmojiMode="sticker";}
 function setTownToonStyle(){}
 function townEmojiSvg(key){
- const keys=Object.keys(TOWN_EMOJI_STYLE_FALLBACK);
- const idx=Math.max(0,keys.indexOf(key))%TOWN_STICKER_PALETTE.length;
+ const idx=Math.max(0,TOWN_STICKER_KEYS.indexOf(key))%TOWN_STICKER_PALETTE.length;
  const [light,dark,ink]=TOWN_STICKER_PALETTE[idx];
  const person=/^(nerd|cool|thinking|facepalm|walk|pray|camera|book|music|clap)$/.test(key);
  const face={
