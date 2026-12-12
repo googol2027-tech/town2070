@@ -2286,6 +2286,7 @@ window.loadBookReview=async function(panel){
   const render=(item,depth=0,parentItem=null,replyNumber=0)=>{
    const children=byParent.get(item.id)||[];
    return '<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
+   (depth?'<span class="book-review-reply-connector" aria-hidden="true"></span>':'')+
    '<small>' +
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
@@ -2418,6 +2419,7 @@ async function applyPublicConfig(){
  renderPublicArchive(cfg.archive||{});
  if(Array.isArray(cfg.citizens)&&cfg.citizens.length){
   citizens.splice(0,citizens.length,...cfg.citizens.map(c=>({...c})));
+  renderRelationshipNetwork();
   Object.keys(likeData).forEach(name=>{if(!citizens.some(c=>c.name===name))delete likeData[name];});
   citizens.forEach(c=>{if(!likeData[c.name])likeData[c.name]={count:0,liked:false};});
   $("miniCitizens").innerHTML=visibleCitizens().slice(0,5).map(citizenCard).join("");
@@ -2661,8 +2663,14 @@ function renderRelationshipNetwork(){
  source.forEach(r=>{if(!positions.has(r.from)||!positions.has(r.to)||r.from===r.to)return;const key=[r.from,r.to,r.type,r.role||""].join("|");if(!edges.some(e=>e.key===key))edges.push({key,a:r.from,b:r.to,type:r.type,role:r.role||""});});
  const relText=e=>e.type==="family"?({parent:"부모",spouse:"배우자",child:"자녀",sibling:"형제자매",grandparent:"조부모",grandchild:"손자녀",other:"가족"}[e.role]||"가족"):e.type==="acquaintance"?"지인":"친구";
  const lines=edges.map(e=>{const a=positions.get(e.a),b=positions.get(e.b),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;return '<line class="relationship-edge" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"/><text x="'+mx+'" y="'+(my-5)+'" text-anchor="middle" font-size="10" fill="#526b76">'+escapeHtml(relText(e))+'</text>';}).join("");
- const nodes=people.map(c=>{const p=positions.get(c.name);return '<g><circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23"/><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';}).join("");
- host.innerHTML='<svg class="relationship-map" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="시민 친구 관계 연결도">'+lines+nodes+'</svg>';
+ const defs=people.map((c,i)=>{const p=positions.get(c.name);return '<clipPath id="relationship-avatar-'+i+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="22"/></clipPath>';}).join("");
+ const nodes=people.map((c,i)=>{
+  const p=positions.get(c.name),related=edges.filter(e=>e.a===c.name||e.b===c.name);
+  const glyph=related.some(e=>e.type==="family")?"⌂":related.some(e=>e.type==="acquaintance")?"◇":related.length?"♡":"·";
+  const photo=c.image?'<image href="'+escapeHtml(c.image)+'" x="'+(p.x-22)+'" y="'+(p.y-22)+'" width="44" height="44" preserveAspectRatio="xMidYMid slice" clip-path="url(#relationship-avatar-'+i+')"/>':'<text x="'+p.x+'" y="'+(p.y+6)+'" text-anchor="middle" font-size="16" fill="#527481">'+escapeHtml((c.name||"?").slice(0,1))+'</text>';
+  return '<g>'+photo+'<circle class="relationship-node" cx="'+p.x+'" cy="'+p.y+'" r="23" fill="none"/><circle cx="'+(p.x+17)+'" cy="'+(p.y+17)+'" r="9" fill="#fff" stroke="#7896a2" stroke-width="1.2"/><text x="'+(p.x+17)+'" y="'+(p.y+20.5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#527481">'+glyph+'</text><text class="relationship-label" x="'+p.x+'" y="'+(p.y+43)+'">'+escapeHtml(c.name)+'</text></g>';
+ }).join("");
+ host.innerHTML='<svg class="relationship-map" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="시민 프로필 사진과 관계 유형을 표시한 연결도"><defs>'+defs+'</defs>'+lines+nodes+'</svg>';
  $("relationshipCount").textContent=people.length+"명 · "+edges.length+"개 연결";
  linksHost.innerHTML=people.map(c=>{const relations=edges.filter(e=>e.a===c.name||e.b===c.name).map(e=>(relText(e)+" · "+escapeHtml(e.a===c.name?e.b:e.a)));return '<div class="relationship-link"><b>'+escapeHtml(c.name)+'</b><small>'+(relations.length?relations.join(" / "):"등록된 관계 없음")+'</small></div>';}).join("");
 }
@@ -2792,25 +2800,20 @@ function updateParticipantStatus(){
  $("participantStatus").innerHTML='현재 대화 참여자: <b class="chat-participant-list">'+(human?human+(names.length?' · ':''):'')+(names.length?names.join(" · "):(!account?'선정 중':''))+'</b> <span style="color:#9aa6ae">('+total+'명)</span>';
 }
 
-const TOWN_EMOJI_PATHS={
- smile:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M8 14c1 2 7 2 8 0",
- heart:"M12 20s-8-4.8-8-10a4.2 4.2 0 0 1 8-1.8A4.2 4.2 0 0 1 20 10c0 5.2-8 10-8 10",
- laugh:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 9.5h.01M15.5 9.5h.01M7.5 13c1.2 3.8 7.8 3.8 9 0",
- sad:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M8 16c1.5-2 6.5-2 8 0",
- surprise:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 9.5h.01M15.5 9.5h.01M12 13a1.7 2 0 1 0 0 4 1.7 2 0 0 0 0-4",
- wink:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M7.5 10h2M15.5 10h.01M8 14c1.5 2 6.5 2 8 0",
- blush:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8.5 10h.01M15.5 10h.01M9 14c1 1.5 5 1.5 6 0",
- sparkle:"M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3",
- goofy:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M7.5 9.5h.01M15.5 9.5h.01M8 14c2-3 4 4 8 0M9 18l2-1",
- derp:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 10h.01M16 10h.01M8 14c2-2 3 3 8 0M12 14v3",
- panic:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M8 9h.01M16 9h.01M9 17c1-3 5-3 6 0M12 12v2",
- nerd:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5 9h5l2 2 2-2h5M8 15c2 1 6 1 8 0",
- cool:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5 9h5m4 0h5M9 15c2 1 4 1 6 0"
+const TOWN_EMOJI_GLYPHS={
+ smile:"🙂",heart:"❤️",laugh:"😄",sad:"😢",surprise:"😮",wink:"😉",blush:"😊",sparkle:"✨",goofy:"🤪",derp:"😵‍💫",panic:"😰",nerd:"🤓",cool:"😎",
+ coffee:"☕",tea:"🍵",pizza:"🍕",cake:"🍰",flower:"🌷",sun:"☀️",rain:"🌧️",fire:"🔥",clap:"👏",party:"🎉",thinking:"🤔",tired:"😴",angry:"😤",relieved:"😌",celebrate:"🥳",book:"📚",music:"🎧",walk:"🚶",gift:"🎁",camera:"📷",cat:"🐱",dog:"🐶",sweat:"😅",facepalm:"🤦",thumbsup:"👍",pray:"🙏",sparkling_heart:"💖",hug:"🫂",wave:"👋",check:"✅",ok:"👌",rainbow:"🌈"
 };
-const TOWN_EMOJI_COLORS={smile:"#e3a12f",heart:"#e35d78",laugh:"#e5a13b",sad:"#5287c7",surprise:"#9b72cf",wink:"#d18a3c",blush:"#dc7894",sparkle:"#7a82db",goofy:"#55a58b",derp:"#d58a47",panic:"#d96b5c",nerd:"#5584b9",cool:"#4c9ba3"};
-function townEmojiSvg(key){const d=TOWN_EMOJI_PATHS[key],color=TOWN_EMOJI_COLORS[key]||"#64748b";return d?'<svg class="town-emoji" viewBox="0 0 24 24" aria-hidden="true" style="color:'+color+'"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
-function renderChatText(text){return escapeHtml(String(text||'')).replace(/:(smile|heart|laugh|sad|surprise|wink|blush|sparkle|goofy|derp|panic|nerd|cool):/g,(_,key)=>townEmojiSvg(key));}
-const emojiChoices=[["smile","미소"],["heart","다정함"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],["goofy","익살"],["derp","얼빠짐"],["panic","당황"],["nerd","너드"],["cool","쿨함"]];
+function townEmojiSvg(key){const glyph=TOWN_EMOJI_GLYPHS[key];return glyph?'<span class="town-emoji" aria-hidden="true">'+glyph+'</span>':':'+key+':';}
+function renderChatText(text){return escapeHtml(String(text||'')).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key));}
+const emojiChoices=[
+ ["smile","미소"],["heart","하트"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],
+ ["goofy","익살"],["derp","얼빠짐"],["panic","당황"],["nerd","너드"],["cool","쿨함"],["coffee","커피"],["tea","차 한잔"],["pizza","피자"],
+ ["cake","케이크"],["flower","꽃"],["sun","맑은 날"],["rain","비 오는 날"],["fire","열정"],["clap","박수"],["party","축하"],["thinking","생각 중"],
+ ["tired","피곤함"],["angry","짜증"],["relieved","안도"],["celebrate","신남"],["book","독서"],["music","음악"],["walk","산책"],["gift","선물"],
+ ["camera","사진"],["cat","고양이"],["dog","강아지"],["sweat","진땀"],["facepalm","난감"],["thumbsup","좋아요"],["pray","부탁"],["sparkling_heart","반짝이는 마음"],
+ ["hug","포옹"],["wave","인사"],["check","확인"],["ok","오케이"],["rainbow","무지개"]
+];
 $("emojiPicker").innerHTML=emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key)+'</button>').join('');
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
 $("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
@@ -3029,11 +3032,21 @@ function startChat(name){
  $("chatInput").focus();
 }
 
-$("chatPeople").innerHTML=visibleCitizens().map(c=>
- `<label style="display:flex;align-items:center;gap:8px;padding:8px 2px;font-size:12px"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}" style="width:auto"><img src="${c.image}" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover"><span style="flex:1">${escapeHtml(c.name)}</span><span style="color:#91a0a8">${escapeHtml(c.job)}</span></label>`
-).join("");
-$("chatPeople").insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
-$("startSelectedChat").onclick=()=>{const names=[...document.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);};
+function renderChatPeople(){
+ const host=$("chatPeople");if(!host)return;
+ host.innerHTML=visibleCitizens().map(c=>
+  `<label class="chat-people-choice"><input type="checkbox" data-chat-select value="${escapeHtml(c.name)}"><img src="${escapeHtml(c.image||"")}" alt="" loading="lazy"><span class="chat-people-name">${escapeHtml(c.name)}</span><span class="chat-people-job">${escapeHtml(c.job||"시민")}</span></label>`
+ ).join("");
+ host.insertAdjacentHTML("beforeend",'<button class="primary" id="startSelectedChat" style="width:100%;margin-top:12px">선택 시민으로 대화 시작</button>');
+ $("startSelectedChat").onclick=()=>{
+  const names=[...host.querySelectorAll("[data-chat-select]:checked")].map(el=>el.value);
+  if(!names.length){alert("대화에 참여할 시민을 선택해 주세요.");return;}
+  if(names.length>12){alert("한 번에 최대 12명까지 선택할 수 있습니다.");return;}
+  chatInitialized=true;showPage("chat");beginChatOpening(names[0],names);
+ };
+}
+renderChatPeople();
+window.addEventListener("town2070:citizens-loaded",renderChatPeople);
 
 $("chatForm").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -3060,7 +3073,6 @@ $("chatForm").addEventListener("submit",async e=>{
   }
  }catch(error){console.warn("대화 참여자 계정 확인 실패:",error);}
  const visitorBubble=addChatBubble(chatSpeakerName,message,true);
- visitorBubble.style.visibility="hidden";
  input.value="";
 
  const waiting=addChatBubble("타운 시민들","대화에 어울리는 시민들이 이야기를 듣고 있습니다…");
@@ -3816,7 +3828,40 @@ html body .book-review-children>.book-review-reply>.book-review-children{
   margin:7px 0 0!important;
   padding-left:15px!important;
 }
+
+/* TOWN 2070 interaction repair: explicit reply connector and readable citizen controls. */
+html body .book-review-children>article.book-review-reply{
+ position:relative!important;display:block!important;margin:8px 0 0!important;
+ padding:4px 0 4px 36px!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;
+}
+html body .book-review-children>article.book-review-reply>.book-review-reply-connector{
+ position:absolute!important;left:8px!important;top:2px!important;display:block!important;
+ width:17px!important;height:17px!important;box-sizing:border-box!important;
+ border-left:1.6px solid #7896a2!important;border-bottom:1.6px solid #7896a2!important;
+ border-bottom-left-radius:3px!important;pointer-events:none!important;
+}
+html body .book-review-children>article.book-review-reply>small,
+html body .book-review-children>article.book-review-reply>.book-review-text,
+html body .book-review-children>article.book-review-reply>.book-review-actions,
+html body .book-review-children>article.book-review-reply>.book-review-thread-toggle,
+html body .book-review-children>article.book-review-reply>.book-review-reply-trigger{
+ position:relative!important;margin-left:0!important;padding-left:0!important;
+}
+html body .book-review-children>article.book-review-reply>.book-review-children{
+ margin:7px 0 0!important;padding:0 0 0 16px!important;
+}
+.chat-people-choice{display:flex;align-items:center;gap:9px;padding:9px 3px;border-bottom:1px solid #edf1f3;font-size:12px;cursor:pointer}
+.chat-people-choice input[type="checkbox"]{appearance:auto!important;display:inline-block!important;position:static!important;opacity:1!important;visibility:visible!important;width:16px!important;height:16px!important;flex:0 0 16px!important;accent-color:var(--blue);cursor:pointer}
+.chat-people-choice img{width:30px;height:30px;border-radius:9px;object-fit:cover;flex:none}
+.chat-people-name{flex:1;min-width:0;font-weight:700}
+.chat-people-job{color:#91a0a8;font-size:10px}
+.emoji-picker{grid-template-columns:repeat(6,42px)!important;max-width:min(330px,90vw)!important;max-height:300px!important;overflow:auto!important}
+.emoji-choice{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;font-size:23px!important;border-radius:11px!important}
+.town-emoji{display:inline-block!important;width:auto!important;height:auto!important;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-size:1.22em!important;line-height:1!important;vertical-align:-.14em!important}
+.bubble .town-emoji{margin:0 2px!important}
 </style>
 
+<script src="/city-sim.js" defer></script>
 </body>
 </html>
