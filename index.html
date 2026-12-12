@@ -705,35 +705,6 @@ main{min-width:0}
 .book-review-reply-number{display:inline-block;margin-right:5px;color:#7896a2;font-size:10px;font-weight:800}
 .book-review-children>.book-review-reply>.book-review-children{margin-left:20px}
 \n/* PC 책 펼쳐 읽기에서는 한 쪽 보기만 제공하고, 두 쪽 보기는 전체화면에서만 노출 */\n@media(min-width:701px){\n  html body .book-reader:not(.is-fullscreen) .book-spread-picker{display:none!important}\n  html body .book-reader.is-fullscreen .book-spread-picker{display:inline-flex!important}\n  html body .book-reader:not(.is-fullscreen){--book-inline-spread:one}\n}\n/* 답글 접기 상태는 기존 루트 댓글 카드 규칙보다 우선해야 함 */\nhtml body .book-review-list>.book-review-comment>.book-review-children[hidden],\nhtml body .book-review-children[hidden]{display:none!important}\n/* 답글은 원댓글 아래에서 ㄴ 표시와 함께 오른쪽으로 정렬 */\nhtml body .book-review-list>.book-review-comment>.book-review-children{margin:7px 0 0!important;padding:0!important;border:0!important}\nhtml body .book-review-children>.book-review-reply{display:block!important;position:relative!important;width:auto!important;max-width:100%!important;margin:7px 0 0!important;padding:2px 0 2px 23px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important}\nhtml body .book-review-children>.book-review-reply::before{content:"ㄴ"!important;position:absolute!important;left:0!important;top:0!important;width:18px!important;height:auto!important;border:0!important;color:#7896a2!important;font-size:15px!important;font-weight:700!important;line-height:1.5!important}\nhtml body .book-review-thread-toggle{display:inline-block!important;visibility:visible!important;margin:5px 8px 0 0!important;padding:0!important;border:0!important;background:transparent!important;color:#527481!important;font:inherit!important;font-size:10px!important;font-weight:700!important;cursor:pointer!important}\n
-/* Final reply-thread geometry: a visible parent-to-child ㄴ connector and one indent per level. */
-html body .book-review-list>.book-review-comment>.book-review-children{
- display:block!important;position:relative!important;margin:8px 0 0 16px!important;padding:0!important;border:0!important;
-}
-html body .book-review-children[hidden]{display:none!important}
-html body .book-review-children>article.book-review-reply{
- position:relative!important;display:block!important;width:auto!important;max-width:100%!important;
- margin:8px 0 0!important;padding:2px 0 3px 23px!important;
- border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;
-}
-html body .book-review-children>article.book-review-reply>.book-review-reply-connector{
- position:absolute!important;left:1px!important;top:1px!important;display:block!important;
- width:15px!important;height:15px!important;box-sizing:border-box!important;
- border-left:1.6px solid #7896a2!important;border-bottom:1.6px solid #7896a2!important;
- border-bottom-left-radius:3px!important;pointer-events:none!important;
-}
-html body .book-review-children>article.book-review-reply>small,
-html body .book-review-children>article.book-review-reply>.book-review-text,
-html body .book-review-children>article.book-review-reply>.book-review-actions,
-html body .book-review-children>article.book-review-reply>.book-review-thread-toggle,
-html body .book-review-children>article.book-review-reply>.book-review-reply-trigger{
- display:block!important;position:relative!important;margin:0 0 3px!important;padding:0!important;
-}
-html body .book-review-children>article.book-review-reply>.book-review-children{
- position:relative!important;margin:7px 0 0 17px!important;padding:0!important;
-}
-html body .book-review-thread-toggle{display:inline-flex!important;align-items:baseline!important;gap:4px!important}
-html body .book-review-count{display:inline-block!important;font-size:.82em!important;line-height:1!important;font-weight:600!important;color:#82929a!important;vertical-align:baseline!important}
-
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -3947,6 +3918,36 @@ html body .book-review-children>article.book-review-reply>.book-review-children{
 .emoji-choice{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;font-size:23px!important;border-radius:11px!important}
 .town-emoji{display:inline-block!important;width:1.42em!important;height:1.42em!important;vertical-align:-.28em!important;filter:drop-shadow(0 1px 1px #20304030)!important}.town-emoji-fallback{display:inline-block;color:#d6a43c}
 .bubble .town-emoji{margin:0 2px!important}
+
+/* Final reply-thread geometry: a visible parent-to-child ㄴ connector and one indent per level. */
+html body .book-review-list>.book-review-comment>.book-review-children{
+ display:block!important;position:relative!important;margin:8px 0 0 16px!important;padding:0!important;border:0!important;
+}
+html body .book-review-children[hidden]{display:none!important}
+html body .book-review-children>article.book-review-reply{
+ position:relative!important;display:block!important;width:auto!important;max-width:100%!important;
+ margin:8px 0 0!important;padding:2px 0 3px 23px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;
+}
+html body .book-review-children>article.book-review-reply>.book-review-reply-connector{
+ position:absolute!important;left:1px!important;top:1px!important;display:block!important;
+ width:15px!important;height:15px!important;box-sizing:border-box!important;
+ border-left:1.6px solid #7896a2!important;border-bottom:1.6px solid #7896a2!important;
+ border-bottom-left-radius:3px!important;pointer-events:none!important;
+}
+html body .book-review-children>article.book-review-reply>small,
+html body .book-review-children>article.book-review-reply>.book-review-text,
+html body .book-review-children>article.book-review-reply>.book-review-actions,
+html body .book-review-children>article.book-review-reply>.book-review-thread-toggle,
+html body .book-review-children>article.book-review-reply>.book-review-reply-trigger{
+ display:block!important;position:relative!important;margin:0 0 3px!important;padding:0!important;
+}
+html body .book-review-children>article.book-review-reply>.book-review-children{
+ position:relative!important;margin:7px 0 0 17px!important;padding:0!important;
+}
+html body .book-review-thread-toggle{display:inline-flex!important;align-items:baseline!important;gap:4px!important}
+html body .book-review-count{display:inline-block!important;font-size:.82em!important;line-height:1!important;font-weight:600!important;color:#82929a!important;vertical-align:baseline!important}
+
 </style>
 
 <script src="/city-sim.js" defer></script>
