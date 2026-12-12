@@ -2272,7 +2272,8 @@ window.turnBookPage=function(reader,delta){
 function updateReviewThreadLabel(button,expanded){
  if(!button)return;
  const count=Number(button.dataset.reviewCount||0);
- button.innerHTML='<span class="book-review-count" aria-label="답글 '+count+'개">'+count+'</span>';
+ button.innerHTML='<span class="book-review-count">'+count+'</span>';
+ button.setAttribute("aria-label","답글 "+count+"개 "+(expanded?"접기":"펼치기"));
 }
 window.loadBookReview=async function(panel){
  if(!panel||panel.dataset.loaded==="1")return;
@@ -2299,7 +2300,7 @@ window.loadBookReview=async function(panel){
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
-   '<div class="book-review-text">'+escReview(item.comment)+(children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false"><span class="book-review-count" aria-label="답글 '+children.length+'개">'+children.length+'</span></button>':'')+'</div>'+
+   '<div class="book-review-text">'+escReview(item.comment)+(children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false" aria-label="답글 '+children.length+'개 펼치기"><span class="book-review-count">'+children.length+'</span></button>':'')+'</div>'+
    
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
