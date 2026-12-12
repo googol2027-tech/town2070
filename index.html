@@ -695,11 +695,14 @@ main{min-width:0}
 }
 
 
-/* 검수 댓글: 원댓글 카드 디자인은 유지하고 대댓글에만 ㄴ자 연결선과 들여쓰기 적용 */
+/* 검수 댓글: 원댓글 카드는 유지하고 접힌 답글은 ㄴ자 꼬리 형태로 펼침 */
 .book-review-list>.book-review-comment{display:block}
-.book-review-list>.book-review-comment>.book-review-children{display:block;margin:7px 0 0 34px;padding:0;border:0}
-.book-review-children>.book-review-reply{position:relative;margin-left:12px}
-.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-19px;top:0;width:14px;height:15px;border-left:2px solid #7896a2;border-bottom:2px solid #7896a2;border-radius:0 0 0 6px}
+.book-review-list>.book-review-comment>.book-review-children{display:block;margin:0 0 0 34px;padding:0;border:0}
+.book-review-list>.book-review-comment>.book-review-children[hidden]{display:none!important}
+.book-review-children>.book-review-reply{position:relative;display:block;margin:0 0 0 12px;padding:7px 0 5px 17px;background:transparent;border:0;border-radius:0;box-shadow:none}
+.book-review-children>.book-review-reply::before{content:"";position:absolute;left:0;top:0;width:13px;height:17px;border-left:2px solid #7896a2;border-bottom:2px solid #7896a2;border-radius:0 0 0 6px}
+.book-review-thread-toggle{display:inline-block;margin:5px 8px 0 0;padding:0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.book-review-children>.book-review-reply>.book-review-children{margin-left:20px}
 </style>
 <meta name="theme-color" content="#17232d">
 <link rel="icon" type="image/svg+xml" href="/town2070-icon.svg">
@@ -2264,7 +2267,9 @@ window.loadBookReview=async function(panel){
   if(!canParticipate){const status=panel.querySelector("[data-review-status]");if(status)status.textContent="";}
 
   comments.forEach(item=>{const key=item.parent_id||"";if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(item);});
-  const render=(item,depth=0,parentItem=null)=>'<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
+  const render=(item,depth=0,parentItem=null)=>{
+   const children=byParent.get(item.id)||[];
+   return '<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
    '<small>'+(depth&&parentItem?'<span class="book-review-reply-to">@'+escReview(parentItem.author_name)+'</span>':'')+
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
@@ -2272,8 +2277,10 @@ window.loadBookReview=async function(panel){
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
-   (canParticipate&&!item.system_notice&&!item.is_private&&depth===0&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글</button>':'')+
-   '<div class="book-review-children">'+(byParent.get(item.id)||[]).map(child=>render(child,depth+1,item)).join("")+'</div></article>';
+   (depth===0&&children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false">답글 '+children.length+'</button>':'')+
+   (canParticipate&&!item.system_notice&&!item.is_private&&depth===0&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
+   '<div class="book-review-children"'+(depth===0&&children.length?' hidden':'')+'>'+children.map(child=>render(child,depth+1,item)).join("")+'</div></article>';
+  };
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
  }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}finally{panel.dataset.loading="0";}
 };
@@ -2298,6 +2305,8 @@ if(!window.__townArchiveReviewBound){
  document.addEventListener("click",async event=>{
   const noteToggle=event.target.closest("[data-review-note-toggle]");
   if(noteToggle){event.preventDefault();event.stopPropagation();const note=noteToggle.parentElement.querySelector(".book-review-note-content");const expanded=noteToggle.getAttribute("aria-expanded")==="true";note.hidden=expanded;noteToggle.setAttribute("aria-expanded",String(!expanded));noteToggle.textContent=expanded?"검수 의견 작성 안내 보기":"안내 접기";return;}
+  const threadToggle=event.target.closest("[data-review-thread]");
+  if(threadToggle){event.preventDefault();const article=threadToggle.closest("[data-review-id]");const children=article?.querySelector(":scope > .book-review-children");if(!children)return;const expanded=threadToggle.getAttribute("aria-expanded")==="true";children.hidden=expanded;threadToggle.setAttribute("aria-expanded",String(!expanded));threadToggle.textContent=(expanded?"답글 ":"답글 접기 ")+threadToggle.dataset.reviewCount;return;}
   const reply=event.target.closest("[data-review-reply]");
   if(reply){const panel=reply.closest("[data-review-panel]")||reply.closest(".book-review").querySelector("[data-review-panel]");
    if(panel?.querySelector(".book-review-form")?.hidden){alert("검수 의견과 답글은 시민 계정으로 로그인한 경우 작성할 수 있습니다.");return;}
