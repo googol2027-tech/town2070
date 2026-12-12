@@ -2801,11 +2801,36 @@ function updateParticipantStatus(){
  $("participantStatus").innerHTML='현재 대화 참여자: <b class="chat-participant-list">'+(human?human+(names.length?' · ':''):'')+(names.length?names.join(" · "):(!account?'선정 중':''))+'</b> <span style="color:#9aa6ae">('+total+'명)</span>';
 }
 
-const TOWN_EMOJI_GLYPHS={
- smile:"🙂",heart:"❤️",laugh:"😄",sad:"😢",surprise:"😮",wink:"😉",blush:"😊",sparkle:"✨",goofy:"🤪",derp:"😵‍💫",panic:"😰",nerd:"🤓",cool:"😎",
- coffee:"☕",tea:"🍵",pizza:"🍕",cake:"🍰",flower:"🌷",sun:"☀️",rain:"🌧️",fire:"🔥",clap:"👏",party:"🎉",thinking:"🤔",tired:"😴",angry:"😤",relieved:"😌",celebrate:"🥳",book:"📚",music:"🎧",walk:"🚶",gift:"🎁",camera:"📷",cat:"🐱",dog:"🐶",sweat:"😅",facepalm:"🤦",thumbsup:"👍",pray:"🙏",sparkling_heart:"💖",hug:"🫂",wave:"👋",check:"✅",ok:"👌",rainbow:"🌈"
+const TOWN_EMOJI_STYLE={
+ smile:["#ffcf5a","#f59b38","happy"],heart:["#ff8da8","#ed4776","heart"],laugh:["#ffd36a","#f6a23d","laugh"],sad:["#91c9ff","#438bd7","sad"],surprise:["#b9a5ff","#8160d9","wow"],wink:["#f9cf70","#eaa03b","wink"],blush:["#ffb7c5","#ed7796","blush"],sparkle:["#fff18b","#f6bf38","star"],goofy:["#b7e986","#5bbd75","goofy"],derp:["#c6b5ff","#826bd4","dizzy"],panic:["#a8dcff","#5d9edc","panic"],nerd:["#a9d9ff","#4b91d2","nerd"],cool:["#8de3df","#36a9a5","cool"],sweat:["#a8dcff","#589edb","sweat"],facepalm:["#ffc18d","#e58b51","facepalm"],angry:["#ff9a86","#e65b52","angry"],relieved:["#b9e8a0","#6dbb72","relieved"],tired:["#b8c6e8","#7788b8","tired"],thinking:["#d8c4ff","#9a78d7","thinking"],celebrate:["#ffd36a","#ef9a38","party"],thumbsup:["#9de1a8","#4caf76","thumb"],hug:["#ffb4c8","#e879a0","hug"],wave:["#a9dfff","#4e9ed2","wave"],ok:["#9fe2d4","#4cae9b","ok"],
+ coffee:["#d5a17c","#986044","coffee"],tea:["#c5e7a4","#79b75d","tea"],pizza:["#ffd16f","#e99b3f","pizza"],cake:["#ffb9d2","#e77ca6","cake"],flower:["#ffc4d9","#df75a3","flower"],sun:["#ffe27a","#f3ad38","sun"],rain:["#a8d7f5","#5a9acb","rain"],fire:["#ffb16c","#ed6b3f","fire"],clap:["#ffca91","#df9454","clap"],book:["#b8c8ff","#718bd7","book"],music:["#d6b5ff","#9873d2","music"],walk:["#b9dfad","#6aab70","walk"],gift:["#ffb7ba","#df6978","gift"],camera:["#b8d5e9","#688ca8","camera"],cat:["#ffd29a","#d99450","cat"],dog:["#e7c59d","#b58a5d","dog"],pray:["#c6d9ff","#819bd4","pray"],sparkling_heart:["#ffb2ca","#e66e9a","heart"],check:["#a9e4bb","#53b77d","check"],rainbow:["#b9d9ff","#8c83d8","rainbow"]
 };
-function townEmojiSvg(key){const glyph=TOWN_EMOJI_GLYPHS[key];return glyph?'<span class="town-emoji" aria-hidden="true">'+glyph+'</span>':':'+key+':';}
+function townEmojiSvg(key){
+ const item=TOWN_EMOJI_STYLE[key];if(!item)return '<span class="town-emoji-fallback">✦</span>';
+ const [light,dark,type]=item, id='te-'+key;
+ const face=['happy','laugh','sad','wow','wink','blush','goofy','dizzy','panic','nerd','cool','sweat','facepalm','angry','relieved','tired','thinking','party','hug','thumb','wave','ok'];
+ let features='';
+ if(face.includes(type)){
+  let eyes='<ellipse cx="13" cy="16" rx="2" ry="3" fill="#513b48"/><ellipse cx="23" cy="16" rx="2" ry="3" fill="#513b48"/>';
+  let mouth='<path d="M13 23 Q18 29 24 23" fill="none" stroke="#8f4050" stroke-width="2.4" stroke-linecap="round"/>';
+  if(type==='sad'||type==='panic')mouth='<path d="M13 27 Q18 20 24 27" fill="none" stroke="#8f4050" stroke-width="2.4" stroke-linecap="round"/>';
+  if(type==='wow'||type==='dizzy')mouth='<ellipse cx="18.5" cy="25" rx="3" ry="4" fill="#8f4050"/>';
+  if(type==='wink')eyes='<path d="M10 16 Q13 12 16 16" fill="none" stroke="#513b48" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="24" cy="16" rx="2" ry="3" fill="#513b48"/>';
+  if(type==='cool')eyes='<path d="M8 14 L17 14 L16 19 L9 19 Z M20 14 L29 14 L28 19 L21 19 Z" fill="#30485b"/><path d="M17 16 H20" stroke="#30485b" stroke-width="2"/>';
+  if(type==='nerd')eyes='<circle cx="13" cy="16" r="5" fill="none" stroke="#344e65" stroke-width="1.8"/><circle cx="24" cy="16" r="5" fill="none" stroke="#344e65" stroke-width="1.8"/><path d="M18 16 H19" stroke="#344e65" stroke-width="2"/><circle cx="13" cy="16" r="1.5" fill="#513b48"/><circle cx="24" cy="16" r="1.5" fill="#513b48"/>';
+  if(type==='angry')eyes='<path d="M10 14 L16 16 M22 16 L28 14" stroke="#513b48" stroke-width="2.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.6" fill="#513b48"/><circle cx="24" cy="18" r="1.6" fill="#513b48"/>';
+  if(type==='tired')eyes='<path d="M10 17 Q13 14 16 17 M21 17 Q24 14 27 17" fill="none" stroke="#513b48" stroke-width="2.5" stroke-linecap="round"/>';
+  if(type==='thinking')eyes='<circle cx="13" cy="17" r="2" fill="#513b48"/><circle cx="24" cy="15" r="2" fill="#513b48"/>';
+  if(type==='facepalm')eyes='<path d="M10 18 L16 18 M21 18 L27 18" stroke="#513b48" stroke-width="2.4" stroke-linecap="round"/>';
+  features=eyes+mouth+'<ellipse cx="8" cy="22" rx="3" ry="1.8" fill="#ef8290" opacity=".65"/><ellipse cx="29" cy="22" rx="3" ry="1.8" fill="#ef8290" opacity=".65"/>';
+ }
+ const symbols={heart:'<path d="M18 29 C13 25 7 20 8 14 C9 8 16 8 18 14 C21 8 28 8 29 14 C30 20 23 26 18 29Z" fill="#fff4f7" stroke="#d94d79" stroke-width="1.5"/>',star:'<path d="M18 5 L21 14 L31 14 L23 20 L26 30 L18 24 L10 30 L13 20 L5 14 L15 14Z" fill="#fff7b6" stroke="#e6a92f" stroke-width="1.4"/>',coffee:'<path d="M9 12 H25 V24 Q25 29 20 29 H14 Q9 29 9 24Z M25 15 H28 Q33 15 31 21 Q30 24 25 24" fill="#fff5e9" stroke="#80533f" stroke-width="2"/><path d="M14 8 Q11 4 15 2 M21 8 Q18 4 22 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',tea:'<path d="M8 13 H26 V25 Q26 29 21 29 H14 Q8 29 8 24Z M26 16 H30 Q34 16 31 22 Q29 24 26 24" fill="#f4ffe9" stroke="#6b9c57" stroke-width="2"/><path d="M17 13 V23" stroke="#9a6c44" stroke-width="2"/>'};
+ if(symbols[type])features=symbols[type];
+ if(type==='pizza')features='<path d="M8 8 L30 11 L19 31Z" fill="#ffd76a" stroke="#b66c38" stroke-width="1.8"/><path d="M11 11 L27 13" stroke="#fff0bd" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="#dc6651"/><circle cx="23" cy="20" r="2" fill="#dc6651"/>';
+ if(type==='sun')features='<circle cx="18" cy="18" r="8" fill="#fff6b0"/><g stroke="#fff3a0" stroke-width="2.5" stroke-linecap="round"><path d="M18 3 V7 M18 29 V33 M3 18 H7 M29 18 H33 M7 7 L10 10 M26 26 L29 29 M29 7 L26 10 M10 26 L7 29"/></g>';
+ if(type==='fire')features='<path d="M19 4 C23 12 30 15 27 25 C24 34 10 32 8 24 C6 17 13 13 14 8 C17 12 17 14 17 16 C21 12 19 8 19 4Z" fill="#fff0a5" stroke="#e56c3b" stroke-width="1.5"/><path d="M18 20 C23 25 19 30 15 28 C12 26 15 22 18 20Z" fill="#ffad58"/>';
+ return '<svg class="town-emoji" viewBox="0 0 36 36" role="img" aria-label="'+key+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient><radialGradient id="'+id+'-shine" cx=".3" cy=".2" r=".8"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="18" cy="32" rx="11" ry="2" fill="#23384a" opacity=".16"/><circle cx="18" cy="17" r="15" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".65" stroke-width="1.1"/><circle cx="18" cy="17" r="15" fill="url(#'+id+'-shine)"/><path d="M7 12 Q10 3 20 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2.2" stroke-linecap="round"/>'+features+'</svg>';
+}
 function renderChatText(text){return escapeHtml(String(text||'')).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key));}
 const emojiChoices=[
  ["smile","미소"],["heart","하트"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],
@@ -3864,7 +3889,7 @@ html body .book-review-children>article.book-review-reply>.book-review-children{
 .chat-people-job{color:#91a0a8;font-size:10px}
 .emoji-picker{grid-template-columns:repeat(6,42px)!important;max-width:min(330px,90vw)!important;max-height:300px!important;overflow:auto!important}
 .emoji-choice{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;font-size:23px!important;border-radius:11px!important}
-.town-emoji{display:inline-block!important;width:auto!important;height:auto!important;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif!important;font-size:1.22em!important;line-height:1!important;vertical-align:-.14em!important}
+.town-emoji{display:inline-block!important;width:1.42em!important;height:1.42em!important;vertical-align:-.28em!important;filter:drop-shadow(0 1px 1px #20304030)!important}.town-emoji-fallback{display:inline-block;color:#d6a43c}
 .bubble .town-emoji{margin:0 2px!important}
 </style>
 
