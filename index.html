@@ -2272,7 +2272,7 @@ window.turnBookPage=function(reader,delta){
 function updateReviewThreadLabel(button,expanded){
  if(!button)return;
  const count=Number(button.dataset.reviewCount||0);
- button.innerHTML=(expanded?"답글 접기 ":"답글 ")+'<span class="book-review-count">'+count+'</span>';
+ button.innerHTML='<span class="book-review-thread-label">'+(expanded?"답글 접기":"답글")+'</span><span class="book-review-count">'+count+'</span>';
 }
 window.loadBookReview=async function(panel){
  if(!panel||panel.dataset.loaded==="1")return;
@@ -2340,7 +2340,7 @@ if(!window.__townArchiveReviewBound){
    const existing=children.querySelector("[data-review-reply-form]");
    if(existing){existing.querySelector("textarea")?.focus();return;}
    children.hidden=false;
-   const toggle=article.querySelector(":scope > [data-review-thread]");
+   const toggle=article.querySelector(":scope > .book-review-reply-content > [data-review-thread]");
    if(toggle){toggle.setAttribute("aria-expanded","true");updateReviewThreadLabel(toggle,true);}
    const form=document.createElement("div");form.className="book-review-reply-form";form.dataset.reviewReplyForm="1";
    form.innerHTML='<textarea maxlength="1200" placeholder="답글을 작성해 주세요."></textarea><button type="button" data-review-reply-send="'+escReview(reply.dataset.reviewReply)+'">답글 등록</button>';
@@ -2358,7 +2358,7 @@ if(!window.__townArchiveReviewBound){
     await reload(panel);
     let parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
     while(parent){
-     const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > [data-review-thread]");
+     const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > .book-review-reply-content > [data-review-thread]");
      if(children)children.hidden=false;
      if(toggle){toggle.setAttribute("aria-expanded","true");updateReviewThreadLabel(toggle,true);}
      const ancestorContainer=parent.parentElement?.closest(".book-review-children");
