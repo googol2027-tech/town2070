@@ -31,6 +31,8 @@ jobs:
           for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
+      - name: Verify browser scrypt matches Node scrypt
+        run: node scripts/test-scrypt-compat.mjs
       - name: Check inline scripts in HTML
         run: |
           python - <<'PY'
