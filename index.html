@@ -2807,103 +2807,59 @@ function updateParticipantStatus(){
  $("participantStatus").innerHTML='현재 대화 참여자: <b class="chat-participant-list">'+(human?human+(names.length?' · ':''):'')+(names.length?names.join(" · "):(!account?'선정 중':''))+'</b> <span style="color:#9aa6ae">('+total+'명)</span>';
 }
 
-const TOWN_EMOJI_STYLE={
- smile:["#ffcf5a","#f59b38","happy"],heart:["#ff8da8","#ed4776","heart"],laugh:["#ffd36a","#f6a23d","laugh"],sad:["#91c9ff","#438bd7","sad"],surprise:["#b9a5ff","#8160d9","wow"],wink:["#f9cf70","#eaa03b","wink"],blush:["#ffb7c5","#ed7796","blush"],sparkle:["#fff18b","#f6bf38","star"],goofy:["#b7e986","#5bbd75","goofy"],derp:["#c6b5ff","#826bd4","dizzy"],panic:["#a8dcff","#5d9edc","panic"],nerd:["#a9d9ff","#4b91d2","nerd"],cool:["#8de3df","#36a9a5","cool"],sweat:["#a8dcff","#589edb","sweat"],facepalm:["#ffc18d","#e58b51","facepalm"],angry:["#ff9a86","#e65b52","angry"],relieved:["#b9e8a0","#6dbb72","relieved"],tired:["#b8c6e8","#7788b8","tired"],thinking:["#d8c4ff","#9a78d7","thinking"],celebrate:["#ffd36a","#ef9a38","party"],thumbsup:["#9de1a8","#4caf76","thumb"],hug:["#ffb4c8","#e879a0","hug"],wave:["#a9dfff","#4e9ed2","wave"],ok:["#9fe2d4","#4cae9b","ok"],
- coffee:["#d5a17c","#986044","coffee"],tea:["#c5e7a4","#79b75d","tea"],pizza:["#ffd16f","#e99b3f","pizza"],cake:["#ffb9d2","#e77ca6","cake"],flower:["#ffc4d9","#df75a3","flower"],sun:["#ffe27a","#f3ad38","sun"],rain:["#a8d7f5","#5a9acb","rain"],fire:["#ffb16c","#ed6b3f","fire"],clap:["#ffca91","#df9454","clap"],book:["#b8c8ff","#718bd7","book"],music:["#d6b5ff","#9873d2","music"],walk:["#b9dfad","#6aab70","walk"],gift:["#ffb7ba","#df6978","gift"],camera:["#b8d5e9","#688ca8","camera"],cat:["#ffd29a","#d99450","cat"],dog:["#e7c59d","#b58a5d","dog"],pray:["#c6d9ff","#819bd4","pray"],sparkling_heart:["#ffb2ca","#e66e9a","heart"],check:["#a9e4bb","#53b77d","check"],rainbow:["#b9d9ff","#8c83d8","rainbow"]
-};
-let townEmojiMode='basic',townToonStyle='kr';
-try{const savedEmojiMode=localStorage.getItem('town2070_emoji_mode');if(['basic','toon','illust'].includes(savedEmojiMode))townEmojiMode=savedEmojiMode;const savedToon=localStorage.getItem('town2070_toon_style');if(['kr','jp'].includes(savedToon))townToonStyle=savedToon;}catch{}
-function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));const toonTabs=document.querySelector('.emoji-toon-tabs');if(toonTabs)toonTabs.style.display=townEmojiMode==='toon'?'flex':'none';document.querySelectorAll('.town-emoji').forEach(el=>{const key=el.getAttribute('aria-label');if(key&&TOWN_EMOJI_STYLE[key])el.outerHTML=townEmojiSvg(key,townEmojiMode);});const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
-function setTownToonStyle(style){townToonStyle=['kr','jp'].includes(style)?style:'kr';try{localStorage.setItem('town2070_toon_style',townToonStyle);}catch{}document.querySelectorAll('[data-toon-style]').forEach(el=>el.classList.toggle('active',el.dataset.toonStyle===townToonStyle));document.querySelectorAll('.emoji-mode-grid .emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
-function townEmojiSvg(key,mode=townEmojiMode){
- const item=TOWN_EMOJI_STYLE[key];if(!item)return '<span class="town-emoji-fallback">✦</span>';
- const [light,dark,type]=item, id='te-'+key;
- const face=['happy','laugh','sad','wow','wink','blush','goofy','dizzy','panic','nerd','cool','sweat','facepalm','angry','relieved','tired','thinking','party','hug','thumb','wave','ok'];
- let features='';
- if(face.includes(type)){
-  let eyes='<ellipse cx="13" cy="16" rx="2" ry="3" fill="#513b48"/><ellipse cx="23" cy="16" rx="2" ry="3" fill="#513b48"/>';
-  let mouth='<path d="M13 23 Q18 29 24 23" fill="none" stroke="#8f4050" stroke-width="2.4" stroke-linecap="round"/>';
-  if(type==='sad'||type==='panic')mouth='<path d="M13 27 Q18 20 24 27" fill="none" stroke="#8f4050" stroke-width="2.4" stroke-linecap="round"/>';
-  if(type==='wow'||type==='dizzy')mouth='<ellipse cx="18.5" cy="25" rx="3" ry="4" fill="#8f4050"/>';
-  if(type==='wink')eyes='<path d="M10 16 Q13 12 16 16" fill="none" stroke="#513b48" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="24" cy="16" rx="2" ry="3" fill="#513b48"/>';
-  if(type==='cool')eyes='<path d="M8 14 L17 14 L16 19 L9 19 Z M20 14 L29 14 L28 19 L21 19 Z" fill="#30485b"/><path d="M17 16 H20" stroke="#30485b" stroke-width="2"/>';
-  if(type==='nerd')eyes='<circle cx="13" cy="16" r="5" fill="none" stroke="#344e65" stroke-width="1.8"/><circle cx="24" cy="16" r="5" fill="none" stroke="#344e65" stroke-width="1.8"/><path d="M18 16 H19" stroke="#344e65" stroke-width="2"/><circle cx="13" cy="16" r="1.5" fill="#513b48"/><circle cx="24" cy="16" r="1.5" fill="#513b48"/>';
-  if(type==='angry')eyes='<path d="M10 14 L16 16 M22 16 L28 14" stroke="#513b48" stroke-width="2.5" stroke-linecap="round"/><circle cx="13" cy="18" r="1.6" fill="#513b48"/><circle cx="24" cy="18" r="1.6" fill="#513b48"/>';
-  if(type==='tired')eyes='<path d="M10 17 Q13 14 16 17 M21 17 Q24 14 27 17" fill="none" stroke="#513b48" stroke-width="2.5" stroke-linecap="round"/>';
-  if(type==='thinking')eyes='<circle cx="13" cy="17" r="2" fill="#513b48"/><circle cx="24" cy="15" r="2" fill="#513b48"/>';
-  if(type==='facepalm')eyes='<path d="M10 18 L16 18 M21 18 L27 18" stroke="#513b48" stroke-width="2.4" stroke-linecap="round"/>';
-  features=eyes+mouth+'<ellipse cx="8" cy="22" rx="3" ry="1.8" fill="#ef8290" opacity=".65"/><ellipse cx="29" cy="22" rx="3" ry="1.8" fill="#ef8290" opacity=".65"/>';
- }
- const symbols={
- heart:'<path d="M18 29 C13 25 7 20 8 14 C9 8 16 8 18 14 C21 8 28 8 29 14 C30 20 23 26 18 29Z" fill="#fff4f7" stroke="#d94d79" stroke-width="1.5"/>',
- star:'<path d="M18 5 L21 14 L31 14 L23 20 L26 30 L18 24 L10 30 L13 20 L5 14 L15 14Z" fill="#fff7b6" stroke="#e6a92f" stroke-width="1.4"/>',
- coffee:'<path d="M9 12 H25 V24 Q25 29 20 29 H14 Q9 29 9 24Z M25 15 H28 Q33 15 31 21 Q30 24 25 24" fill="#fff5e9" stroke="#80533f" stroke-width="2"/><path d="M14 8 Q11 4 15 2 M21 8 Q18 4 22 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
- tea:'<path d="M8 13 H26 V25 Q26 29 21 29 H14 Q8 29 8 24Z M26 16 H30 Q34 16 31 22 Q29 24 26 24" fill="#f4ffe9" stroke="#6b9c57" stroke-width="2"/><path d="M17 13 V23" stroke="#9a6c44" stroke-width="2"/>',
- cake:'<path d="M7 18 H29 V28 H7Z" fill="#fff0f5" stroke="#ce7097" stroke-width="1.5"/><path d="M7 18 Q12 13 17 18 Q23 13 29 18" fill="#ffc4d8" stroke="#ce7097" stroke-width="1.5"/><path d="M18 13 V7 M15 8 Q18 3 21 8" stroke="#eaa13d" stroke-width="2" fill="none"/>',
- flower:'<g fill="#fff0f7" stroke="#d875a5" stroke-width="1"><circle cx="18" cy="9" r="5"/><circle cx="26" cy="16" r="5"/><circle cx="22" cy="25" r="5"/><circle cx="13" cy="25" r="5"/><circle cx="10" cy="16" r="5"/></g><circle cx="18" cy="18" r="4" fill="#ffd96b"/>',
- rain:'<path d="M9 21 Q4 19 7 14 Q9 10 14 12 Q17 5 24 9 Q30 11 27 17 Q32 19 28 23Z" fill="#f1f8ff" stroke="#679ac7" stroke-width="1.5"/><path d="M12 26 L10 30 M20 26 L18 30 M27 26 L25 30" stroke="#438fd0" stroke-width="2.5" stroke-linecap="round"/>',
- party:'<path d="M10 28 L17 7 L28 28Z" fill="#fff0a6" stroke="#d69a39" stroke-width="1.5"/><path d="M17 7 L17 3 M8 10 L5 7 M29 12 L32 9 M8 23 L4 23" stroke="#e47b9b" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="17" r="1.5" fill="#e47b9b"/>',
- clap:'<path d="M8 25 L11 13 Q12 10 15 12 L18 19 L21 11 Q23 8 25 11 L29 21 Q31 28 24 30 L14 30Z" fill="#ffe0bd" stroke="#c47f59" stroke-width="1.5"/><path d="M7 8 L5 4 M13 6 L13 2 M29 7 L32 4" stroke="#e6a43e" stroke-width="2" stroke-linecap="round"/>',
- book:'<path d="M5 9 Q13 6 18 11 Q23 6 31 9 V28 Q23 25 18 30 Q13 25 5 28Z" fill="#f4f1ff" stroke="#7d78c4" stroke-width="1.7"/><path d="M18 11 V29 M9 14 Q13 13 15 15 M21 15 Q25 13 28 14" stroke="#aaa5df" stroke-width="1.5" fill="none"/>',
- music:'<path d="M21 7 V24 Q21 29 15 29 Q10 29 12 25 Q13 21 19 22 V10 L29 7 V21 Q29 26 24 26 Q19 26 21 22Z" fill="#fff0c4" stroke="#9a72c9" stroke-width="1.6"/>',
- walk:'<circle cx="20" cy="7" r="4" fill="#ffe2bd" stroke="#b67c58"/><path d="M18 12 L14 20 L20 23 L25 18 L29 21 M14 20 L9 28 M20 23 L23 31" stroke="#4c9b83" stroke-width="3" stroke-linecap="round" fill="none"/>',
- gift:'<rect x="7" y="14" width="22" height="16" rx="2" fill="#ffd2df" stroke="#c85f82" stroke-width="1.5"/><path d="M18 14 V30 M6 14 H30 V19 H6Z" fill="#fff0a8" stroke="#c85f82" stroke-width="1.5"/><path d="M18 14 C8 14 8 5 14 7 Q18 8 18 14 M18 14 C28 14 28 5 22 7 Q18 8 18 14" fill="#ffe7a3" stroke="#c78b45" stroke-width="1.5"/>',
- camera:'<path d="M6 13 H12 L15 9 H23 L26 13 H30 V29 H6Z" fill="#eaf6ff" stroke="#638ba9" stroke-width="1.7"/><circle cx="18" cy="21" r="6" fill="#91cce9" stroke="#547f9f" stroke-width="2"/><circle cx="18" cy="21" r="2.5" fill="#f8ffff"/>',
- cat:'<path d="M7 13 L7 5 L15 10 Q18 8 21 10 L29 5 L29 14 Q32 25 20 29 Q7 28 7 13Z" fill="#ffe0b6" stroke="#b77c50" stroke-width="1.6"/><circle cx="14" cy="18" r="1.6" fill="#5c4850"/><circle cx="23" cy="18" r="1.6" fill="#5c4850"/><path d="M17 22 L19 24 L21 22 M10 22 L5 21 M25 22 L31 21" stroke="#9b6871" fill="none" stroke-width="1.3"/>',
- dog:'<path d="M9 12 Q4 8 5 20 Q7 26 12 22 L24 22 Q30 27 32 19 Q32 9 26 13 Q18 8 9 12Z" fill="#e8c49a" stroke="#a77d55" stroke-width="1.6"/><circle cx="14" cy="17" r="1.6" fill="#57464a"/><circle cx="23" cy="17" r="1.6" fill="#57464a"/><ellipse cx="19" cy="22" rx="3" ry="2" fill="#74515a"/>',
- check:'<path d="M7 19 L14 26 L29 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 19 L14 26 L29 9" fill="none" stroke="#319b6b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
- rainbow:'<path d="M6 27 A12 12 0 0 1 30 27" fill="none" stroke="#ef7f88" stroke-width="3"/><path d="M10 27 A8 8 0 0 1 26 27" fill="none" stroke="#e9b64c" stroke-width="3"/><path d="M14 27 A4 4 0 0 1 22 27" fill="none" stroke="#6bb9a0" stroke-width="3"/>',
- pray:'<path d="M12 27 L12 17 Q12 13 16 14 L19 18 L21 14 Q25 12 26 17 L26 27Z" fill="#fff0cf" stroke="#b78a64" stroke-width="1.5"/><path d="M18 17 V28 M10 10 L7 6 M26 10 L29 6" stroke="#e5b04c" stroke-width="2" stroke-linecap="round"/>',
- sparkling_heart:'<path d="M18 29 C13 25 7 20 8 14 C9 8 16 8 18 14 C21 8 28 8 29 14 C30 20 23 26 18 29Z" fill="#fff4f7" stroke="#d94d79" stroke-width="1.5"/><path d="M5 7 L6 10 L9 11 L6 12 L5 15 L4 12 L1 11 L4 10Z" fill="#fff2a6"/>'
-};
- if(symbols[type])features=symbols[type];
- if(type==='pizza')features='<path d="M8 8 L30 11 L19 31Z" fill="#ffd76a" stroke="#b66c38" stroke-width="1.8"/><path d="M11 11 L27 13" stroke="#fff0bd" stroke-width="2"/><circle cx="17" cy="17" r="2" fill="#dc6651"/><circle cx="23" cy="20" r="2" fill="#dc6651"/>';
- if(type==='sun')features='<circle cx="18" cy="18" r="8" fill="#fff6b0"/><g stroke="#fff3a0" stroke-width="2.5" stroke-linecap="round"><path d="M18 3 V7 M18 29 V33 M3 18 H7 M29 18 H33 M7 7 L10 10 M26 26 L29 29 M29 7 L26 10 M10 26 L7 29"/></g>';
- if(type==='fire')features='<path d="M19 4 C23 12 30 15 27 25 C24 34 10 32 8 24 C6 17 13 13 14 8 C17 12 17 14 17 16 C21 12 19 8 19 4Z" fill="#fff0a5" stroke="#e56c3b" stroke-width="1.5"/><path d="M18 20 C23 25 19 30 15 28 C12 26 15 22 18 20Z" fill="#ffad58"/>';
- const toonInk=townToonStyle==='jp'?'#292238':'#49353b';
- let silhouette='<circle cx="18" cy="17" r="15" fill="url(#'+id+')" stroke="#fff" stroke-opacity=".65" stroke-width="1.1"/>';
- let overlay='<circle cx="18" cy="17" r="15" fill="url(#'+id+'-shine)"/><path d="M7 12 Q10 3 20 3" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="2.2" stroke-linecap="round"/>';
- if(mode==='toon'){
-  const hair=key.length%3===0?'<path d="M4 16 Q1 3 15 2 Q29 -1 33 13 L29 12 Q26 7 22 8 Q15 4 10 10 L7 18Z" fill="#47313c" stroke="'+toonInk+'" stroke-width="1.4"/>':key.length%3===1?'<path d="M3 16 Q3 1 18 2 Q32 2 33 16 L29 12 L26 7 L22 12 L18 7 L13 12 L9 8 L7 17Z" fill="#62424a" stroke="'+toonInk+'" stroke-width="1.4"/>':'<path d="M3 14 Q4 0 18 2 Q32 3 33 15 L29 11 Q25 14 22 8 Q17 13 13 8 Q9 14 6 12Z" fill="#352b38" stroke="'+toonInk+'" stroke-width="1.4"/>';
-  const faceShape='<path d="M8 12 Q8 6 18 6 Q28 6 28 13 L27 22 Q25 31 18 32 Q11 31 9 22Z" fill="#f5cdb8" stroke="'+toonInk+'" stroke-width="'+(townToonStyle==='jp'?'1.25':'1.05')+'"/>';
-  let eyes='<path d="M10 17 Q13 13 16 17 Q13 20 10 17Z M20 17 Q23 13 26 17 Q23 20 20 17Z" fill="#fff" stroke="'+toonInk+'" stroke-width="1"/><ellipse cx="13" cy="17" rx="1.4" ry="2" fill="#382c3b"/><ellipse cx="23" cy="17" rx="1.4" ry="2" fill="#382c3b"/><circle cx="13.5" cy="16.2" r=".6" fill="#fff"/><circle cx="23.5" cy="16.2" r=".6" fill="#fff"/>';
-  let brows='<path d="M10 13 Q13 11 16 13 M20 13 Q23 11 26 13" fill="none" stroke="'+toonInk+'" stroke-width="1.3" stroke-linecap="round"/>';
-  let mouth='<path d="M14 24 Q18 28 22 24" fill="none" stroke="#a64e60" stroke-width="1.6" stroke-linecap="round"/>';
-  let extras='<ellipse cx="10" cy="22" rx="2.6" ry="1.3" fill="#ee8c99" opacity=".5"/><ellipse cx="26" cy="22" rx="2.6" ry="1.3" fill="#ee8c99" opacity=".5"/>';
-  if(type==='laugh'||type==='party'||type==='celebrate'){eyes='<path d="M10 17 Q13 13 16 17 M20 17 Q23 13 26 17" fill="none" stroke="'+toonInk+'" stroke-width="2" stroke-linecap="round"/>';mouth='<path d="M12 23 Q18 33 24 23 Q18 26 12 23Z" fill="#9e3f58" stroke="'+toonInk+'" stroke-width="1"/><path d="M14 25 Q18 28 22 25" stroke="#fff" stroke-width="1.2" fill="none"/>';extras+='<path d="M5 10 L2 7 M30 10 L33 7" stroke="#e6a94f" stroke-width="1.5"/>';}
-  if(type==='wow'||type==='dizzy'||type==='panic'){eyes='<ellipse cx="13" cy="17" rx="3.2" ry="4.2" fill="#fff" stroke="'+toonInk+'" stroke-width="1.2"/><ellipse cx="23" cy="17" rx="3.2" ry="4.2" fill="#fff" stroke="'+toonInk+'" stroke-width="1.2"/><circle cx="13" cy="18" r="1.2" fill="#382c3b"/><circle cx="23" cy="18" r="1.2" fill="#382c3b"/>';brows='<path d="M9 11 L16 12 M20 12 L27 11" stroke="'+toonInk+'" stroke-width="1.5" fill="none"/>';mouth='<ellipse cx="18" cy="25" rx="3.2" ry="4" fill="#9b4058" stroke="'+toonInk+'" stroke-width="1"/>';extras+='<path d="M30 5 L34 2 M31 10 L35 9" stroke="#e6a94f" stroke-width="1.5"/>';}
-  if(type==='angry'){eyes='<path d="M10 16 L16 18 L16 19 M20 19 L20 18 L26 16" stroke="'+toonInk+'" stroke-width="1.8" fill="none"/><circle cx="13" cy="19" r="1.5" fill="#382c3b"/><circle cx="23" cy="19" r="1.5" fill="#382c3b"/>';brows='<path d="M9 12 L16 15 M20 15 L27 12" stroke="'+toonInk+'" stroke-width="2" fill="none"/>';mouth='<path d="M13 25 Q18 21 23 25 L21 28 L15 28Z" fill="#9b4058" stroke="'+toonInk+'" stroke-width="1"/>';extras+='<path d="M29 7 L33 4 M30 11 L35 11" stroke="#d95d5d" stroke-width="2"/>';}
-  if(type==='sad'||type==='sweat'){eyes='<path d="M10 17 Q13 14 16 17 M20 17 Q23 14 26 17" fill="none" stroke="'+toonInk+'" stroke-width="1.8"/><circle cx="13" cy="18" r="1.2" fill="#382c3b"/><circle cx="23" cy="18" r="1.2" fill="#382c3b"/>';brows='<path d="M10 13 Q13 11 16 14 M20 14 Q23 11 26 13" fill="none" stroke="'+toonInk+'" stroke-width="1.3"/>';mouth='<path d="M14 27 Q18 23 22 27" fill="none" stroke="#a64e60" stroke-width="1.7" stroke-linecap="round"/>';extras+='<path d="M27 17 Q32 20 28 24 Q25 23 27 17Z" fill="#78c9ed" stroke="#4c9bc2" stroke-width=".7"/>';}
-  if(type==='wink'){eyes='<path d="M10 17 Q13 13 16 17" fill="none" stroke="'+toonInk+'" stroke-width="2" stroke-linecap="round"/><ellipse cx="23" cy="17" rx="2.5" ry="3.2" fill="#fff" stroke="'+toonInk+'" stroke-width="1"/><circle cx="23" cy="17" r="1.4" fill="#382c3b"/>';mouth='<path d="M14 24 Q19 29 24 23" fill="none" stroke="#a64e60" stroke-width="1.8" stroke-linecap="round"/>';extras+='<path d="M28 9 L32 5 M30 13 L35 12" stroke="#e6a94f" stroke-width="1.3"/>';}
-  if(type==='tired'){eyes='<path d="M10 17 Q13 19 16 17 M20 17 Q23 19 26 17" fill="none" stroke="'+toonInk+'" stroke-width="2"/>';mouth='<path d="M15 26 Q18 24 21 26" fill="none" stroke="#a64e60" stroke-width="1.5"/>';extras='<path d="M27 7 Q31 4 33 8" stroke="#8c9ca7" fill="none" stroke-width="1.4"/>';}
-  const speed=townToonStyle==='jp'?'<path d="M4 8 L1 5 M31 8 L35 4 M4 27 L1 30 M31 27 L35 31" stroke="#fff" stroke-width="1.2" opacity=".9"/>':'<path d="M4 8 L1 6 M32 8 L35 6" stroke="#d99b83" stroke-width="1.1"/>';
-  silhouette=faceShape;
-  overlay=hair;
-  features='<g>'+brows+eyes+mouth+extras+speed+'</g>';
-  if(townToonStyle==='jp')features+='<g fill="#fff" opacity=".95"><circle cx="15" cy="16" r=".7"/><circle cx="25" cy="16" r=".7"/></g>';
- }else if(mode==='illust'){
-  const painterHair=key.length%2?'<path d="M5 18 Q1 3 17 2 Q32 1 31 18 L28 14 Q24 9 21 11 Q15 5 11 13 L8 20Z" fill="#4a3438"/>' : '<path d="M4 17 Q3 2 18 2 Q32 3 32 17 L28 13 Q24 7 20 11 Q14 5 9 15Z" fill="#65504a"/>';
-  silhouette='<path d="M8 13 Q8 6 18 6 Q28 6 28 14 L27 23 Q25 32 18 32 Q11 31 9 23Z" fill="url(#'+id+'-skin)" stroke="#9d766b" stroke-opacity=".45" stroke-width=".7"/>';
-  overlay=painterHair+'<path d="M8 14 Q7 7 14 5" stroke="#b18a78" stroke-width="2" opacity=".45" fill="none"/>';
-  const portraitEyes=type==='sad'||type==='tired'?'<path d="M11 17 Q14 15 16 17 M20 17 Q23 15 25 17" stroke="#59444b" stroke-width="1.2" fill="none"/>':'<ellipse cx="13.5" cy="17" rx="1.7" ry="2.1" fill="#51404a"/><ellipse cx="22.5" cy="17" rx="1.7" ry="2.1" fill="#51404a"/><circle cx="14" cy="16.3" r=".7" fill="#fff"/><circle cx="23" cy="16.3" r=".7" fill="#fff"/>';
-  const portraitMouth=type==='wow'||type==='panic'?'<ellipse cx="18" cy="25" rx="2.1" ry="2.8" fill="#9f5963"/>':type==='sad'?'<path d="M14 27 Q18 23 22 27" stroke="#a05d68" stroke-width="1.3" fill="none"/>':'<path d="M14 24 Q18 27 22 24" stroke="#a05d68" stroke-width="1.3" fill="none"/>';
-  features='<g>'+portraitEyes+portraitMouth+'<path d="M10 22 Q18 25 26 22" stroke="#d28b83" stroke-opacity=".2" stroke-width="2" fill="none"/><ellipse cx="10" cy="22" rx="2.4" ry="1.3" fill="#e9a0a0" opacity=".35"/><ellipse cx="26" cy="22" rx="2.4" ry="1.3" fill="#e9a0a0" opacity=".35"/><path d="M18 19 L17 22 L19 22" stroke="#bb8b7e" stroke-width=".7" fill="none" opacity=".7"/></g>';
-  overlay+='<path d="M10 8 Q18 3 25 8" stroke="#fff" stroke-width="2" opacity=".25" fill="none"/>';
- } return '<svg class="town-emoji mode-'+mode+' toon-'+townToonStyle+'" viewBox="0 0 36 36" role="img" aria-label="'+key+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient><radialGradient id="'+id+'-shine" cx=".3" cy=".2" r=".8"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'-skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe5d2"/><stop offset=".65" stop-color="#e9bca8"/><stop offset="1" stop-color="#c98f83"/></linearGradient></defs><ellipse cx="18" cy="32" rx="11" ry="2" fill="#23384a" opacity=".16"/>'+silhouette+overlay+features+'</svg>';
+const TOWN_STICKER_PALETTE=[
+ ["#ffd36a","#f28b58","#4c3540"],["#b7e6d2","#63b9a4","#294d4c"],["#ffc3d5","#df779d","#57364b"],["#c9c4ff","#827bd0","#393452"],
+ ["#b8ddff","#6c9ed8","#34475e"],["#ffe3a3","#e6a84e","#5c4639"],["#d6ed9d","#82b85c","#3f543b"],["#ffc9a9","#df896c","#5a3c38"],
+ ["#c9e5ed","#7daeb9","#354d5a"],["#f3c6e8","#c27bb4","#573b56"],["#d9d0b9","#a99a78","#51483c"],["#f6d0a4","#d79b64","#5a4036"],
+ ["#b7e6e7","#66b9bd","#294e56"],["#f7b9a8","#dc796f","#603c42"],["#d6e5ff","#8ba5d7","#3b4664"],["#e9d3a7","#c29b59","#51432f"]
+];
+const TOWN_STICKER_NAMES=["모찌","구름강아지","하트여우","졸린펭귄","눈물물범","햇살병아리","수줍토끼","곰돌이","댄스고양이","개구리","다람쥐","비구름","꽃곰","꼬마용","유령","별콩"];
+let townEmojiMode="sticker";
+function setTownEmojiMode(){townEmojiMode="sticker";}
+function setTownToonStyle(){}
+function townEmojiSvg(key){
+ const keys=Object.keys(TOWN_EMOJI_STYLE_FALLBACK);
+ const idx=Math.max(0,keys.indexOf(key))%TOWN_STICKER_PALETTE.length;
+ const [light,dark,ink]=TOWN_STICKER_PALETTE[idx];
+ const person=/^(nerd|cool|thinking|facepalm|walk|pray|camera|book|music|clap)$/.test(key);
+ const face={
+  laugh:["^ ^","◡"],sad:["• •","﹏"],surprise:["O O","o"],wink:["^ •","ᴗ"],angry:["> <","皿"],tired:["- -","﹏"],thinking:["• •","?"],
+  panic:["O O","Д"],blush:["• •","ᴗ"],goofy:["x •","▽"],derp:["@ @","o"],sweat:["• •","﹏"],facepalm:["- -","︿"],
+  celebrate:["^ ^","口"],thumbsup:["^ ^","ᴗ"],hug:["^ ^","ᴗ"],wave:["^ ^","ᴗ"],ok:["• •","ᴗ"]
+ }[key]||["• •","ᴗ"];
+ const eye=key==="wink"?'<path d="M17 27q4-5 8 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="27" r="3" fill="'+ink+'"/>':
+ key==="angry"?'<path d="M15 23l9 4m11-4l9 4" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="30" r="2.5" fill="'+ink+'"/><circle cx="39" cy="30" r="2.5" fill="'+ink+'"/>':
+ key==="tired"?'<path d="M15 29q6-5 12 0m8 0q6-5 12 0" stroke="'+ink+'" stroke-width="3" fill="none" stroke-linecap="round"/>':
+ '<ellipse cx="21" cy="27" rx="'+(key==="surprise"||key==="panic"?4:3)+'" ry="'+(key==="surprise"||key==="panic"?6:4)+'" fill="'+ink+'"/><ellipse cx="39" cy="27" rx="'+(key==="surprise"||key==="panic"?4:3)+'" ry="'+(key==="surprise"||key==="panic"?6:4)+'" fill="'+ink+'"/>';
+ const mouth=key==="sad"||key==="panic"?'<path d="M24 43q6-9 12 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>':
+ key==="surprise"||key==="derp"?'<ellipse cx="30" cy="42" rx="4" ry="6" fill="'+ink+'"/>':
+ key==="laugh"||key==="celebrate"?'<path d="M19 39q11 17 22 0q-11 5-22 0" fill="'+ink+'"/>':
+ '<path d="M23 40q7 7 14 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>';
+ const hair=person?'<path d="M11 25Q7 4 29 5Q51 4 49 27L43 19 37 14 31 20 23 13 16 23Z" fill="'+ink+'"/>':'';
+ const head=person?'<path d="M13 22Q13 9 30 9Q47 9 47 23L44 39Q40 51 30 51Q20 51 16 39Z" fill="#ffe0c8" stroke="'+ink+'" stroke-width="2.5"/>':
+ '<path d="M30 7Q44 5 48 18Q57 22 51 35Q50 49 39 49Q30 58 20 49Q7 49 9 34Q3 20 15 16Q18 7 30 7Z" fill="'+light+'" stroke="'+ink+'" stroke-width="2.7" stroke-linejoin="round"/>';
+ const ears=person?'':'<path d="M15 16L8 7L8 23M45 16L52 7L52 23" fill="'+light+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>';
+ const body=person?'<path d="M18 49Q30 43 42 49L47 62H13Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>':
+ '<path d="M18 45Q30 40 42 45L48 59Q30 66 12 59Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>';
+ const limbs='<path d="M16 52L7 59M44 52L53 59M22 59L19 64M38 59L41 64" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
+ const cheeks='<ellipse cx="13" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/><ellipse cx="47" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/>';
+ const extras=key==="panic"||key==="sweat"?'<path d="M51 12q9 9 0 15q-7-7 0-15Z" fill="#79c8ed" stroke="'+ink+'" stroke-width="1.5"/>':
+ key==="angry"?'<path d="M48 5l3 5 6 1-5 3-1 6-3-5-6-1 5-3Z" fill="#ef6a5d"/>':
+ key==="celebrate"||key==="sparkle"?'<path d="M8 7l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f5c84d"/><path d="M52 30l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#f5c84d"/>':'';
+ return '<svg class="town-emoji town-sticker" viewBox="0 0 60 68" role="img" aria-label="'+(TOWN_STICKER_NAMES[idx]||"캐릭터")+'" xmlns="http://www.w3.org/2000/svg"><g stroke-linecap="round" stroke-linejoin="round">'+limbs+body+ears+head+hair+eye+mouth+cheeks+extras+'</g></svg>';
 }
-function renderChatText(text){return escapeHtml(String(text||'')).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key,townEmojiMode));}
+function renderChatText(text){return escapeHtml(String(text||"")).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key));}
 const emojiChoices=[
- ["smile","미소"],["heart","하트"],["laugh","웃음"],["sad","슬픔"],["surprise","놀람"],["wink","윙크"],["blush","수줍음"],["sparkle","반짝임"],
- ["goofy","익살"],["derp","얼빠짐"],["panic","당황"],["nerd","너드"],["cool","쿨함"],["coffee","커피"],["tea","차 한잔"],["pizza","피자"],
- ["cake","케이크"],["flower","꽃"],["sun","맑은 날"],["rain","비 오는 날"],["fire","열정"],["clap","박수"],["party","축하"],["thinking","생각 중"],
- ["tired","피곤함"],["angry","짜증"],["relieved","안도"],["celebrate","신남"],["book","독서"],["music","음악"],["walk","산책"],["gift","선물"],
- ["camera","사진"],["cat","고양이"],["dog","강아지"],["sweat","진땀"],["facepalm","난감"],["thumbsup","좋아요"],["pray","부탁"],["sparkling_heart","반짝이는 마음"],
+ ["smile","미소"],["heart","하트"],["laugh","폭소"],["sad","울상"],["surprise","깜짝"],["wink","윙크"],["blush","부끄"],["sparkle","반짝"],
+ ["goofy","익살"],["derp","멍"],["panic","패닉"],["nerd","너드"],["cool","쿨"],["coffee","커피"],["tea","차"],["pizza","피자"],
+ ["cake","케이크"],["flower","꽃"],["sun","햇살"],["rain","비"],["fire","불타"],["clap","박수"],["party","축하"],["thinking","고민"],
+ ["tired","피곤"],["angry","분노"],["relieved","안도"],["celebrate","환호"],["book","책"],["music","음악"],["walk","산책"],["gift","선물"],
+ ["camera","사진"],["cat","고양이"],["dog","강아지"],["sweat","식은땀"],["facepalm","한숨"],["thumbsup","최고"],["pray","부탁"],["sparkling_heart","하트"],
  ["hug","포옹"],["wave","인사"],["check","확인"],["ok","오케이"],["rainbow","무지개"]
 ];
-$("emojiPicker").innerHTML='<div class="emoji-mode-tabs"><button type="button" data-emoji-mode="basic">기본</button><button type="button" data-emoji-mode="toon">툰</button><button type="button" data-emoji-mode="illust">일러스트</button></div><div class="emoji-toon-tabs"><button type="button" data-toon-style="kr">한국 웹툰</button><button type="button" data-toon-style="jp">일본 만화</button></div><div class="emoji-mode-grid">'+emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key,townEmojiMode)+'</button>').join('')+'</div>';
-setTownEmojiMode(townEmojiMode);setTownToonStyle(townToonStyle);$("emojiPicker").querySelector(".emoji-toon-tabs").style.display=townEmojiMode==="toon"?"flex":"none";
+$("emojiPicker").innerHTML='<div class="emoji-mode-grid">'+emojiChoices.map(([key,label])=>'<button type="button" class="emoji-choice" data-emoji="'+key+'" aria-label="'+label+'" title="'+label+'">'+townEmojiSvg(key)+'</button>').join("")+'</div>';
 $("emojiToggle").addEventListener("click",()=>$("emojiPicker").classList.toggle("hidden"));
-$("emojiPicker").addEventListener("click",e=>{const toonButton=e.target.closest("[data-toon-style]");if(toonButton){setTownToonStyle(toonButton.dataset.toonStyle);return;}const modeButton=e.target.closest("[data-emoji-mode]");if(modeButton){setTownEmojiMode(modeButton.dataset.emojiMode);const sub=$("emojiPicker").querySelector(".emoji-toon-tabs");if(sub)sub.style.display=townEmojiMode==="toon"?"flex":"none";return;}const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
+$("emojiPicker").addEventListener("click",e=>{const b=e.target.closest("[data-emoji]");if(!b)return;const input=$("chatInput"),token=":"+b.dataset.emoji+":";const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.value=input.value.slice(0,start)+token+input.value.slice(end);input.focus();input.setSelectionRange(start+token.length,start+token.length);$("emojiPicker").classList.add("hidden");});
 document.addEventListener("click",e=>{if(!$("emojiPicker").contains(e.target)&&e.target!==$("emojiToggle"))$("emojiPicker").classList.add("hidden");});
 const TOWN_MODERATION_KEY="town2070_moderation_v1";
 const TOWN_VISITOR_KEY="town2070_visitor_id_v1";
@@ -4070,6 +4026,22 @@ html body .book-review-list article.book-review-reply>.book-review-children:empt
 .town-emoji.mode-illust{filter:drop-shadow(0 1px 2px #765b4b35)!important;transform-origin:50% 70%;animation:town-emoji-breathe 2.8s ease-in-out infinite}
 @keyframes town-emoji-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1px) scale(1.035)}}
 
+
+/* TOWN 2070 unified full-body manga sticker family */
+.town-emoji.town-sticker{width:38px;height:43px;display:inline-block;vertical-align:-.42em;overflow:visible;flex:none;filter:none!important;animation:none!important}
+.emoji-picker{display:block!important;width:min(350px,calc(100vw - 28px));max-height:300px;overflow:auto;grid-template-columns:none!important}
+.emoji-mode-grid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.emoji-choice{width:100%;height:58px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#f8fafb}
+.emoji-choice .town-emoji{width:43px;height:49px;vertical-align:middle}
+.emoji-choice:hover{background:#edf4f5}
+.book-review-thread-toggle .book-review-count{display:inline-flex;min-width:21px;height:21px;align-items:center;justify-content:center;padding:0 6px;border-radius:999px;background:#edf3f5;color:#476977;font-size:11px;font-weight:800;line-height:1}
+.book-review-thread-toggle[aria-expanded="true"] .book-review-count{background:#dce9ed;color:#244e5c}
+.book-review-children[hidden]{display:none!important}
+.book-review-list article.book-review-comment>.book-review-children{display:block;position:relative;margin:9px 0 0 17px;padding:0 0 0 19px;border:0;border-left:1.5px solid #a9bac3}
+.book-review-list article.book-review-reply{display:block;position:relative;margin:0 0 9px;padding:0;border:0;background:transparent;box-shadow:none}
+.book-review-list article.book-review-reply::before{content:"";position:absolute;left:-20px;top:8px;width:18px;height:10px;border-bottom:1.5px solid #a9bac3}
+.book-review-list article.book-review-reply>.book-review-children{display:block;position:relative;margin:8px 0 0 17px;padding:0 0 0 19px;border:0;border-left:1.5px solid #a9bac3}
+@media(max-width:480px){.emoji-mode-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.emoji-picker{max-height:260px}}
 </style>
 
 <script src="/city-sim.js" defer></script>
