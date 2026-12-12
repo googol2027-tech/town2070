@@ -3442,11 +3442,12 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
  html body .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
  html body .book-reader[data-book-spread="two"] .book-page{width:100%!important}
 }
-/* One scale variable governs every page, spread mode, and fullscreen state. */
+/* One scale variable governs every page, spread mode, and fullscreen state.
+   The explicit state selectors outrank legacy !important declarations. */
 html body .book-reader .book-page-copy{
  font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important;
 }
-html body .book-reader[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
+html body .book-reader[data-book-spread="two"]:not(.is-fullscreen) .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
 html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:clamp(16px,1.45vw,20px)}
 html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(16px,1.25vw,19px)}
 @media(max-width:700px){
