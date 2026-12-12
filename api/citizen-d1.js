@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { identityViolation, contentViolation } from "../lib/content-moderation.js";
 
@@ -16,7 +16,26 @@ function sign(value,env){return createHmac("sha256",secret(env)).update(value).d
 function cookies(request){return Object.fromEntries((request.headers.get("Cookie")||"").split(";").map(p=>{const i=p.indexOf("=");if(i<0)return ["",""];try{return [p.slice(0,i).trim(),decodeURIComponent(p.slice(i+1).trim())]}catch{return ["",""]}}).filter(x=>x[0]));}
 function cookie(name,value,maxAge){return name+"="+encodeURIComponent(value)+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+maxAge;}
 async function passwordHash(password){const salt=randomBytes(16).toString("hex");const derived=await scrypt(password,salt,64,{N:16384,r:8,p:1});return "scrypt$16384$8$1$"+salt+"$"+Buffer.from(derived).toString("hex");}
-async function verifyPassword(password,encoded){const p=String(encoded||"").split("$");if(p.length!==6||p[0]!=="scrypt")return false;const expected=Buffer.from(p[5],"hex");if(!expected.length)return false;const actual=Buffer.from(await scrypt(password,p[4],expected.length,{N:Number(p[1]),r:Number(p[2]),p:Number(p[3])}));return expected.length===actual.length&&timingSafeEqual(expected,actual);}
+function passwordEncryptionKey(env){return createHash("sha256").update("town2070-citizen-password-v1:"+secret(env)).digest();}
+function encryptPasswordHash(encoded,env){
+ const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",passwordEncryptionKey(env),iv);
+ cipher.setAAD(Buffer.from("town2070-citizen-password-v1"));
+ const encrypted=Buffer.concat([cipher.update(String(encoded),"utf8"),cipher.final()]);
+ return "scrypt-encrypted$1$"+iv.toString("hex")+"$"+cipher.getAuthTag().toString("hex")+"$"+encrypted.toString("hex");
+}
+function decryptPasswordHash(encoded,env){
+ const value=String(encoded||"");
+ if(value.startsWith("scrypt$"))return value;
+ const p=value.split("$");
+ if(p.length!==5||p[0]!=="scrypt-encrypted"||p[1]!=="1"||!/^[0-9a-f]{24}$/i.test(p[2])||!/^[0-9a-f]{32}$/i.test(p[3])||!/^[0-9a-f]+$/i.test(p[4]))return "";
+ try{
+  const decipher=createDecipheriv("aes-256-gcm",passwordEncryptionKey(env),Buffer.from(p[2],"hex"));
+  decipher.setAAD(Buffer.from("town2070-citizen-password-v1"));
+  decipher.setAuthTag(Buffer.from(p[3],"hex"));
+  return Buffer.concat([decipher.update(Buffer.from(p[4],"hex")),decipher.final()]).toString("utf8");
+ }catch{return "";}
+}
+async function verifyPassword(password,encoded,env){const p=decryptPasswordHash(encoded,env).split("$");if(p.length!==6||p[0]!=="scrypt")return false;const expected=Buffer.from(p[5],"hex");if(!expected.length)return false;const actual=Buffer.from(await scrypt(password,p[4],expected.length,{N:Number(p[1]),r:Number(p[2]),p:Number(p[3])}));return expected.length===actual.length&&timingSafeEqual(expected,actual);}
 function publicAccount(a,visitDays=0,conversations=0){return{id:a.id,username:a.username,nickname:a.nickname||a.username,avatarDataUrl:a.avatar_data_url||"",status:a.status,citizenshipType:a.citizenship_type,citizenshipIssuedAt:a.citizenship_issued_at,visitDays,conversations,requirements:{visitDays:["general","special"].includes(a.citizenship_type)?30:7,conversations:["general","special"].includes(a.citizenship_type)?30:7}};}
 export async function readAccount(request,env){const token=cookies(request)[COOKIE];if(!token)return null;const p=token.split(".");if(p.length!==2)return null;const expected=sign(p[0],env);const a=Buffer.from(expected),b=Buffer.from(p[1]);if(a.length!==b.length||!timingSafeEqual(a,b))return null;let payload;try{payload=JSON.parse(Buffer.from(p[0],"base64url").toString("utf8"))}catch{return null}if(!payload?.sub||Number(payload.exp)<=Math.floor(Date.now()/1000))return null;const row=await env.DB.prepare("SELECT id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at FROM citizen_accounts WHERE id=?").bind(payload.sub).first();if(!row||row.status!=="active"||Number(row.token_version)!==Number(payload.ver))return null;return row;}
 function setSession(account,env){const payload=Buffer.from(JSON.stringify({sub:account.id,ver:account.token_version,exp:Math.floor(Date.now()/1000)+SESSION_SECONDS})).toString("base64url");return cookie(COOKIE,payload+"."+sign(payload,env),SESSION_SECONDS);}
@@ -40,8 +59,17 @@ if(action==="login-challenge"&&request.method==="POST"){
  if(!await rateAllowed(request,env,"login-account",10,900,username))return json({error:"이 아이디의 로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요."},429,{"retry-after":"900"});
  const usernameKey=username.toLocaleLowerCase("ko-KR");
  const account=await env.DB.prepare("SELECT id,status,password_hash FROM citizen_accounts WHERE username_key=?").bind(usernameKey).first();
- const parts=String(account?.password_hash||"").split("$");
- const valid=account?.status==="active"&&parts.length===6&&parts[0]==="scrypt"&&/^([0-9a-f]{32})$/i.test(parts[4])&&/^[0-9a-f]{128}$/i.test(parts[5])&&Number(parts[1])===16384&&Number(parts[2])===8&&Number(parts[3])===1;
+ let passwordVerifier="";
+ if(account?.status==="active"){
+  const current=String(account.password_hash||"");
+  if(current.startsWith("scrypt$")){
+   const encrypted=encryptPasswordHash(current,env);
+   await env.DB.prepare("UPDATE citizen_accounts SET password_hash=? WHERE id=? AND password_hash=?").bind(encrypted,account.id,current).run();
+   passwordVerifier=current;
+  }else passwordVerifier=decryptPasswordHash(current,env);
+ }
+ const parts=passwordVerifier.split("$");
+ const valid=account?.status==="active"&&parts.length===6&&parts[0]==="scrypt"&&/^[0-9a-f]{32}$/i.test(parts[4])&&/^[0-9a-f]{128}$/i.test(parts[5])&&Number(parts[1])===16384&&Number(parts[2])===8&&Number(parts[3])===1;
  const salt=valid?parts[4]:randomBytes(16).toString("hex");
  const payload={jti:randomBytes(16).toString("hex"),sub:valid?account.id:null,usernameKey,salt,N:16384,r:8,p:1,dkLen:64,exp:Math.floor(Date.now()/1000)+120};
  const encoded=Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -63,7 +91,7 @@ if(action==="login"&&request.method==="POST"){
  if(!consumed||!payload.sub)return json({error:"시민 아이디 또는 시민 비밀번호가 올바르지 않습니다."},401);
  const account=await env.DB.prepare("SELECT id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at,password_hash FROM citizen_accounts WHERE id=? AND username_key=?").bind(payload.sub,usernameKey).first();
  if(!account||account.status!=="active")return json({error:"시민 아이디 또는 시민 비밀번호가 올바르지 않습니다."},401);
- const stored=String(account.password_hash||"").split("$");
+ const stored=decryptPasswordHash(account.password_hash,env).split("$");
  if(stored.length!==6||stored[0]!=="scrypt"||stored[4]!==payload.salt||Number(stored[1])!==Number(payload.N)||Number(stored[2])!==Number(payload.r)||Number(stored[3])!==Number(payload.p))return json({error:"시민 아이디 또는 시민 비밀번호가 올바르지 않습니다."},401);
  const message="town2070-citizen-login-v1|"+challenge+"|"+usernameKey;
  const expectedProof=createHmac("sha256",Buffer.from(stored[5],"hex")).update(message).digest();
@@ -77,7 +105,7 @@ if(action==="me"&&request.method==="GET"){const account=await readAccount(reques
 if(action==="pending-login-notices"&&request.method==="GET"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);const rows=await env.DB.prepare("SELECT id,title,body,created_at FROM citizen_login_notices WHERE recipient_account_id=? AND acknowledged_at IS NULL ORDER BY created_at LIMIT 50").bind(a.id).all();return json({notices:rows.results||[]});}
 if(action==="acknowledge-login-notice"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);await env.DB.prepare("UPDATE citizen_login_notices SET acknowledged_at=? WHERE id=? AND recipient_account_id=? AND acknowledged_at IS NULL").bind(nowIso(),clean(body.id,64),a.id).run();return json({acknowledged:true});}
 if(action==="profile"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);const nickname=clean(body.nickname,16),avatar=String(body.avatarDataUrl||"");if(!validNickname(nickname)||identityViolation(nickname))return json({error:"닉네임은 2~16자로 입력해 주세요."},400);if(avatar&&(!/^data:image\/(jpeg|png|webp);base64,/.test(avatar)||avatar.length>450000))return json({error:"프로필 이미지는 JPG·PNG·WebP 형식, 압축 후 330KB 이하로 등록해 주세요."},400);try{const updated=await env.DB.prepare("UPDATE citizen_accounts SET nickname=?,nickname_key=?,avatar_data_url=?,updated_at=? WHERE id=? RETURNING id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at").bind(nickname,nickname.toLocaleLowerCase("ko-KR"),avatar||null,nowIso(),a.id).first();return json({success:true,account:publicAccount(updated)});}catch(e){if(String(e.message).includes("UNIQUE"))return json({error:"이미 사용 중인 닉네임입니다."},409);throw e;}}
-if(action==="password-change"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);if(!await rateAllowed(request,env,"password-change-ip",10,900)||!await rateAllowed(request,env,"password-change-account",5,900,a.username))return json({error:"비밀번호 변경 요청이 많습니다. 15분 후 다시 시도해 주세요."},429);const current=String(body.currentPassword||""),next=String(body.newPassword||"");if(!current||next.length<10||next.length>128||current===next)return json({error:"현재 비밀번호를 확인하고 새 비밀번호를 10~128자로 설정해 주세요."},400);const row=await env.DB.prepare("SELECT password_hash,token_version FROM citizen_accounts WHERE id=?").bind(a.id).first();if(!row||!await verifyPassword(current,row.password_hash))return json({error:"현재 비밀번호가 올바르지 않습니다."},401);await env.DB.prepare("UPDATE citizen_accounts SET password_hash=?,token_version=token_version+1,updated_at=? WHERE id=?").bind(await passwordHash(next),nowIso(),a.id).run();return json({success:true,reLoginRequired:true},200,{"set-cookie":cookie(COOKIE,"",0)});}
-if(action==="delete-account"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);const row=await env.DB.prepare("SELECT password_hash FROM citizen_accounts WHERE id=?").bind(a.id).first();if(!row||!await verifyPassword(String(body.password||""),row.password_hash))return json({error:"시민 비밀번호가 올바르지 않습니다."},401);await env.DB.prepare("DELETE FROM citizen_accounts WHERE id=?").bind(a.id).run();return json({success:true},200,{"set-cookie":cookie(COOKIE,"",0)});}
+if(action==="password-change"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);if(!await rateAllowed(request,env,"password-change-ip",10,900)||!await rateAllowed(request,env,"password-change-account",5,900,a.username))return json({error:"비밀번호 변경 요청이 많습니다. 15분 후 다시 시도해 주세요."},429);const current=String(body.currentPassword||""),next=String(body.newPassword||"");if(!current||next.length<10||next.length>128||current===next)return json({error:"현재 비밀번호를 확인하고 새 비밀번호를 10~128자로 설정해 주세요."},400);const row=await env.DB.prepare("SELECT password_hash,token_version FROM citizen_accounts WHERE id=?").bind(a.id).first();if(!row||!await verifyPassword(current,row.password_hash,env))return json({error:"현재 비밀번호가 올바르지 않습니다."},401);await env.DB.prepare("UPDATE citizen_accounts SET password_hash=?,token_version=token_version+1,updated_at=? WHERE id=?").bind(await passwordHash(next),nowIso(),a.id).run();return json({success:true,reLoginRequired:true},200,{"set-cookie":cookie(COOKIE,"",0)});}
+if(action==="delete-account"&&request.method==="POST"){const a=await readAccount(request,env);if(!a)return json({error:"시민 로그인이 필요합니다."},401);const row=await env.DB.prepare("SELECT password_hash FROM citizen_accounts WHERE id=?").bind(a.id).first();if(!row||!await verifyPassword(String(body.password||""),row.password_hash,env))return json({error:"시민 비밀번호가 올바르지 않습니다."},401);await env.DB.prepare("DELETE FROM citizen_accounts WHERE id=?").bind(a.id).run();return json({success:true},200,{"set-cookie":cookie(COOKIE,"",0)});}
 return json({error:"요청한 시민 계정 기능을 찾을 수 없습니다."},404);
 }catch(error){console.error("D1 citizen API error:",error?.message||error);return json({error:"시민 계정 처리 중 서버 오류가 발생했습니다."},500);}}
