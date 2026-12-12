@@ -2311,7 +2311,7 @@ window.loadBookReview=async function(panel){
   comments.forEach(item=>{const key=item.parent_id||"";if(!byParent.has(key))byParent.set(key,[]);byParent.get(key).push(item);});
   const render=(item,depth=0,parentItem=null,replyNumber=0)=>{
    const children=byParent.get(item.id)||[];
-   return '<article class="book-review-comment'+(depth?' book-review-reply':'')+(depth>1?' book-review-reply-nested':'')+'" data-review-id="'+escReview(item.id)+'" data-review-author="'+escReview(item.author_name||"")+'">'+
+   return '<article class="book-review-comment'+(depth?' book-review-reply':'')+(depth===1?' book-review-reply-branch':'')+(depth>1?' book-review-reply-nested':'')+'" data-review-id="'+escReview(item.id)+'" data-review-author="'+escReview(item.author_name||"")+'">'+
    (depth?'<span class="book-review-reply-connector" aria-hidden="true"></span>':'')+
    '<div class="book-review-reply-content"><small>' +
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
@@ -4152,18 +4152,24 @@ html body section.book-review .book-review-list article.book-review-reply>.book-
 }
 html body section.book-review .book-review-list article.book-review-comment.book-review-reply{
  display:block!important;position:relative!important;width:auto!important;max-width:100%!important;
- min-width:0!important;margin:6px 0 0!important;padding:0 0 0 22px!important;
+ min-width:0!important;margin:6px 0 0!important;padding:0!important;
  border:0!important;border-left:0!important;border-radius:0!important;background:transparent!important;
  box-shadow:none!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;
 }
-html body section.book-review .book-review-list article.book-review-reply-nested{
- margin-left:0!important;padding-left:22px!important;
+html body section.book-review .book-review-list article.book-review-reply-branch{
+ padding-left:22px!important;
 }
-html body section.book-review .book-review-list article.book-review-reply-nested::before{
+html body section.book-review .book-review-list article.book-review-reply-branch::before{
  content:"ㄴ"!important;display:block!important;position:absolute!important;
  left:0!important;top:0!important;width:18px!important;height:auto!important;
  border:0!important;background:none!important;color:#7896a2!important;
  font-size:14px!important;font-weight:700!important;line-height:1.5!important;
+}
+html body section.book-review .book-review-list article.book-review-reply-nested{
+ margin-left:0!important;padding-left:0!important;
+}
+html body section.book-review .book-review-list article.book-review-reply-nested::before{
+ content:none!important;display:none!important;
 }
 html body section.book-review .book-review-list article.book-review-reply::after,
 html body section.book-review .book-review-list article.book-review-reply .book-review-reply-connector,
@@ -4203,6 +4209,28 @@ html body section.book-review button{
 }
 html body section.book-review img{
  pointer-events:none!important;-webkit-user-drag:none!important;user-drag:none!important;
+}
+
+/* Review controls must never trigger the enclosing book page's touch/click gestures. */
+html body section.book-review,
+html body section.book-review *{
+ -webkit-tap-highlight-color:rgba(0,0,0,0)!important;
+ -webkit-touch-callout:none!important;
+}
+html body section.book-review:active,
+html body section.book-review *:active,
+html body section.book-review button:focus,
+html body section.book-review button:active,
+html body section.book-review textarea:focus{
+ background-color:transparent!important;
+}
+html body section.book-review,
+html body section.book-review *{
+ -webkit-user-select:none!important;user-select:none!important;
+}
+html body section.book-review textarea,
+html body section.book-review input{
+ -webkit-user-select:text!important;user-select:text!important;
 }
 </style>
 
