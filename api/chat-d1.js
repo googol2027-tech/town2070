@@ -427,9 +427,29 @@ const CITIZEN_CHAT_RESPONSE_SCHEMA = {
   required: ['participants', 'replies']
 };
 
+async function createGeminiInteraction(ai, options) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await ai.interactions.create(options);
+    } catch (error) {
+      lastError = error;
+      const status = Number(error?.status || error?.statusCode || error?.code || error?.response?.status || 0);
+      const detail = String(error?.message || '');
+      const temporary = [429, 500, 502, 503, 504].includes(status) ||
+        /high demand|overloaded|unavailable|temporarily|rate.?limit|\b503\b|\b429\b/i.test(detail);
+      if (!temporary || attempt === 2) throw error;
+      const delay = 1000 * (2 ** attempt) + Math.floor(Math.random() * 400);
+      console.warn('Temporary Gemini failure; retrying:', { attempt: attempt + 1, status, delay });
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  throw lastError;
+}
+
 async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZEN_CHAT_RESPONSE_SCHEMA) {
   const request = async (input, outputTokens) => {
-    const interaction = await ai.interactions.create({
+    const interaction = await createGeminiInteraction(ai,{
       model: 'gemini-3.5-flash-lite',
       store: false,
       input,
