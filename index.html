@@ -2294,16 +2294,16 @@ window.loadBookReview=async function(panel){
    const children=byParent.get(item.id)||[];
    return '<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
    (depth?'<span class="book-review-reply-connector" aria-hidden="true"></span>':'')+
-   '<small>' +
+   '<div class="book-review-reply-content"><small>' +
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
    (item.is_private?' · <span class="book-review-private-tag">비공개</span>':'')+' · '+new Date(item.created_at).toLocaleString("ko-KR")+'</small>'+
    '<div class="book-review-text">'+escReview(item.comment)+'</div>'+
    (item.mine&&!item.system_notice?'<div class="book-review-actions"><button type="button" data-review-edit="'+escReview(item.id)+'">수정</button><button type="button" data-review-delete="'+escReview(item.id)+'">삭제</button></div>':'')+
-   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false">답글 <span class="book-review-count">'+children.length+'</span></button>':'')+
+   (children.length?'<button type="button" class="book-review-thread-toggle" data-review-thread="'+escReview(item.id)+'" data-review-count="'+children.length+'" aria-expanded="false"><span class="book-review-thread-label">답글</span><span class="book-review-count">'+children.length+'</span></button>':'')+
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
-   '<div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
+   '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
  }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}finally{panel.dataset.loading="0";}
@@ -3947,6 +3947,18 @@ html body .book-review-children>article.book-review-reply>.book-review-children{
 }
 html body .book-review-thread-toggle{display:inline-flex!important;align-items:baseline!important;gap:4px!important}
 html body .book-review-count{display:inline-block!important;font-size:.82em!important;line-height:1!important;font-weight:600!important;color:#82929a!important;vertical-align:baseline!important}
+
+
+/* Single source of truth for legacy and new nested review replies. */
+html body .book-review-list .book-review-children{display:block!important;position:relative!important;margin:8px 0 0!important;padding:0!important;border:0!important}
+html body .book-review-list .book-review-children[hidden]{display:none!important}
+html body .book-review-list article.book-review-reply{position:relative!important;display:block!important;width:auto!important;max-width:100%!important;margin:8px 0 0!important;padding:0 0 0 30px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;box-sizing:border-box!important;min-width:0!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-connector{position:absolute!important;left:3px!important;top:1px!important;display:block!important;width:19px!important;height:18px!important;border-left:2px solid #7896a2!important;border-bottom:2px solid #7896a2!important;border-bottom-left-radius:3px!important;box-sizing:border-box!important;pointer-events:none!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content{display:block!important;min-width:0!important;margin:0!important;padding:0!important}
+html body .book-review-list article.book-review-reply>.book-review-children{margin:8px 0 0 17px!important;padding:0!important}
+html body .book-review-list .book-review-thread-toggle{display:inline-flex!important;align-items:center!important;gap:5px!important;padding:2px 7px!important;margin:5px 7px 0 0!important;border:1px solid #d5e0e4!important;border-radius:999px!important;background:#f5f8f9!important;color:#527481!important;font-size:10px!important;font-weight:700!important;line-height:1.4!important}
+html body .book-review-list .book-review-count{display:inline-grid!important;place-items:center!important;min-width:17px!important;height:17px!important;padding:0 4px!important;border-radius:999px!important;background:#dce8ec!important;color:#365866!important;font-size:10px!important;font-weight:800!important;line-height:1!important;vertical-align:middle!important}
+html body .book-review-list article.book-review-reply>.book-review-reply-content>.book-review-text{margin:0!important;padding:0!important}
 
 </style>
 
