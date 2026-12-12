@@ -66,9 +66,9 @@ export default async function handleArchiveComments(request, env) {
       if (!await publishedItem(env,request,type,itemId)) return json({ error: "공개된 자료를 찾을 수 없습니다." },404);
       if (contentViolation((account.nickname||account.username) + "\n" + comment)) return json({ error: "작성 내용에 커뮤니티 가이드라인에 맞지 않는 표현이 포함되어 있습니다." },400);
       if (parentId) {
-        const parent = await env.DB.prepare("SELECT id FROM archive_comments WHERE id=? AND item_type=? AND item_id=? AND page_number=? AND parent_id IS NULL AND is_private=0 AND status='visible'")
+        const parent = await env.DB.prepare("SELECT id FROM archive_comments WHERE id=? AND item_type=? AND item_id=? AND page_number=? AND is_private=0 AND status='visible' AND COALESCE(author_profile_username,'') NOT IN ('__town2070_system_deleted__','__town2070_system_resolved__')")
           .bind(parentId,type,itemId,page).first();
-        if (!parent) return json({ error: "답글을 작성할 원본 의견을 찾을 수 없습니다." },404);
+        if (!parent) return json({ error: "답글을 작성할 의견을 찾을 수 없습니다." },404);
       }
       const id = crypto.randomUUID(),now=new Date().toISOString();
       await env.DB.prepare("INSERT INTO archive_comments (id,item_type,item_id,page_number,parent_id,visitor_id,owner_account_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,is_private,status,created_at,updated_at) VALUES (?,?,?,?,?,NULL,?,?, 'citizen',?,?,?,?,?,'visible',?,?)")
