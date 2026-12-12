@@ -91,7 +91,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <label>본문</label><textarea id="publicationContent" maxlength="30000"></textarea>
 <label><input type="checkbox" id="publicationPublished" checked style="width:auto"> 홈페이지에 공개</label>
 <div class="row"><button type="button" id="savePublication">글 저장</button><button type="button" class="secondary" id="resetPublication">새 글 작성</button></div><div id="managedPublications"></div></div>
-<div class="card"><div class="row"><div><h2>독자 검수 댓글 관리</h2><p class="muted">책 페이지별 오류 제보와 보충 의견을 검토하고 공개 상태를 관리합니다.</p></div><button type="button" class="secondary" id="refreshArchiveComments">댓글 새로고침</button></div><div class="row"><select id="archiveCommentFilter"><option value="all" selected>전체 댓글</option><option value="visible">공개 댓글</option><option value="resolved">처리 완료</option><option value="hidden">숨김 댓글</option></select></div><div id="managedArchiveComments"><p class="muted">댓글을 불러오려면 새로고침을 누르세요.</p></div></div>
+<div class="card"><div class="row"><div><h2>독자 검수 댓글 관리 <span id="archiveCommentsUnreadBadge" class="admin-unread-badge" hidden>0</span></h2><p class="muted">책 페이지별 오류 제보와 보충 의견을 검토하고 공개 상태를 관리합니다.</p></div><button type="button" class="secondary" id="refreshArchiveComments">댓글 새로고침</button></div><div class="row"><select id="archiveCommentFilter"><option value="all" selected>전체 댓글</option><option value="visible">공개 댓글</option><option value="resolved">처리 완료</option><option value="hidden">숨김 댓글</option></select></div><div id="managedArchiveComments"><p class="muted">댓글을 불러오려면 새로고침을 누르세요.</p></div></div>
 <div class="card"><div class="row" style="justify-content:flex-end"><button type="button" class="secondary" data-back>↑ 처음으로</button></div></div>
 </section>
 <section id="eventsPanel" class="hidden">
@@ -347,7 +347,7 @@ async function uploadFile(input,onDone){
   if(file.size>800*1024)throw new Error("이미지 최적화 후에도 800KB를 초과합니다. 더 작은 이미지를 선택하거나 이미지 URL을 입력해 주세요.");
   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
+  const d=await request("/api/media",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
   if(!d.url)throw new Error("서버가 이미지 주소를 반환하지 않았습니다.");
   onDone(d.url);status("이미지를 저장했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
  }catch(e){
@@ -874,14 +874,9 @@ async function sendCitizenAdminMessage(){
 }
 
 
-const ARCHIVE_COMMENT_SEEN_KEY="town2070_admin_archive_comments_seen_at";
 let archiveCommentPollTimer=null;
 let inquiryUnreadPollTimer=null;
-function archiveCommentSeenAt(){
- try{const value=localStorage.getItem(ARCHIVE_COMMENT_SEEN_KEY);return value?Date.parse(value):Date.now();}
- catch{return Date.now();}
-}
-async function loadManagedArchiveComments({markSeen=false}={}){
+async function loadManagedArchiveComments(){
  const host=$("managedArchiveComments");if(!host)return;
  host.innerHTML='<p class="muted">검수 댓글을 불러오는 중…</p>';
  try{
@@ -915,17 +910,16 @@ async function loadManagedArchiveComments({markSeen=false}={}){
     status(action==="delete"?(result.message||"댓글을 영구 삭제했습니다."):action==="resolved"?"공식 감사 답글을 등록하고 처리 완료했습니다.":"검수 댓글 공개 상태를 변경했습니다.");
    }catch(error){status(error.message,true);button.disabled=false;}
   }));
-  if(markSeen){try{localStorage.setItem(ARCHIVE_COMMENT_SEEN_KEY,new Date().toISOString());}catch{}}
   await refreshArchiveCommentBadge();
  }catch(error){host.innerHTML='<p class="danger">'+usageEscape(error.message)+'</p>';status(error.message,true);}
 }
 async function refreshArchiveCommentBadge(){
- const badge=$("archiveUnreadBadge");if(!badge)return;
+ const badges=[$("archiveUnreadBadge"),$("archiveCommentsUnreadBadge")].filter(Boolean);
+ if(!badges.length)return;
  try{
-  const data=await request("/api/admin?action=archive-comments-admin&status=all");
-  const seen=archiveCommentSeenAt();
-  const count=(data.comments||[]).filter(item=>item.created_at&&Date.parse(item.created_at)>seen).length;
-  badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;
+  const data=await request("/api/admin?action=archive-comments-admin&status=all",{cache:"no-store"});
+  const count=(data.comments||[]).filter(item=>item.status!=="resolved"&&!["__town2070_system_deleted__","__town2070_system_resolved__"].includes(item.author_profile_username)).length;
+  badges.forEach(badge=>{badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;});
  }catch(error){console.warn("Archive comment badge refresh failed:",error);}
 }
 function startArchiveCommentBadgePolling(){
@@ -947,7 +941,7 @@ function showAdminSection(section){
  if(section==="stats")loadStats().catch(e=>status(e.message,true));
  if(section==="inquiries")loadAdminKnowledgeBase().catch(e=>status(e.message,true));
  if(section==="display"||section==="citizens")render();
- if(section==="archive"){renderArchiveManager();loadManagedArchiveComments({markSeen:true});}
+ if(section==="archive"){renderArchiveManager();loadManagedArchiveComments();}
  if(section==="relationships")renderRelationshipManager();
  if(section==="citizenAccounts")loadCitizenAccounts();
  if(section==="signupPolicy")loadSignupPolicy();
