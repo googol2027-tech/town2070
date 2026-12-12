@@ -26,7 +26,23 @@ export default async function handleAdminArchiveComments(request,env){
     ? "SELECT id,item_type,item_id,page_number,parent_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,status,is_private,created_at,updated_at FROM archive_comments ORDER BY created_at DESC LIMIT 500"
     : "SELECT id,item_type,item_id,page_number,parent_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,status,is_private,created_at,updated_at FROM archive_comments WHERE status=? ORDER BY created_at DESC LIMIT 500";
    const result=status==="all"?await env.DB.prepare(query).all():await env.DB.prepare(query).bind(status).all();
-   return json({comments:(result.results||[]).map(x=>({...x,is_private:Boolean(x.is_private)}))});
+   const rows=(result.results||[]).map(x=>({...x,is_private:Boolean(x.is_private)}));
+   const byId=new Map(rows.map(x=>[x.id,x]));
+   let pending=[...new Set(rows.map(x=>x.parent_id).filter(Boolean))];
+   while(pending.length){
+    const batch=pending.splice(0,80),missing=batch.filter(parentId=>!byId.has(parentId));
+    if(!missing.length)continue;
+    const placeholders=missing.map(()=>"?").join(",");
+    const parents=await env.DB.prepare("SELECT id,parent_id,author_name,comment,created_at,author_profile_username FROM archive_comments WHERE id IN ("+placeholders+")").bind(...missing).all();
+    for(const parent of parents.results||[])byId.set(parent.id,parent);
+    for(const parent of parents.results||[])if(parent.parent_id&&!byId.has(parent.parent_id))pending.push(parent.parent_id);
+   }
+   for(const row of rows){
+    let ancestor=row.parent_id?byId.get(row.parent_id):null,steps=0;
+    while(ancestor?.parent_id&&byId.has(ancestor.parent_id)&&steps++<100)ancestor=byId.get(ancestor.parent_id);
+    row.root_comment=ancestor?{id:ancestor.id,author_name:ancestor.author_name,comment:ancestor.comment,created_at:ancestor.created_at}:null;
+   }
+   return json({comments:rows});
   }
   if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
   const body=await request.json(),id=String(body.id||"");
