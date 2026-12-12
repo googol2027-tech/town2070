@@ -4279,15 +4279,17 @@ html body [data-book-reader] .book-page :is(a,button,[role="button"]):focus{
 
 
 <style id="town2070-review-reply-glyph-fix-final">
-/* 기존에 렌더링된 검수 답글에도 적용: 후속 스타일보다 마지막에 선언 */
-html body .book-review-list article.book-review-reply-branch,
-html body .book-review-list article.book-review-reply-branch.book-review-reply,
-html body .book-review-list .book-review-children>.book-review-reply{
+/* 모든 깊이의 답글에서 ㄴ 장식과 연결선을 제거한다. 기존 고우선순위 규칙보다 선택자 우선순위를 높인다. */
+html body section.book-review .book-review-list article.book-review-reply-branch,
+html body section.book-review .book-review-list article.book-review-reply-nested,
+html body section.book-review .book-review-list .book-review-children>article.book-review-reply{
   padding-left:0!important;margin-left:0!important;
 }
-html body .book-review-list article.book-review-reply-branch::before,
-html body .book-review-list .book-review-children>.book-review-reply::before,
-html body .book-review-list article.book-review-reply-branch .book-review-reply-connector{
+html body section.book-review .book-review-list article.book-review-reply-branch::before,
+html body section.book-review .book-review-list article.book-review-reply-nested::before,
+html body section.book-review .book-review-list .book-review-children>article.book-review-reply::before,
+html body section.book-review .book-review-list .book-review-children>article.book-review-reply::after,
+html body section.book-review .book-review-list article.book-review-reply .book-review-reply-connector{
   content:none!important;display:none!important;border:0!important;background:none!important;
 }
 </style>
