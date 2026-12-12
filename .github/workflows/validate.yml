@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - cloudflare-migration
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -27,7 +28,7 @@ jobs:
         run: npx wrangler deploy --dry-run
       - name: Check API and game JavaScript syntax
         run: |
-          for file in worker.js api/*.js gomoku.js; do
+          for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
       - name: Check inline scripts in HTML
