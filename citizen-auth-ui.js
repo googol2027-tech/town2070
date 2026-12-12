@@ -502,9 +502,7 @@ async function citizenLoginWithProof(username,password){
  const normalized=String(username||"").trim().normalize("NFKC").slice(0,24);
  const challenge=await citizenAuthRequest("login-challenge",{username:normalized});
  const encoder=new TextEncoder();
- const derived=await window.scrypt.scrypt(encoder.encode(String(password)),encoder.encode(challenge.salt),challenge.N,challenge.r,challenge.p,challenge.dkLen,progress=>{
-  $citizen("citizenLoginError").textContent="브라우저에서 비밀번호 보안 확인 중… "+Math.round(progress*100)+"%";
- });
+ const derived=await window.scrypt.scrypt(encoder.encode(String(password)),encoder.encode(challenge.salt),challenge.N,challenge.r,challenge.p,challenge.dkLen);
  const usernameKey=normalized.toLocaleLowerCase("ko-KR");
  const message="town2070-citizen-login-v1|"+challenge.challenge+"|"+usernameKey;
  const key=await crypto.subtle.importKey("raw",derived,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
