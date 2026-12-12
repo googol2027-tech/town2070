@@ -3420,7 +3420,11 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
    if(reader&&reader.dataset.bookZoomGesture==="1"){
     event.preventDefault();event.stopImmediatePropagation();delete reader.dataset.bookZoomGesture;
    }
-  <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
+     });
+  })();
+ </script>
+ <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
+
 /* Desktop book spread: one landscape spread, split into two equal facing pages. */
 @media(min-width:701px){
   .book-reader[data-book-spread="two"] .book-reader-pages{
@@ -3546,6 +3550,7 @@ html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--b
   box-sizing:border-box!important;
 }
 .book-review-children:empty{display:none}
+.book-review-children[hidden]{display:none!important}
 .book-review-children>.book-review-reply{
   position:relative!important;
   display:block!important;
@@ -3587,10 +3592,7 @@ html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--b
 .book-review-reply-to{font-weight:700;color:#527481}
 .book-review-reply-number{font-size:9px;color:#71818a}
 .book-review-thread-toggle{margin:5px 7px 0 0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;cursor:pointer}
-</style>ge-copy{--book-font-base:17px}
-  html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
-}
 </style>
 
 </body>
-  </html>
+</html>
