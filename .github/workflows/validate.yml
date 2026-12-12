@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - cloudflare-migration
 jobs:
   syntax:
     runs-on: ubuntu-latest
@@ -20,16 +21,20 @@ jobs:
         with:
           node-version: 22
       - name: Install Cloudflare migration dependencies
-        if: github.ref == 'refs/heads/cloudflare-migration'
+        if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Validate Cloudflare Worker bundle
-        if: github.ref == 'refs/heads/cloudflare-migration'
+        if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
         run: npx wrangler deploy --dry-run
       - name: Check API and game JavaScript syntax
         run: |
-          for file in worker.js api/*.js gomoku.js; do
+          for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
+      - name: Verify browser scrypt matches Node scrypt
+        run: node scripts/test-scrypt-compat.mjs
+      - name: Test citizen login challenge and replay protection
+        run: node scripts/test-citizen-login-challenge.mjs
       - name: Check inline scripts in HTML
         run: |
           python - <<'PY'
