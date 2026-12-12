@@ -4140,6 +4140,70 @@ html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .bo
 .book-review-children>.book-review-reply{margin:0!important;padding:8px 10px!important;border:0!important;border-left:0!important;box-shadow:none!important;background:transparent!important;}
 .book-review-children::before,.book-review-children::after,.book-review-reply::before,.book-review-reply::after,.book-review-reply-connector{display:none!important;content:none!important;border:0!important;background:none!important;}
 .book-review .book-review-reply{border:0!important;border-left:0!important;box-shadow:none!important;}
+
+/* TOWN 2070 review thread: authoritative overrides placed at the end of the final stylesheet */
+html body section.book-review .book-review-list article.book-review-comment>.book-review-children{
+ display:block!important;position:relative!important;margin:8px 0 0 18px!important;
+ padding:0!important;border:0!important;border-left:0!important;background:none!important;
+ box-shadow:none!important;min-width:0!important;max-width:100%!important;
+}
+html body section.book-review .book-review-list article.book-review-reply>.book-review-children{
+ margin:6px 0 0 0!important;padding:0!important;border:0!important;border-left:0!important;
+}
+html body section.book-review .book-review-list article.book-review-comment.book-review-reply{
+ display:block!important;position:relative!important;width:auto!important;max-width:100%!important;
+ min-width:0!important;margin:6px 0 0!important;padding:0 0 0 22px!important;
+ border:0!important;border-left:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;
+}
+html body section.book-review .book-review-list article.book-review-reply-nested{
+ margin-left:0!important;padding-left:22px!important;
+}
+html body section.book-review .book-review-list article.book-review-reply-nested::before{
+ content:"ㄴ"!important;display:block!important;position:absolute!important;
+ left:0!important;top:0!important;width:18px!important;height:auto!important;
+ border:0!important;background:none!important;color:#7896a2!important;
+ font-size:14px!important;font-weight:700!important;line-height:1.5!important;
+}
+html body section.book-review .book-review-list article.book-review-reply::after,
+html body section.book-review .book-review-list article.book-review-reply .book-review-reply-connector,
+html body section.book-review .book-review-list .book-review-children::before,
+html body section.book-review .book-review-list .book-review-children::after{
+ content:none!important;display:none!important;border:0!important;background:none!important;
+}
+html body section.book-review .book-review-list article.book-review-reply>.book-review-reply-content{
+ display:block!important;position:relative!important;min-width:0!important;
+ margin:0!important;padding:0!important;overflow-wrap:anywhere!important;
+}
+html body section.book-review .book-review-list article.book-review-reply>.book-review-reply-content>.book-review-text{
+ display:block!important;margin:2px 0 0!important;padding:0!important;overflow-wrap:anywhere!important;
+}
+html body section.book-review .book-review-list .book-review-children>.book-review-reply{
+ margin:6px 0 0!important;padding:0 0 0 22px!important;border:0!important;
+ border-left:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;
+}
+html body section.book-review .book-review-list .book-review-children[hidden]{display:none!important}
+html body section.book-review,
+html body section.book-review *{
+ -webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;
+}
+html body section.book-review,
+html body section.book-review button,
+html body section.book-review .book-review-text,
+html body section.book-review .book-review-actions{
+ -webkit-user-select:none!important;user-select:none!important;
+}
+html body section.book-review textarea,
+html body section.book-review input{
+ -webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important;
+}
+html body section.book-review button{
+ touch-action:manipulation!important;outline:none!important;
+}
+html body section.book-review img{
+ pointer-events:none!important;-webkit-user-drag:none!important;user-drag:none!important;
+}
 </style>
 
 <script src="/city-sim.js" defer></script>
