@@ -71,9 +71,9 @@ export default async function handleArchiveComments(request, env) {
         if (!parent) return json({ error: "답글을 작성할 의견을 찾을 수 없습니다." },404);
       }
       const id = crypto.randomUUID(),now=new Date().toISOString();
-      await env.DB.prepare("INSERT INTO archive_comments (id,item_type,item_id,page_number,parent_id,visitor_id,owner_account_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,is_private,status,created_at,updated_at) VALUES (?,?,?,?,?,NULL,?,?, 'citizen',?,?,?,?,?,'visible',?,?)")
-        .bind(id,type,itemId,page,parentId||null,account.id,account.nickname||account.username,account.citizenship_type,account.avatar_data_url||null,account.username,comment,isPrivate?1:0,now,now).run();
-      return json({ success: true, id, message: "검수 의견이 등록되었습니다." },201);
+      const inserted = await env.DB.prepare("INSERT INTO archive_comments (id,item_type,item_id,page_number,parent_id,visitor_id,owner_account_id,author_name,author_type,citizenship_type,author_avatar,author_profile_username,comment,is_private,status,created_at,updated_at) VALUES (?,?,?,?,?,NULL,?,?, 'citizen',?,?,?,?,?,'visible',?,?) RETURNING id,parent_id")
+        .bind(id,type,itemId,page,parentId||null,account.id,account.nickname||account.username,account.citizenship_type,account.avatar_data_url||null,account.username,comment,isPrivate?1:0,now,now).first();
+      return json({ success: true, id: inserted.id, parentId: inserted.parent_id || "", message: "검수 의견이 등록되었습니다." },201);
     }
     if (action === "archive-comment-update" && request.method === "POST") {
       const account=await readAccount(request,env),body = await request.json(), id = clean(body.id,80), comment = clean(body.comment,1200),visitorId=String(body.visitorId||"");

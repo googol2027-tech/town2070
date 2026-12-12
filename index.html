@@ -2307,6 +2307,7 @@ window.loadBookReview=async function(panel){
    '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
+  return comments;
  }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}finally{panel.dataset.loading="0";}
 };
 window.escReview=function(v){return String(v||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));};
@@ -2356,7 +2357,10 @@ if(!window.__townArchiveReviewBound){
    try{
     const r=await fetch("/api/admin?action=archive-comment",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:panel.dataset.type,itemId:panel.dataset.itemId,page:Number(panel.dataset.page),visitorId:getArchiveVisitorId(),comment,parentId})});
     const d=await r.json();if(!r.ok)throw new Error(d.error||"답글을 등록하지 못했습니다.");
-    await reload(panel);
+    if(d.parentId!==parentId)throw new Error("서버에 답글의 부모 댓글 연결이 저장되지 않았습니다. 답글은 별도 댓글로 처리하지 않았습니다.");
+    const refreshed=await reload(panel);
+    const savedReply=refreshed?.find(item=>item.id===d.id);
+    if(!savedReply||savedReply.parent_id!==parentId)throw new Error("저장된 답글의 부모 댓글 연결을 다시 확인하지 못했습니다.");
     let parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
     while(parent){
      const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > .book-review-reply-content .book-review-thread-toggle");
@@ -4082,6 +4086,12 @@ html body .book-review-list article.book-review-reply>.book-review-children{
 html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .book-review-count{background:#d9e9ed!important;color:#315a68!important}
 .town-emoji.town-sticker{width:42px!important;height:46px!important;overflow:visible!important}
 .emoji-choice .town-emoji.town-sticker{width:45px!important;height:49px!important}
+
+/* 답글은 들여쓰기만 유지하고 세로 연결선은 표시하지 않음 */
+.book-review-children{margin:7px 0 0 18px!important;padding:0!important;border:0!important;border-left:0!important;}
+.book-review-children>.book-review-reply{margin:0!important;padding:8px 10px!important;border:0!important;border-left:0!important;}
+.book-review-children>.book-review-reply::before,.book-review-reply-connector{display:none!important;content:none!important;}
+.book-review-reply{border-left:0!important;}
 </style>
 
 <script src="/city-sim.js" defer></script>
