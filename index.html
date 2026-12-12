@@ -2359,7 +2359,7 @@ if(!window.__townArchiveReviewBound){
     await reload(panel);
     let parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
     while(parent){
-     const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > .book-review-reply-content > [data-review-thread]");
+     const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > .book-review-reply-content .book-review-thread-toggle");
      if(children)children.hidden=false;
      if(toggle){toggle.setAttribute("aria-expanded","true");updateReviewThreadLabel(toggle,true);}
      const ancestorContainer=parent.parentElement?.closest(".book-review-children");
@@ -2822,12 +2822,7 @@ function setTownToonStyle(){}
 function townEmojiSvg(key){
  const idx=Math.max(0,TOWN_STICKER_KEYS.indexOf(key))%TOWN_STICKER_PALETTE.length;
  const [light,dark,ink]=TOWN_STICKER_PALETTE[idx];
- const person=/^(nerd|cool|thinking|facepalm|walk|pray|camera|book|music|clap)$/.test(key);
- const face={
-  laugh:["^ ^","◡"],sad:["• •","﹏"],surprise:["O O","o"],wink:["^ •","ᴗ"],angry:["> <","皿"],tired:["- -","﹏"],thinking:["• •","?"],
-  panic:["O O","Д"],blush:["• •","ᴗ"],goofy:["x •","▽"],derp:["@ @","o"],sweat:["• •","﹏"],facepalm:["- -","︿"],
-  celebrate:["^ ^","口"],thumbsup:["^ ^","ᴗ"],hug:["^ ^","ᴗ"],wave:["^ ^","ᴗ"],ok:["• •","ᴗ"]
- }[key]||["• •","ᴗ"];
+ const human=/^(nerd|cool|thinking|facepalm|walk|pray|camera|book|music|clap)$/.test(key);
  const eye=key==="wink"?'<path d="M17 27q4-5 8 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="27" r="3" fill="'+ink+'"/>':
  key==="angry"?'<path d="M15 23l9 4m11-4l9 4" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="30" r="2.5" fill="'+ink+'"/><circle cx="39" cy="30" r="2.5" fill="'+ink+'"/>':
  key==="tired"?'<path d="M15 29q6-5 12 0m8 0q6-5 12 0" stroke="'+ink+'" stroke-width="3" fill="none" stroke-linecap="round"/>':
@@ -2835,19 +2830,38 @@ function townEmojiSvg(key){
  const mouth=key==="sad"||key==="panic"?'<path d="M24 43q6-9 12 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>':
  key==="surprise"||key==="derp"?'<ellipse cx="30" cy="42" rx="4" ry="6" fill="'+ink+'"/>':
  key==="laugh"||key==="celebrate"?'<path d="M19 39q11 17 22 0q-11 5-22 0" fill="'+ink+'"/>':
+ key==="angry"?'<path d="M22 43h16" stroke="'+ink+'" stroke-width="3.5" stroke-linecap="round"/>':
  '<path d="M23 40q7 7 14 0" fill="none" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"/>';
- const hair=person?'<path d="M11 25Q7 4 29 5Q51 4 49 27L43 19 37 14 31 20 23 13 16 23Z" fill="'+ink+'"/>':'';
- const head=person?'<path d="M13 22Q13 9 30 9Q47 9 47 23L44 39Q40 51 30 51Q20 51 16 39Z" fill="#ffe0c8" stroke="'+ink+'" stroke-width="2.5"/>':
+ const hair=human?'<path d="M11 25Q7 4 29 5Q51 4 49 27L43 19 37 14 31 20 23 13 16 23Z" fill="'+ink+'"/>':'';
+ const head=human?'<path d="M13 22Q13 9 30 9Q47 9 47 23L44 39Q40 51 30 51Q20 51 16 39Z" fill="#ffe0c8" stroke="'+ink+'" stroke-width="2.5"/>':
  '<path d="M30 7Q44 5 48 18Q57 22 51 35Q50 49 39 49Q30 58 20 49Q7 49 9 34Q3 20 15 16Q18 7 30 7Z" fill="'+light+'" stroke="'+ink+'" stroke-width="2.7" stroke-linejoin="round"/>';
- const ears=person?'':'<path d="M15 16L8 7L8 23M45 16L52 7L52 23" fill="'+light+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>';
- const body=person?'<path d="M18 49Q30 43 42 49L47 62H13Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>':
+ const ears=human?'':'<path d="M15 16L8 7L8 23M45 16L52 7L52 23" fill="'+light+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>';
+ const body=human?'<path d="M18 49Q30 43 42 49L47 62H13Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>':
  '<path d="M18 45Q30 40 42 45L48 59Q30 66 12 59Z" fill="'+dark+'" stroke="'+ink+'" stroke-width="2.5" stroke-linejoin="round"/>';
- const limbs='<path d="M16 52L7 59M44 52L53 59M22 59L19 64M38 59L41 64" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
- const cheeks='<ellipse cx="13" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/><ellipse cx="47" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/>';
+ const pose=({wave:'<path d="M16 52L5 40M44 52L54 43M22 59L19 65M38 59L41 65" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>',
+ clap:'<path d="M16 52L23 43M44 52L37 43M22 59L19 65M38 59L41 65" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>',
+ walk:'<path d="M16 52L6 58M44 52L54 48M23 59L14 65M38 59L47 65" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>',
+ facepalm:'<path d="M16 52L23 30M44 52L54 59M22 59L19 65M38 59L41 65" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>',
+ hug:'<path d="M16 52L23 46M44 52L37 46M22 59L19 65M38 59L41 65" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>'
+ }[key])||'<path d="M16 52L7 59M44 52L53 59M22 59L19 64M38 59L41 64" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>';
+ const prop=({
+ coffee:'<g transform="translate(43 43)" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round"><path d="M0 4h12v12H0Z" fill="#fff3dc"/><path d="M12 7h4q4 5-4 6" fill="none"/><path d="M3 1q-3-4 0-6M8 1q-3-4 0-6" fill="none" stroke="#d99a62"/></g>',
+ tea:'<g transform="translate(43 43)" stroke="'+ink+'" stroke-width="2"><path d="M0 4h12v12H0Z" fill="#fff3dc"/><path d="M12 7h4q4 5-4 6" fill="none"/><path d="M6 4V-3" stroke="#75a76d"/></g>',
+ book:'<g transform="translate(42 44)" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round"><path d="M0 1q7-3 13 1v14q-6-4-13-1Z" fill="#f7d77d"/><path d="M13 2q6-3 12 0v13q-6-3-12 1Z" fill="#a9d4d2"/><path d="M13 2v14"/></g>',
+ camera:'<g transform="translate(42 47)" stroke="'+ink+'" stroke-width="2"><rect x="0" y="2" width="18" height="12" rx="3" fill="#f3c86d"/><circle cx="9" cy="8" r="4" fill="#a8d4e8"/><path d="M4 2l2-3h6l2 3" fill="none"/></g>',
+ pizza:'<path d="M42 43L58 54L40 59Z" fill="#f5cb69" stroke="'+ink+'" stroke-width="2"/><circle cx="47" cy="51" r="2" fill="#e77960"/><circle cx="51" cy="54" r="2" fill="#e77960"/>',
+ gift:'<g transform="translate(43 44)" stroke="'+ink+'" stroke-width="2"><rect x="0" y="6" width="17" height="14" rx="2" fill="#f28fa1"/><path d="M-2 6h21v5H-2Z" fill="#f7d36c"/><path d="M8 6Q-1-1 4-2Q10-2 9 6Q12-3 17-1Q20 3 8 6" fill="#f7d36c"/></g>',
+ flower:'<g transform="translate(50 43)" stroke="'+ink+'" stroke-width="1.5"><path d="M0 8v17" stroke="#5c9a69" stroke-width="2.5"/><circle cy="3" r="4" fill="#f6a5bc"/><circle cx="-5" cy="6" r="4" fill="#f6a5bc"/><circle cx="5" cy="6" r="4" fill="#f6a5bc"/><circle cy="9" r="4" fill="#f6a5bc"/><circle cy="5" r="2" fill="#f5cb64"/></g>',
+ camera:'<g transform="translate(42 47)" stroke="'+ink+'" stroke-width="2"><rect x="0" y="2" width="18" height="12" rx="3" fill="#f3c86d"/><circle cx="9" cy="8" r="4" fill="#a8d4e8"/><path d="M4 2l2-3h6l2 3" fill="none"/></g>',
+ music:'<g transform="translate(45 40)" stroke="'+ink+'" stroke-width="2.5" fill="none"><path d="M4 17V0l12-3v17"/><ellipse cx="1" cy="18" rx="4" ry="3" fill="#e88ca8"/><ellipse cx="13" cy="15" rx="4" ry="3" fill="#e88ca8"/></g>',
+ rain:'<path d="M47 42q10-8 18 0q-1 9-18 7q-8-2 0-7Z" fill="#a8d5e9" stroke="'+ink+'" stroke-width="2"/><path d="M50 54l-3 5m11-5l-3 5" stroke="#5fa8d0" stroke-width="2.5" stroke-linecap="round"/>',
+ pray:'<path d="M24 49L30 40L36 49" fill="none" stroke="'+ink+'" stroke-width="4" stroke-linecap="round"/>',
+ })[key]||'';
  const extras=key==="panic"||key==="sweat"?'<path d="M51 12q9 9 0 15q-7-7 0-15Z" fill="#79c8ed" stroke="'+ink+'" stroke-width="1.5"/>':
  key==="angry"?'<path d="M48 5l3 5 6 1-5 3-1 6-3-5-6-1 5-3Z" fill="#ef6a5d"/>':
  key==="celebrate"||key==="sparkle"?'<path d="M8 7l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#f5c84d"/><path d="M52 30l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z" fill="#f5c84d"/>':'';
- return '<svg class="town-emoji town-sticker" viewBox="0 0 60 68" role="img" aria-label="'+(TOWN_STICKER_NAMES[idx]||"캐릭터")+'" xmlns="http://www.w3.org/2000/svg"><g stroke-linecap="round" stroke-linejoin="round">'+limbs+body+ears+head+hair+eye+mouth+cheeks+extras+'</g></svg>';
+ const cheeks='<ellipse cx="13" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/><ellipse cx="47" cy="37" rx="5" ry="2.8" fill="#f28b91" opacity=".75"/>';
+ return '<svg class="town-emoji town-sticker" viewBox="0 0 66 68" role="img" aria-label="'+(TOWN_STICKER_NAMES[idx]||"캐릭터")+'" xmlns="http://www.w3.org/2000/svg"><g stroke-linecap="round" stroke-linejoin="round">'+pose+body+ears+head+hair+eye+mouth+cheeks+prop+extras+'</g></svg>';
 }
 function renderChatText(text){return escapeHtml(String(text||"")).replace(/:([a-z_]+):/g,(_,key)=>townEmojiSvg(key));}
 const emojiChoices=[
@@ -4043,6 +4057,31 @@ html body .book-review-list article.book-review-reply>.book-review-children:empt
 .book-review-list article.book-review-reply::before{content:"";position:absolute;left:-20px;top:8px;width:18px;height:10px;border-bottom:1.5px solid #a9bac3}
 .book-review-list article.book-review-reply>.book-review-children{display:block;position:relative;margin:8px 0 0 17px;padding:0 0 0 19px;border:0;border-left:1.5px solid #a9bac3}
 @media(max-width:480px){.emoji-mode-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.emoji-picker{max-height:260px}}
+
+/* Reply tree: collapsed branches must win over all legacy display rules. */
+html body .book-review-list article.book-review-comment>.book-review-children[hidden],
+html body .book-review-list article.book-review-reply>.book-review-children[hidden]{
+ display:none!important;visibility:hidden!important;
+}
+html body .book-review-list article.book-review-comment>.book-review-children:not([hidden]),
+html body .book-review-list article.book-review-reply>.book-review-children:not([hidden]){
+ display:block!important;visibility:visible!important;
+}
+html body .book-review-list article.book-review-comment>.book-review-reply-content>.book-review-text>.book-review-thread-toggle{
+ display:inline-flex!important;vertical-align:middle!important;margin-left:6px!important;cursor:pointer!important;
+}
+html body .book-review-list article.book-review-comment>.book-review-children{
+ margin:8px 0 0 18px!important;padding:0 0 0 18px!important;border-left:2px solid #9aafb9!important;
+}
+html body .book-review-list article.book-review-reply::before{
+ content:""!important;display:block!important;position:absolute!important;left:-20px!important;top:9px!important;width:18px!important;height:11px!important;border:0!important;border-bottom:2px solid #9aafb9!important;pointer-events:none!important;
+}
+html body .book-review-list article.book-review-reply>.book-review-children{
+ margin:8px 0 0 17px!important;padding:0 0 0 18px!important;border-left:2px solid #9aafb9!important;
+}
+html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .book-review-count{background:#d9e9ed!important;color:#315a68!important}
+.town-emoji.town-sticker{width:42px!important;height:46px!important;overflow:visible!important}
+.emoji-choice .town-emoji.town-sticker{width:45px!important;height:49px!important}
 </style>
 
 <script src="/city-sim.js" defer></script>
