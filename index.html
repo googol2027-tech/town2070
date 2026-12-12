@@ -2813,7 +2813,7 @@ const TOWN_EMOJI_STYLE={
 };
 let townEmojiMode='basic';
 try{const savedEmojiMode=localStorage.getItem('town2070_emoji_mode');if(['basic','toon','illust'].includes(savedEmojiMode))townEmojiMode=savedEmojiMode;}catch{}
-function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
+function setTownEmojiMode(mode){townEmojiMode=['basic','toon','illust'].includes(mode)?mode:'basic';try{localStorage.setItem('town2070_emoji_mode',townEmojiMode);}catch{}document.querySelectorAll('[data-emoji-mode]').forEach(el=>el.classList.toggle('active',el.dataset.emojiMode===townEmojiMode));document.querySelectorAll('.town-emoji').forEach(el=>{el.classList.remove('mode-basic','mode-toon','mode-illust');el.classList.add('mode-'+townEmojiMode);});const picker=document.getElementById('emojiPicker');if(picker)picker.querySelectorAll('.emoji-choice').forEach(el=>{el.innerHTML=townEmojiSvg(el.dataset.emoji,townEmojiMode);});}
 function townEmojiSvg(key,mode=townEmojiMode){
  const item=TOWN_EMOJI_STYLE[key];if(!item)return '<span class="town-emoji-fallback">✦</span>';
  const [light,dark,type]=item, id='te-'+key;
