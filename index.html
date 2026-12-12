@@ -628,9 +628,9 @@ main{min-width:0}
   box-shadow:none!important;
 }
 .book-reader.is-fullscreen .book-reader-pages{
-  flex:1 1 0!important;
+  flex:1 1 auto!important;
   min-height:0!important;
-  height:0!important;
+  height:auto!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
   touch-action:pan-y!important;
@@ -690,7 +690,7 @@ main{min-width:0}
   width:auto!important;
 }
 @media(max-width:700px){
-  .book-reader.is-fullscreen .book-reader-pages{height:0!important;min-height:0!important}
+  .book-reader.is-fullscreen .book-reader-pages{height:auto!important;min-height:0!important;flex:1 1 auto!important}
   .book-reader.is-fullscreen .book-reader-controls{gap:5px!important}
 }
 
@@ -1667,8 +1667,8 @@ body.citizen-modal-open{overflow:hidden!important}
 .book-reader.is-fullscreen .book-reader-pages{
   display:block!important;
   box-sizing:border-box!important;
-  flex:1 1 0px!important;
-  height:0!important;
+  flex:1 1 auto!important;
+  height:auto!important;
   min-height:0!important;
   max-height:none!important;
   overflow-x:hidden!important;
