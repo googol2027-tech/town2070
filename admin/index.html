@@ -1186,6 +1186,41 @@ $("sendCitizenMessage").addEventListener("click",sendCitizenAdminMessage);
 $("refreshModeratedMessages").addEventListener("click",()=>loadModeratedMessages());
 $("moderatedSource").addEventListener("change",()=>loadModeratedMessages());
 
+async function saveAdminSettings(){
+ const button=$("saveBtn");
+ if(button?.disabled)return;
+ if(button){button.disabled=true;button.textContent="저장 중…";}
+ status("");
+ try{
+  const payload=collect();
+  const saved=await request("/api/admin",{method:"PUT",body:JSON.stringify({config:payload})});
+  config=saved.config||payload;
+  render();
+  status(saved.migrationWarning||"변경사항을 저장했습니다.");
+ }catch(error){
+  status("저장하지 못했습니다: "+error.message,true);
+ }finally{
+  if(button){button.disabled=false;button.textContent="변경사항 저장";}
+ }
+}
+async function reloadAdminSettings(){
+ const button=$("reloadBtn");
+ if(button?.disabled)return;
+ if(!confirm("저장하지 않은 변경사항을 버리고 서버에 저장된 설정을 다시 불러올까요?"))return;
+ if(button){button.disabled=true;button.textContent="불러오는 중…";}
+ status("");
+ try{
+  await load();
+  status("서버에 저장된 설정을 다시 불러왔습니다.");
+ }catch(error){
+  status("설정을 불러오지 못했습니다: "+error.message,true);
+ }finally{
+  if(button){button.disabled=false;button.textContent="다시 불러오기";}
+ }
+}
+$("saveBtn").addEventListener("click",saveAdminSettings);
+$("reloadBtn").addEventListener("click",reloadAdminSettings);
+
 async function initializeAdminAccess(){
  const login=$("login"),editor=$("editor"),form=$("loginForm"),button=$("loginBtn");
  const username=$("username"),password=$("password"),rememberUsername=$("rememberUsername"),rememberSession=$("rememberSession");
