@@ -2332,7 +2332,7 @@ if(!window.__townArchiveReviewBound){
  const reload=panel=>{panel.dataset.loaded="0";return window.loadBookReview(panel);};
  document.addEventListener("click",async event=>{
   const reviewRoot=event.target.closest?.(".book-review");
-  if(reviewRoot){event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();}
+  if(reviewRoot){event.stopPropagation();event.stopImmediatePropagation();}
   const noteToggle=event.target.closest("[data-review-note-toggle]");
   if(noteToggle){event.preventDefault();event.stopPropagation();const note=noteToggle.parentElement.querySelector(".book-review-note-content");const expanded=noteToggle.getAttribute("aria-expanded")==="true";note.hidden=expanded;noteToggle.setAttribute("aria-expanded",String(!expanded));noteToggle.textContent=expanded?"검수 의견 작성 안내 보기":"안내 접기";return;}
   const threadToggle=event.target.closest("[data-review-thread]");
