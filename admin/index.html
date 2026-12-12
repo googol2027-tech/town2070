@@ -312,8 +312,20 @@ function render(){
   box.querySelector("[data-upload]").addEventListener("change",()=>uploadFile(box.querySelector("[data-upload]"),url=>{config.citizens[i].image=url;box.querySelector("[data-c][data-k=image]").value=url;}));
   box.querySelector("[data-delete]").onclick=()=>{if(config.citizens.length<=1){status("시민은 최소 한 명 이상 필요합니다.",true);return;}config.citizens.splice(i,1);render();};
  });
- $("bannerUpload").onchange=()=>uploadFile($("bannerUpload"),url=>{$("bannerImage").value=url;$("bannerPreview").src=url;});
- $("bannerImage").oninput=()=>{$("bannerPreview").src=$("bannerImage").value;};
+ $("bannerUpload").onchange=async()=>{
+  const input=$("bannerUpload"),file=input.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}
+  const localUrl=URL.createObjectURL(file);
+  $("bannerPreview").src=localUrl;
+  $("bannerPreview").onload=()=>{if($("bannerPreview").dataset.localPreview===localUrl){URL.revokeObjectURL(localUrl);delete $("bannerPreview").dataset.localPreview;}};
+  $("bannerPreview").dataset.localPreview=localUrl;
+  await uploadFile(input,url=>{
+   $("bannerImage").value=url;
+   $("bannerPreview").src=url;
+   $("bannerPreview").dataset.localPreview="";
+  });
+ };
+ $("bannerImage").oninput=()=>{const value=$("bannerImage").value.trim();$("bannerPreview").src=value;};
 }
 function openPreview(url){if(!url)return;const w=window.open(url,"_blank","noopener,noreferrer");if(!w)status("새 창이 차단되었습니다. 이미지 URL을 직접 열어 주세요.",true);}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -326,7 +338,23 @@ function collect(){
  return config;
 }
 async function optimizeStorageImage(file){if(file.type==="image/gif")return file;try{const bitmap=await createImageBitmap(file);const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext("2d");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.72));if(!blob||blob.size>=file.size)return file;return new File([blob],file.name.replace(/\.[^.]+$/,"")+".webp",{type:"image/webp",lastModified:Date.now()});}catch{return file;}}
-async function uploadFile(input,onDone){let file=input.files&&input.files[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);input.value="";return;}try{file=await optimizeStorageImage(file);if(file.size>800*1024){status("이미지 최적화 후에도 800KB를 초과합니다. 더 작은 이미지를 선택하거나 이미지 URL을 입력해 주세요.",true);input.value="";return;}const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));const data=btoa(binary);const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type,data})});onDone(d.url);status("이미지를 Cloudflare D1에 저장했습니다.");}catch(e){status(e.message,true);}}
+async function uploadFile(input,onDone){
+ let file=input.files&&input.files[0];if(!file)return;
+ if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){status("JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다.",true);return;}
+ input.disabled=true;
+ try{
+  file=await optimizeStorageImage(file);
+  if(file.size>800*1024)throw new Error("이미지 최적화 후에도 800KB를 초과합니다. 더 작은 이미지를 선택하거나 이미지 URL을 입력해 주세요.");
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
+  if(!d.url)throw new Error("서버가 이미지 주소를 반환하지 않았습니다.");
+  onDone(d.url);status("이미지를 저장했습니다. 변경사항 저장을 눌러 홈페이지에 반영하세요.");
+ }catch(e){
+  const message=e.message||"이미지 업로드에 실패했습니다.";
+  status(message.includes("HTTP 401")||message.includes("관리자 로그인이 필요")?"관리자 인증이 만료되어 이미지 업로드가 거부되었습니다. 현재 화면은 유지됩니다. 페이지를 새로고침한 뒤 다시 로그인해 주세요.":message,true);
+ }finally{input.disabled=false;}
+}
 
 function limitChapterPages(chapters,maxPages){
  let remaining=maxPages;
