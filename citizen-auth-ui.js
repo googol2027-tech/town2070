@@ -341,7 +341,7 @@ async function loadCitizenInbox(){
    const specialProgress=currentCitizenAccount?.specialProgress||{};
    const canReplyToAdmin=currentCitizenAccount?.citizenshipType==="special"||
     (currentCitizenAccount?.citizenshipType==="general"&&Number(specialProgress.visitDays||0)>=30&&Number(specialProgress.conversationDays||0)>=30);
-   if(message.sender_type==="admin" && canReplyToAdmin){
+   if(message.sender_type==="admin" && message.message_kind!=="archive_comment_deleted" && canReplyToAdmin){
     const replyForm=document.createElement("form");replyForm.style.cssText="display:grid;gap:5px;margin-top:8px";
     const replyTitle=document.createElement("input");replyTitle.maxLength=160;replyTitle.required=true;replyTitle.value="재발신: "+String(message.subject||"관리자 메시지").replace(/^(?:(?:re|재발신)\s*:\s*)+/i,"").trim();replyTitle.setAttribute("aria-label","답장 제목");
     const replyBody=document.createElement("textarea");replyBody.maxLength=5000;replyBody.required=true;replyBody.placeholder="관리자에게 답장을 작성하세요.";replyBody.setAttribute("aria-label","답장 내용");replyBody.style.cssText="display:block;width:100%;min-width:0;box-sizing:border-box;min-height:120px;padding:10px 12px;border:1px solid #dce5e9;border-radius:9px;background:#fff;color:#17232d;font-family:inherit;font-size:14px;font-weight:400;letter-spacing:normal!important;word-spacing:normal!important;font-kerning:normal;text-align:left;text-justify:auto;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical";
