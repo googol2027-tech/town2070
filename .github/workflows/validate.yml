@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - name: Install Cloudflare migration dependencies
-        if: github.ref == 'refs/heads/cloudflare-migration'
+        if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Validate Cloudflare Worker bundle
         if: github.ref == 'refs/heads/cloudflare-migration'
