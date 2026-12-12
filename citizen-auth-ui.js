@@ -467,7 +467,7 @@ $citizen("citizenPasswordChangeForm").addEventListener("submit",async event=>{
  if(newPassword!==confirmPassword){status.textContent="새 비밀번호가 서로 일치하지 않습니다.";return;}
  button.disabled=true;
  try{
-  await citizenAuthRequest("password-change",{currentPassword,newPassword});
+  const currentProof=await citizenPasswordProof(currentCitizenAccount.username,currentPassword);const nextData=await citizenPasswordVerifier(newPassword);await citizenAuthRequest("password-change",{...currentProof,newPasswordSalt:nextData.salt,newPasswordVerifier:nextData.verifier});
   form.reset();renderCitizenAccount(null);citizenAuthDialog.classList.remove("profile-mode");
   if(citizenAuthDialog.open)citizenAuthDialog.close();
   citizenAuthOpen("login");
@@ -478,7 +478,7 @@ $citizen("citizenPasswordChangeForm").addEventListener("submit",async event=>{
 $citizen("citizenAccountDelete").addEventListener("click",async()=>{
  if(!confirm("시민 계정을 탈퇴할까요? 시민 계정과 방문·대화 기록이 삭제되며 복구할 수 없습니다."))return;
  const password=prompt("본인 확인을 위해 시민 비밀번호를 입력해 주세요.");if(password===null)return;
- try{await citizenAuthRequest("delete-account",{password});renderCitizenAccount(null);citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();showPage("overview");window.scrollTo({top:0,behavior:"instant"});alert("시민 계정 탈퇴가 완료되었습니다.");}
+ try{const proof=await citizenPasswordProof(currentCitizenAccount.username,password);await citizenAuthRequest("delete-account",proof);renderCitizenAccount(null);citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();showPage("overview");window.scrollTo({top:0,behavior:"instant"});alert("시민 계정 탈퇴가 완료되었습니다.");}
  catch(e){$citizen("citizenProfileError").textContent=e.message;}
 });
 $citizen("citizenWelcomeClose").addEventListener("click",()=>{$citizen("citizenWelcomePanel").classList.add("hidden");$citizen("citizenLoginForm").classList.remove("hidden");$citizen("citizenLoginTab").classList.add("active");$citizen("citizenRegisterTab").classList.remove("active");$citizen("citizenLoginError").textContent="가입이 완료되었습니다. 시민 비밀번호를 입력해 로그인해 주세요.";});
@@ -497,6 +497,21 @@ try{
 $citizen("citizenRememberUsername").addEventListener("change",persistCitizenUsername);
 $citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citizenRememberUsername").checked)persistCitizenUsername();});
 
+async function citizenPasswordVerifier(password){
+ if(!window.scrypt||typeof window.scrypt.scrypt!=="function")throw new Error("브라우저 보안 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
+ const saltBytes=crypto.getRandomValues(new Uint8Array(16)),salt=Array.from(saltBytes,b=>b.toString(16).padStart(2,"0")).join("");
+ const derived=await window.scrypt.scrypt(new TextEncoder().encode(String(password)),new TextEncoder().encode(salt),16384,8,1,64);
+ return {salt,verifier:Array.from(derived,b=>b.toString(16).padStart(2,"0")).join("")};
+}
+async function citizenPasswordProof(username,password){
+ if(!window.scrypt||typeof window.scrypt.scrypt!=="function")throw new Error("브라우저 보안 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
+ const normalized=String(username||"").trim().normalize("NFKC").slice(0,24),challenge=await citizenAuthRequest("login-challenge",{username:normalized});
+ const derived=await window.scrypt.scrypt(new TextEncoder().encode(String(password)),new TextEncoder().encode(challenge.salt),challenge.N,challenge.r,challenge.p,challenge.dkLen);
+ const usernameKey=normalized.toLocaleLowerCase("ko-KR"),message="town2070-citizen-login-v1|"+challenge.challenge+"|"+usernameKey;
+ const key=await crypto.subtle.importKey("raw",derived,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(message)));
+ return {challenge:challenge.challenge,proof:Array.from(signature,b=>b.toString(16).padStart(2,"0")).join("")};
+}
 async function citizenLoginWithProof(username,password){
  if(!window.scrypt||typeof window.scrypt.scrypt!=="function")throw new Error("브라우저 보안 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
  const normalized=String(username||"").trim().normalize("NFKC").slice(0,24);
@@ -523,7 +538,7 @@ $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
   if(usernameCheckedValue!==form.username.value.trim())throw new Error("시민 아이디 중복 확인을 먼저 해 주세요.");
   if(nicknameCheckedValue!==nickname)throw new Error("닉네임 중복 확인을 먼저 해 주세요.");
   if(form.password.value!==form.passwordConfirm.value)throw new Error("시민 비밀번호가 서로 일치하지 않습니다.");
-  await citizenAuthRequest("register",{username:form.username.value,nickname,password:form.password.value});
+  const passwordData=await citizenPasswordVerifier(form.password.value);await citizenAuthRequest("register",{username:form.username.value,nickname,passwordSalt:passwordData.salt,passwordVerifier:passwordData.verifier});
   const registered={username:form.username.value,nickname,citizenshipType:"none",id:"가입 완료"};
   citizenAuthSwitch("login");$citizen("citizenLoginForm").username.value=registered.username;
   $citizen("citizenLoginError").textContent="가입을 축하합니다! 시민 로그인 화면에서 비밀번호를 입력해 로그인해 주세요.";
