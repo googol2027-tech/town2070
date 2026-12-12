@@ -315,7 +315,7 @@ function makeHistory(history) {
     )
     .map(item => ({
       name: cleanString(item.name, 40),
-      text: cleanString(item.text, 700)
+      text: cleanString(item.text, 450)
     }));
 }
 
@@ -429,7 +429,7 @@ const CITIZEN_CHAT_RESPONSE_SCHEMA = {
 
 async function createGeminiInteraction(ai, options) {
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       return await ai.interactions.create(options);
     } catch (error) {
@@ -439,7 +439,7 @@ async function createGeminiInteraction(ai, options) {
       const temporary = [429, 500, 502, 503, 504].includes(status) ||
         /high demand|overloaded|unavailable|temporarily|rate.?limit|\b503\b|\b429\b/i.test(detail);
       if (!temporary || attempt === 2) throw error;
-      const delay = 1000 * (2 ** attempt) + Math.floor(Math.random() * 400);
+      const delay = 500 * (attempt + 1) + Math.floor(Math.random() * 200);
       console.warn('Temporary Gemini failure; retrying:', { attempt: attempt + 1, status, delay });
       await new Promise(resolve => setTimeout(resolve, delay));
     }
@@ -460,7 +460,7 @@ async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZ
       },
       generation_config: {
         max_output_tokens: outputTokens,
-        thinking_level: 'medium'
+        thinking_level: 'low'
       }
     });
     return interaction.output_text || getText(interaction.steps?.at(-1)) || getText(interaction);
@@ -601,11 +601,11 @@ async function handler(req, res, env, request) {
       apiKey,
       httpOptions: {
         apiVersion: 'v1beta',
-        timeout: 55000,
+        timeout: 30000,
         retryOptions: {
-          attempts: 2,
-          initialDelay: 1000,
-          maxDelay: 3000,
+          attempts: 1,
+          initialDelay: 300,
+          maxDelay: 500,
           expBase: 2,
           jitter: 0.5
         }
@@ -697,7 +697,7 @@ ${message}`;
     }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
     const memoryPrompt = memoryInstructions(memoryState.context);
-    const speechPrompt = socialSpeechInstructions(citizens, body.visitorAge);
+
 
 
     /* 첫 대화 생성 */
@@ -761,7 +761,7 @@ ${openingSpeechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, Math.min(3600, Math.max(1200, openingCitizens.length * 400)), CITIZEN_OPENING_RESPONSE_SCHEMA);
+      const parsed = await generateJson(ai, prompt, Math.min(1500, Math.max(700, openingCitizens.length * 350)), CITIZEN_OPENING_RESPONSE_SCHEMA);
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -803,7 +803,8 @@ ${openingSpeechPrompt}
         )].slice(0, 12)
       : [];
 
-    const history = makeHistory(body.history);
+    const history = makeHistory(body.history).slice(-8);
+    const activeSpeechPrompt = socialSpeechInstructions(citizens.filter(c => active.includes(c.name)), body.visitorAge);
 
     const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 진행하는 대화 시뮬레이터입니다.
 
@@ -824,13 +825,13 @@ ${currentTime.text}
 - 현재 시간과 맞지 않는 활동을 현재 진행 중인 것처럼 말하지 마세요.
 
 [시민 데이터]
-${JSON.stringify(citizens, null, 2)}
+${JSON.stringify(citizens.filter(c => active.includes(c.name)))}
 
 ${relationshipPrompt}
 
 ${memoryPrompt}
 
-${speechPrompt}
+${activeSpeechPrompt}
 
 [현재 대화 참여 시민]
 ${JSON.stringify(active)}
@@ -866,7 +867,7 @@ ${message}
   ]
 }`;
 
-    const parsed = await generateJson(ai, prompt, 3600, CITIZEN_CHAT_RESPONSE_SCHEMA);
+    const parsed = await generateJson(ai, prompt, 1400, CITIZEN_CHAT_RESPONSE_SCHEMA);
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
