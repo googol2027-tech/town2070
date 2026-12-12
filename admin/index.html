@@ -1201,6 +1201,7 @@ async function initializeAdminAccess(){
    await load();
    startArchiveCommentBadgePolling();
    startInquiryUnreadBadgePolling();
+   startCitizenMessageBadgePolling();
   }catch(error){
    status("관리자 화면을 불러오지 못했습니다: "+error.message,true);
   }
