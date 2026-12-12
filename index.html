@@ -2241,6 +2241,7 @@ window.applyBookFontScale=function(reader){
 if(!window.__townBookNavigationBound){
  window.__townBookNavigationBound=true;
  document.addEventListener("click",event=>{
+   if(event.target.closest(".book-review"))return;
    if(event.target.closest("select,input,textarea,option,label,[contenteditable=true]"))return;
   const fs=event.target.closest("[data-book-fullscreen]");if(fs){const r=fs.closest("[data-book-reader]");const opening=!r.classList.contains("is-fullscreen");r.classList.toggle("is-fullscreen",opening);if(!opening){r.dataset.bookSpread="one";r.querySelectorAll("[data-book-spread-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.bookSpreadMode==="one")));}const zoomSurface=r.querySelector(".book-zoom-surface");if(zoomSurface){zoomSurface.style.transform="translate3d(0,0,0) scale(1)";delete r.dataset.bookZoomScale;delete r.dataset.bookZoomGesture;}r.classList.remove("book-controls-open");const ct=r.querySelector("[data-book-controls-toggle]");if(ct){ct.textContent="☷";ct.setAttribute("aria-expanded","false");}fs.textContent=opening?"×":"⛶";fs.setAttribute("aria-label",opening?"전체 화면 닫기":"전체 화면으로 보기");fs.title=opening?"전체 화면 닫기":"전체 화면으로 보기";window.goToBookPage(r,Number(r.dataset.currentPage)||0);return;}
   const controlsToggle=event.target.closest("[data-book-controls-toggle]");if(controlsToggle){const r=controlsToggle.closest("[data-book-reader]");const open=!r.classList.contains("book-controls-open");r.classList.toggle("book-controls-open",open);controlsToggle.setAttribute("aria-expanded",String(open));controlsToggle.textContent=open?"×":"☷";return;}
@@ -2306,6 +2307,7 @@ window.loadBookReview=async function(panel){
    (canParticipate&&!item.system_notice&&!item.is_private&&item.status!=="resolved"?'<button type="button" class="book-review-reply-trigger" data-review-reply="'+escReview(item.id)+'">답글 작성</button>':'')+
    '</div><div class="book-review-children"'+(children.length?' hidden':'')+'>'+children.map((child,index)=>render(child,depth+1,item,index+1)).join("")+'</div></article>';
   };
+  panel.__renderReviewComment=render;
   list.innerHTML=(byParent.get("")||[]).map(item=>render(item)).join("")||'<div class="book-review-note">아직 등록된 검수 의견이 없습니다.</div>';
   return comments;
  }catch(e){panel.dataset.loaded="0";list.textContent=e.message||"댓글을 불러오지 못했습니다.";}finally{panel.dataset.loading="0";}
@@ -2358,19 +2360,16 @@ if(!window.__townArchiveReviewBound){
     const r=await fetch("/api/admin?action=archive-comment",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:panel.dataset.type,itemId:panel.dataset.itemId,page:Number(panel.dataset.page),visitorId:getArchiveVisitorId(),comment,parentId}),signal:AbortSignal.timeout(20000)});
     const d=await r.json();if(!r.ok)throw new Error(d.error||"답글을 등록하지 못했습니다.");
     if(d.parentId!==parentId)throw new Error("서버에 답글의 부모 댓글 연결이 저장되지 않았습니다. 답글은 별도 댓글로 처리하지 않았습니다.");
-    const refreshed=await reload(panel);
-    const savedReply=refreshed?.find(item=>item.id===d.id);
-    if(!savedReply||savedReply.parent_id!==parentId)throw new Error("저장된 답글의 부모 댓글 연결을 다시 확인하지 못했습니다.");
-    let parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
-    while(parent){
-     const children=parent.querySelector(":scope > .book-review-children"),toggle=parent.querySelector(":scope > .book-review-reply-content .book-review-thread-toggle");
-     if(children)children.hidden=false;
-     if(toggle){toggle.setAttribute("aria-expanded","true");updateReviewThreadLabel(toggle,true);}
-     const ancestorContainer=parent.parentElement?.closest(".book-review-children");
-     if(!ancestorContainer)break;
-     ancestorContainer.hidden=false;
-     parent=ancestorContainer.parentElement?.closest("[data-review-id]")||null;
-    }
+    if(!d.comment||d.comment.parent_id!==parentId)throw new Error("저장된 답글의 부모 댓글 연결이 확인되지 않았습니다.");
+    const parent=[...panel.querySelectorAll("[data-review-id]")].find(el=>el.dataset.reviewId===parentId);
+    const children=parent?.querySelector(":scope > .book-review-children");
+    if(!parent||!children||typeof panel.__renderReviewComment!=="function")throw new Error("답글을 표시할 부모 댓글 영역을 찾지 못했습니다. 새로고침 후 확인해 주세요.");
+    const depth=parent.classList.contains("book-review-reply")?2:1;
+    children.hidden=false;
+    children.insertAdjacentHTML("beforeend",panel.__renderReviewComment(d.comment,depth,parent));
+    const toggle=parent.querySelector(":scope > .book-review-reply-content .book-review-thread-toggle");
+    if(toggle){toggle.dataset.reviewCount=String(Number(toggle.dataset.reviewCount||0)+1);toggle.setAttribute("aria-expanded","true");updateReviewThreadLabel(toggle,true);}
+    const form=replySend.closest("[data-review-reply-form]");if(form)form.remove();
     const status=panel.querySelector("[data-review-status]");if(status)status.textContent="답글이 등록되었습니다.";
    }catch(e){const status=panel?.querySelector("[data-review-status]");if(status)status.textContent=e.message||"답글 등록에 실패했습니다.";else alert(e.message);}
    finally{replySend.disabled=false;replySend.textContent="답글 등록";}
@@ -3443,6 +3442,7 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
     distance:Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY)};
   }
   document.addEventListener("touchstart",function(event){
+   if(event.target.closest&&event.target.closest(".book-review,button,a,input,textarea,select,[role=button],[contenteditable=true]"))return;
    const reader=event.target.closest&&event.target.closest(".book-reader.is-fullscreen");
    if(!reader||!window.matchMedia("(max-width: 700px)").matches)return;
    let state=states.get(reader);
@@ -3486,6 +3486,7 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
    }
   },{passive:false});
   document.addEventListener("touchend",function(event){
+   if(event.target.closest&&event.target.closest(".book-review,button,a,input,textarea,select,[role=button],[contenteditable=true]"))return;
    const reader=event.target.closest&&event.target.closest(".book-reader.is-fullscreen");
    if(!reader)return;
    const state=states.get(reader);if(!state)return;
@@ -3498,6 +3499,7 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
    }
   },{passive:true});
   document.addEventListener("click",function(event){
+   if(event.target.closest&&event.target.closest(".book-review,button,a,input,textarea,select,[role=button],[contenteditable=true]"))return;
    const reader=event.target.closest&&event.target.closest(".book-reader");
    if(reader&&reader.dataset.bookZoomGesture==="1"){
     event.preventDefault();event.stopImmediatePropagation();delete reader.dataset.bookZoomGesture;
@@ -4099,6 +4101,15 @@ html body .book-review-list .book-review-thread-toggle[aria-expanded="true"] .bo
 .book-review .book-review-children::before,.book-review .book-review-children::after,.book-review-reply::before,.book-review-reply::after,.book-review-reply-connector{display:none!important;content:none!important;border:0!important;background:none!important;}
 .book-review .book-review-reply{border:0!important;border-left:0!important;box-shadow:none!important;}
 .book-review button{-webkit-tap-highlight-color:transparent;}
+
+/* 검수 댓글 인터랙션은 책 페이지 넘김·핀치줌과 완전히 분리 */
+.book-review,.book-review *{touch-action:pan-y!important;-webkit-tap-highlight-color:transparent;}
+.book-review button,.book-review textarea,.book-review input{position:relative;z-index:2;pointer-events:auto!important;}
+.book-review-children{display:block;margin:7px 0 0 18px!important;padding:0!important;border:0!important;border-left:0!important;box-shadow:none!important;background:none!important;}
+.book-review-children[hidden]{display:none!important;}
+.book-review-children>.book-review-reply{margin:0!important;padding:8px 10px!important;border:0!important;border-left:0!important;box-shadow:none!important;background:transparent!important;}
+.book-review-children::before,.book-review-children::after,.book-review-reply::before,.book-review-reply::after,.book-review-reply-connector{display:none!important;content:none!important;border:0!important;background:none!important;}
+.book-review .book-review-reply{border:0!important;border-left:0!important;box-shadow:none!important;}
 </style>
 
 <script src="/city-sim.js" defer></script>
