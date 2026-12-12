@@ -146,7 +146,7 @@ const changeResponse = await post("password-change", {
 }, sessionCookie);
 assert.equal(changeResponse.status, 200, "password change must verify the current password without server scrypt");
 assert.equal(account.token_version, 2);
-assert.match(account.password_hash, /^scrypt-encrypted\\$1\\$/);
+assert.match(account.password_hash, /^scrypt-encrypted\$1\$/);
 
 const newLoginChallenge = await (await post("login-challenge", { username })).json();
 const newPasswordProof = await makeProof(nextPassword, newLoginChallenge);
@@ -167,4 +167,4 @@ const deleteResponse = await post("delete-account", { challenge: deleteChallenge
 assert.equal(deleteResponse.status, 200, "account deletion must require and accept a fresh password proof");
 assert.equal(account.deleted, true);
 
-process.stdout.write("Citizen registration-compatible verifier, password change, delete proof, and cross-action replay protection: PASS\\n");
+process.stdout.write("Citizen registration-compatible verifier, password change, delete proof, and cross-action replay protection: PASS\n");
