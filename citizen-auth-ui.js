@@ -496,10 +496,26 @@ try{
 }catch(error){console.warn("저장된 시민 아이디를 불러올 수 없습니다.",error);}
 $citizen("citizenRememberUsername").addEventListener("change",persistCitizenUsername);
 $citizen("citizenLoginUsername").addEventListener("input",()=>{if($citizen("citizenRememberUsername").checked)persistCitizenUsername();});
+
+async function citizenLoginWithProof(username,password){
+ if(!window.scrypt||typeof window.scrypt.scrypt!=="function")throw new Error("브라우저 보안 모듈을 불러오지 못했습니다. 페이지를 새로고침해 주세요.");
+ const normalized=String(username||"").trim().normalize("NFKC").slice(0,24);
+ const challenge=await citizenAuthRequest("login-challenge",{username:normalized});
+ const encoder=new TextEncoder();
+ const derived=await window.scrypt.scrypt(encoder.encode(String(password)),encoder.encode(challenge.salt),challenge.N,challenge.r,challenge.p,challenge.dkLen,progress=>{
+  $citizen("citizenLoginError").textContent="브라우저에서 비밀번호 보안 확인 중… "+Math.round(progress*100)+"%";
+ });
+ const usernameKey=normalized.toLocaleLowerCase("ko-KR");
+ const message="town2070-citizen-login-v1|"+challenge.challenge+"|"+usernameKey;
+ const key=await crypto.subtle.importKey("raw",derived,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode(message)));
+ const proof=Array.from(signature,b=>b.toString(16).padStart(2,"0")).join("");
+ return citizenAuthRequest("login",{username:normalized,challenge:challenge.challenge,proof});
+}
 $citizen("citizenLoginForm").addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),error=$citizen("citizenLoginError");button.disabled=true;error.textContent="";
  persistCitizenUsername();
- try{const data=await citizenAuthRequest("login",{username:form.username.value,password:form.password.value});form.password.value="";citizenAuthDialog.close();await refreshCitizenAccount();if(typeof window.refreshLoadedBookReviews==="function")window.refreshLoadedBookReviews();}
+ try{const data=await citizenLoginWithProof(form.username.value,form.password.value);form.password.value="";citizenAuthDialog.close();await refreshCitizenAccount();if(typeof window.refreshLoadedBookReviews==="function")window.refreshLoadedBookReviews();}
  catch(e){error.textContent=e.message;}finally{button.disabled=false;}
 });
 $citizen("citizenRegisterForm").addEventListener("submit",async event=>{
