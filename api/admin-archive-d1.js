@@ -68,18 +68,20 @@ export default async function handleAdminArchiveComments(request,env){
    return row?json({success:true,comment:row,message:"TOWN 2070 공식 답글을 등록하고 처리 완료했습니다."}):json({error:"댓글을 찾을 수 없습니다."},404);
   }
   if(action==="archive-comment-admin-delete"){
-   const selected=await env.DB.prepare("SELECT id,owner_account_id,author_name,comment,item_type,item_id,page_number FROM archive_comments WHERE id=?").bind(id).first();
+   const selected=await env.DB.prepare("SELECT id,parent_id,owner_account_id,author_name,comment,item_type,item_id,page_number FROM archive_comments WHERE id=?").bind(id).first();
    if(!selected)return json({error:"댓글을 찾을 수 없습니다."},404);
    const now=new Date().toISOString(),notificationId=crypto.randomUUID();
    const statements=[];
+   // Deleting a root comment notifies only the root author's account.
+   // Replies and deeper descendants are removed as part of the same thread.
    if(selected.owner_account_id){
     const book=selected.item_type==="library"?"디지털 도서관 도서": "시민 간행물";
-    const body="TOWN 2070 디지털 아카이브 검수 댓글 삭제 안내\n\n회원님이 작성하신 "+book+" 검수 의견이 관리자에 의해 삭제되었습니다.\n\n삭제된 의견: "+String(selected.comment||"").slice(0,700)+"\n\n이 메시지는 안내 전용이며 답장을 받을 수 없습니다.";
+    const body="TOWN 2070 디지털 아카이브 검수 댓글 삭제 안내\n\n회원님이 작성하신 "+book+" 검수 의견이 관리자에 의해 삭제되었습니다.\n\n삭제된 의견: "+String(selected.comment||"").slice(0,700)+"\n\n해당 원댓글에 연결된 모든 답글과 대댓글도 함께 삭제되었습니다.\n\n이 메시지는 안내 전용이며 답장을 받을 수 없습니다.";
     statements.push(env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,source_comment_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,?, 'admin','archive_comment_deleted',?,?,?)").bind(notificationId,selected.owner_account_id,id,"검수 댓글 삭제 안내",body,now));
    }
-   statements.push(env.DB.prepare("DELETE FROM archive_comments WHERE id=?").bind(id));
+   statements.push(env.DB.prepare("WITH RECURSIVE thread_ids(id) AS (SELECT id FROM archive_comments WHERE id=? UNION ALL SELECT child.id FROM archive_comments child JOIN thread_ids parent ON child.parent_id=parent.id) DELETE FROM archive_comments WHERE id IN (SELECT id FROM thread_ids)").bind(id));
    await env.DB.batch(statements);
-   return json({deleted:true,id,notificationCreated:Boolean(selected.owner_account_id),message:"댓글을 삭제하고 작성자에게 안내 메시지를 보냈습니다."});
+   return json({deleted:true,id,notificationCreated:Boolean(selected.owner_account_id),deletedThread:true,notificationRecipient: selected.owner_account_id||null,message:"댓글과 그 아래 모든 답글을 삭제하고 해당 댓글 작성자에게 안내 메시지를 보냈습니다."});
   }
   return json({error:"지원하지 않는 댓글 관리 작업입니다."},404);
  }catch(error){console.error("D1 admin archive comment error:",error?.message||error);return json({error:"댓글 관리 중 서버 오류가 발생했습니다."},500);}
