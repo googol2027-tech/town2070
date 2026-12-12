@@ -2286,7 +2286,7 @@ window.loadBookReview=async function(panel){
   const render=(item,depth=0,parentItem=null,replyNumber=0)=>{
    const children=byParent.get(item.id)||[];
    return '<article class="book-review-comment'+(depth?' book-review-reply':'')+'" data-review-id="'+escReview(item.id)+'">'+
-   '<small>'+(depth&&parentItem?'<span class="book-review-reply-number">답글'+replyNumber+'</span><span class="book-review-reply-to">@'+escReview(parentItem.author_name)+'</span>':'')+
+   '<small>' +
    (item.author_avatar?'<img class="book-review-avatar" src="'+escReview(item.author_avatar)+'" alt="">':'')+
    (item.author_profile_username?'<span>'+escReview(item.author_name)+'</span>':escReview(item.author_name))+
    (item.author_profile_username==='__town2070_system_deleted__'||item.author_profile_username==='__town2070_system_resolved__'?' <span class="book-review-citizen">TOWN 2070</span>':item.citizenship_type==='special'?' <span class="book-review-citizen special">특별시민</span>':item.citizenship_type==='general'?' <span class="book-review-citizen">일반시민</span>':item.citizenship_type==='none'?' <span class="book-review-citizen">예비시민</span>':item.citizenship_type==='deleted'?' <span class="book-review-citizen">탈퇴 시민</span>':' · 방문자')+
@@ -3592,6 +3592,114 @@ html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--b
 .book-review-reply-to{font-weight:700;color:#527481}
 .book-review-reply-number{font-size:9px;color:#71818a}
 .book-review-thread-toggle{margin:5px 7px 0 0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;cursor:pointer}
+
+/* Final desktop spread: hidden pages must remain hidden despite the flex page rule. */
+@media(min-width:701px){
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+    display:block!important;
+    flex:1 1 0!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:hidden!important;
+    padding:0!important;
+    margin:0!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface{
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+    transform-origin:0 0;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page{
+    display:block!important;
+    flex:0 0 50%!important;
+    width:50%!important;
+    min-width:0!important;
+    max-width:50%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page[hidden]{
+    display:none!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page:not([hidden]){
+    flex:0 0 50%!important;
+  }
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page>.book-paper,
+  html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page>.book-paper>.book-page-inner{
+    width:100%!important;
+    max-width:none!important;
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+  }
+}
+
+/* Reply hierarchy: one small ㄴ marker, with author and text aligned to its right. */
+.book-review-children{
+  margin:7px 0 0 0!important;
+  padding:0!important;
+  border:0!important;
+}
+.book-review-children[hidden]{display:none!important}
+.book-review-children>.book-review-reply{
+  position:relative!important;
+  display:block!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:7px 0 0 0!important;
+  padding:2px 0 2px 23px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-sizing:border-box!important;
+}
+.book-review-children>.book-review-reply::before{
+  content:"ㄴ"!important;
+  position:absolute!important;
+  left:0!important;
+  top:0!important;
+  width:18px!important;
+  height:auto!important;
+  border:0!important;
+  color:#7896a2!important;
+  font-size:15px!important;
+  font-weight:700!important;
+  line-height:1.5!important;
+}
+.book-review-children>.book-review-reply>small{
+  display:flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  margin:0 0 3px!important;
+  color:#687772!important;
+}
+.book-review-children>.book-review-reply>.book-review-text{
+  margin:0!important;
+  padding:0!important;
+  color:#353b37!important;
+}
+.book-review-children>.book-review-reply>.book-review-children{
+  margin:6px 0 0 0!important;
+  padding:0 0 0 12px!important;
+}
 </style>
 
 </body>
