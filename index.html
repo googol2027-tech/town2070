@@ -3597,6 +3597,12 @@ html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--b
 .book-review-reply-number{font-size:9px;color:#71818a}
 .book-review-thread-toggle{margin:5px 7px 0 0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;cursor:pointer}
 
+/* Hidden pages stay hidden in both inline and fullscreen two-page mode. */
+@media(min-width:701px){
+  html body .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page[hidden]{
+    display:none!important;
+  }
+}
 /* Final desktop spread: hidden pages must remain hidden despite the flex page rule. */
 @media(min-width:701px){
   html body .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
