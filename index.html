@@ -4277,5 +4277,19 @@ html body [data-book-reader] .book-page :is(a,button,[role="button"]):focus{
 
 
 
+
+<style id="town2070-review-reply-glyph-fix-final">
+/* 기존에 렌더링된 검수 답글에도 적용: 후속 스타일보다 마지막에 선언 */
+html body .book-review-list article.book-review-reply-branch,
+html body .book-review-list article.book-review-reply-branch.book-review-reply,
+html body .book-review-list .book-review-children>.book-review-reply{
+  padding-left:0!important;margin-left:0!important;
+}
+html body .book-review-list article.book-review-reply-branch::before,
+html body .book-review-list .book-review-children>.book-review-reply::before,
+html body .book-review-list article.book-review-reply-branch .book-review-reply-connector{
+  content:none!important;display:none!important;border:0!important;background:none!important;
+}
+</style>
 </body>
 </html>
