@@ -3421,54 +3421,169 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
     event.preventDefault();event.stopImmediatePropagation();delete reader.dataset.bookZoomGesture;
    }
   <style id="TOWN2070_READER_SPREAD_SCALE_FIX">
-/* Desktop two-page reader: the two actual page articles are children of .book-zoom-surface. */
+/* Desktop book spread: one landscape spread, split into two equal facing pages. */
 @media(min-width:701px){
   .book-reader[data-book-spread="two"] .book-reader-pages{
-    display:block!important;width:100%!important;height:clamp(520px,72vh,860px)!important;
-    min-height:520px!important;max-height:none!important;overflow:hidden!important;box-sizing:border-box!important;
+    display:block!important;
+    width:100%!important;
+    height:clamp(520px,72vh,860px)!important;
+    min-height:520px!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
   }
   .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
-    flex:1 1 auto!important;height:auto!important;min-height:0!important;
+    flex:1 1 0!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface{
-    display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;justify-content:stretch!important;
-    gap:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;box-sizing:border-box!important;
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    gap:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    transform:translate3d(0,0,0) scale(1)!important;
+    box-sizing:border-box!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page{
-    display:block;flex:0 0 50%!important;width:50%!important;max-width:50%!important;min-width:0!important;
-    height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;
-    overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important;scrollbar-gutter:stable;
+    display:block!important;
+    position:relative!important;
+    flex:0 0 50%!important;
+    width:50%!important;
+    min-width:0!important;
+    max-width:50%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper{
-    display:block!important;width:100%!important;height:auto!important;min-width:0!important;margin:0!important;box-sizing:border-box!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:100%!important;
+    min-height:0!important;
+    margin:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
   }
   .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
-    display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:0!important;
-    max-width:none!important;margin:0!important;padding:clamp(14px,2vw,30px)!important;box-sizing:border-box!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    max-width:none!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:clamp(18px,2.2vw,34px)!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
   }
-  .book-reader[data-book-spread="two"] .book-page-copy{min-height:0!important;flex:0 0 auto!important}
+  .book-reader[data-book-spread="two"] .book-zoom-surface>.book-page .book-page-copy{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    box-sizing:border-box!important;
+  }
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-reader-pages{
+    flex:1 1 0!important;
+    height:auto!important;
+    min-height:0!important;
+  }
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper,
+  .book-reader.is-fullscreen[data-book-spread="two"] .book-zoom-surface>.book-page>.book-paper>.book-page-inner{
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
 }
-/* Mobile remains single-page and retains its existing layout. */
+/* Mobile: do not apply the desktop facing-page geometry. */
 @media(max-width:700px){
   .book-reader[data-book-spread="two"] .book-reader-pages{display:block!important;width:100%!important}
-  .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important}
-  .book-reader[data-book-spread="two"] .book-page{width:100%!important}
+  .book-reader[data-book-spread="two"] .book-zoom-surface{display:block!important;width:100%!important;height:auto!important}
+  .book-reader[data-book-spread="two"] .book-page{width:100%!important;max-width:100%!important}
 }
-/* Apply the selected scale to the rendered text in both reader modes. */
+/* Selected font scale remains desktop-only; mobile typography keeps its existing rules. */
 html body .book-reader .book-page-copy{font-size:calc(var(--book-font-base,clamp(18px,1.7vw,22px))*var(--book-font-scale,1))!important}
 html body .book-reader[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(14px,1.05vw,17px)}
 html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:clamp(16px,1.45vw,20px)}
 html body .book-reader.is-fullscreen[data-book-spread="two"] .book-page-copy{--book-font-base:clamp(16px,1.25vw,19px)}
 @media(max-width:700px){
-  html body .book-reader .book-page-copy{--book-font-base:17px}
-  html body .book-reader.is-fullscreen .book-page-copy{--book-font-base:15px}
+  html body .book-reader .book-page-copy{font-size:revert!important}
 }
-/* Nested review replies: the vertical rail and short horizontal branch form an L connector. */
-.book-review-children{position:relative;margin:6px 0 0 18px!important;padding:0 0 0 18px!important;border-left:2px solid #7896a2!important}
+/* Reply cards keep their existing width. Draw the L-shaped reply marker inside each card. */
+.book-review-children{
+  position:relative!important;
+  width:auto!important;
+  max-width:100%!important;
+  margin:6px 0 0!important;
+  padding:0!important;
+  border:0!important;
+  box-sizing:border-box!important;
+}
 .book-review-children:empty{display:none}
-.book-review-children>.book-review-reply{position:relative;margin:0!important;padding:8px 10px!important;background:transparent!important;border:0!important}
-.book-review-children>.book-review-reply::before{content:"";position:absolute;left:-20px;top:18px;width:18px;border-top:2px solid #7896a2}
-.book-review-reply{min-width:0;overflow-wrap:anywhere}
+.book-review-children>.book-review-reply{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:6px 0 0!important;
+  padding:9px 10px 9px 34px!important;
+  border:1px solid #cbd9df!important;
+  border-left:3px solid #7896a2!important;
+  border-radius:7px!important;
+  background:#f4f7f8!important;
+  box-sizing:border-box!important;
+  overflow-wrap:anywhere!important;
+}
+.book-review-children>.book-review-reply::before{
+  content:"";
+  position:absolute;
+  left:12px;
+  top:10px;
+  width:12px;
+  height:14px;
+  border-left:2px solid #7896a2;
+  border-bottom:2px solid #7896a2;
+  border-bottom-left-radius:2px;
+  pointer-events:none;
+}
+.book-review-children>.book-review-reply>small,
+.book-review-children>.book-review-reply>.book-review-text,
+.book-review-children>.book-review-reply>.book-review-actions,
+.book-review-children>.book-review-reply>.book-review-thread-toggle,
+.book-review-children>.book-review-reply>.book-review-reply-trigger{
+  margin-left:0!important;
+}
+.book-review-children>.book-review-reply>.book-review-children{
+  margin:7px 0 0!important;
+  padding:0!important;
+}
 .book-review-reply-to{font-weight:700;color:#527481}
 .book-review-reply-number{font-size:9px;color:#71818a}
 .book-review-thread-toggle{margin:5px 7px 0 0;border:0;background:transparent;color:#527481;font:inherit;font-size:10px;cursor:pointer}
