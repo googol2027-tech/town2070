@@ -3427,9 +3427,15 @@ if(deleteInquiryButton)deleteInquiryButton.addEventListener("click",async()=>{
    The reader-pages element contains only that zoom surface, so the spread belongs here. */
 @media(min-width:701px){
   .archive-reader-details,
-  .archive-reader-details>.book-reader,
   .book-reader[data-book-spread="two"] .book-reader-pages{
     display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+  /* Keep the fullscreen reader's own display:flex rule in control. */
+  .archive-reader-details>.book-reader{
     width:100%!important;
     max-width:none!important;
     min-width:0!important;
