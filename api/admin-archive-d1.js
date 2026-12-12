@@ -52,8 +52,18 @@ export default async function handleAdminArchiveComments(request,env){
    return row?json({success:true,comment:row,message:"TOWN 2070 공식 답글을 등록하고 처리 완료했습니다."}):json({error:"댓글을 찾을 수 없습니다."},404);
   }
   if(action==="archive-comment-admin-delete"){
-   const row=await env.DB.prepare("DELETE FROM archive_comments WHERE id=? RETURNING id").bind(id).first();
-   return row?json({deleted:true,id,notificationCreated:false,message:"댓글을 삭제했습니다. 방문자 계정 알림 기능은 제공하지 않습니다."}):json({error:"댓글을 찾을 수 없습니다."},404);
+   const selected=await env.DB.prepare("SELECT id,owner_account_id,author_name,comment,item_type,item_id,page_number FROM archive_comments WHERE id=?").bind(id).first();
+   if(!selected)return json({error:"댓글을 찾을 수 없습니다."},404);
+   const now=new Date().toISOString(),notificationId=crypto.randomUUID();
+   const statements=[];
+   if(selected.owner_account_id){
+    const book=selected.item_type==="library"?"디지털 도서관 도서": "시민 간행물";
+    const body="TOWN 2070 디지털 아카이브 검수 댓글 삭제 안내\n\n회원님이 작성하신 "+book+" 검수 의견이 관리자에 의해 삭제되었습니다.\n\n삭제된 의견: "+String(selected.comment||"").slice(0,700)+"\n\n이 메시지는 안내 전용이며 답장을 받을 수 없습니다.";
+    statements.push(env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,'admin','archive_comment_deleted',?,?,?)").bind(notificationId,selected.owner_account_id,"검수 댓글 삭제 안내",body,now));
+   }
+   statements.push(env.DB.prepare("DELETE FROM archive_comments WHERE id=?").bind(id));
+   await env.DB.batch(statements);
+   return json({deleted:true,id,notificationCreated:Boolean(selected.owner_account_id),message:"댓글을 삭제하고 작성자에게 안내 메시지를 보냈습니다."});
   }
   return json({error:"지원하지 않는 댓글 관리 작업입니다."},404);
  }catch(error){console.error("D1 admin archive comment error:",error?.message||error);return json({error:"댓글 관리 중 서버 오류가 발생했습니다."},500);}
