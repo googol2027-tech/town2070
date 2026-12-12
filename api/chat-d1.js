@@ -642,8 +642,8 @@ ${message}`;
         store: false,
         input: prompt,
         generation_config: {
-          max_output_tokens: 800,
-          thinking_level: 'medium'
+          max_output_tokens: 550,
+          thinking_level: 'low'
         }
       });
 
