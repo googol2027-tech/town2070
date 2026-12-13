@@ -225,7 +225,19 @@ async function loadServiceUsage(){
    Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","현재 테이블 레코드 수")).join("")+
    usageMetric("전체 레코드",statsNum(db.totalRows||0)+"건","표시된 테이블 합계")+
    usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
-  const gemDetails=usageMetric("사용량","Google AI Studio에서 확인","모델별 RPM·TPM·일일 요청 한도는 계정에 따라 다름")+usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 사용량");
+  const gemFeatureDetails=(gem.byFeature||[]).map(item=>usageMetric(item.name,statsNum(item.requests||0)+"회 호출 · "+statsNum(item.total_tokens||0)+" 토큰","성공 "+statsNum(item.successes||0)+"회 / 실패 "+statsNum(item.failures||0)+"회")).join("");
+  const gemModelDetails=(gem.byModel||[]).map(item=>usageMetric(item.name,statsNum(item.requests||0)+"회 · "+statsNum(item.total_tokens||0)+" 토큰","입력 "+statsNum(item.input_tokens||0)+" / 출력 "+statsNum(item.output_tokens||0))).join("");
+  const gemDetails=usageMetric("오늘 호출 수",statsNum(gem.todayRequests||0)+"회","한국 시간 기준")+
+   usageMetric("최근 30일 호출 수",statsNum(gem.requests||0)+"회","성공 "+statsNum(gem.successes||0)+"회 / 실패 "+statsNum(gem.failures||0)+"회")+
+   usageMetric("최근 30일 입력 토큰",statsNum(gem.inputTokens||0)+"개","TOWN 2070이 전송한 입력량")+
+   usageMetric("최근 30일 출력 토큰",statsNum(gem.outputTokens||0)+"개","Gemini가 생성한 출력량")+
+   usageMetric("최근 30일 전체 토큰",statsNum(gem.totalTokens||0)+"개","응답 사용량 메타데이터 기준")+
+   usageMetric("토큰 정보 미제공 호출",statsNum(gem.unknownTokenCalls||0)+"회","Google 응답에 토큰 정보가 없어 토큰 합계에서 제외")+
+   (gemFeatureDetails?'<div style="padding-top:8px"><strong>기능별 호출량</strong>'+gemFeatureDetails+'</div>':"")+
+   (gemModelDetails?'<div style="padding-top:8px"><strong>모델별 호출량</strong>'+gemModelDetails+'</div>':"")+
+   usageMetric("집계 기간",gem.fromDate||"추적 시작 전")+" ~ "+usageEscape(gem.today||"")+
+   '<p class="muted">이 통계는 TOWN 2070 내부 호출량이며, 추적 적용 이전 사용량은 포함하지 않습니다. Google 프로젝트 전체 사용량·RPM·TPM·일일 쿼터 잔여량은 공식 대시보드에서 확인하세요.</p>'+
+   usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 전체 사용량 및 한도");
   box.innerHTML=usageCard("Cloudflare Workers",cf,cfDetails)+usageCard("Cloudflare D1",db,dbDetails)+usageCard("Gemini API",gem,gemDetails);
   updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 새로고침 시 D1 저장 공간·이미지 용량·테이블 건수를 다시 측정";
  }catch(error){
