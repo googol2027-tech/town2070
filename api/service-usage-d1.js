@@ -47,7 +47,7 @@ async function cloudflareAnalytics(env){
   if(!account)return {status:"error",message:"Cloudflare 계정 분석 데이터를 찾지 못했습니다."};
   let usageModel="unknown";
   try{
-   const modelResponse=await fetch("https://api.cloudflare.com/client/v4/accounts/020d0cda3b248cd5b9e8324cd83b5c9c/workers/scripts/town2070/usage-model",{headers:{"authorization":"Bearer "+token,"accept":"application/json"},signal:AbortSignal.timeout(5000)});
+   const modelResponse=await fetch("https://api.cloudflare.com/client/v4/accounts/020d0cda3b248cd5b9e8324cd83b5c9c/workers/scripts/town2070/usage-model",{headers:{"authorization":"Bearer "+token,"accept":"application/json","content-type":"application/json"},signal:AbortSignal.timeout(5000)});
    if(modelResponse.ok){const modelPayload=await modelResponse.json();usageModel=modelPayload.result?.usage_model||"unknown";}
   }catch{}
   let d1AccountStorageBytes=null,d1DatabaseCount=null;
