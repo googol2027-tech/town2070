@@ -9,6 +9,7 @@ import d1CitizenHandler from "./api/citizen-d1.js";
 import d1CitizenMessagesHandler from "./api/citizen-messages-d1.js";
 import d1LikeHandler from "./api/like-d1.js";
 import d1ChatHandler from "./api/chat-d1.js";
+// Keep the Gemini SDK out of ordinary request startup; generation modules load it lazily.
 import d1FeedHandler, { runFeedGeneration } from "./api/feed-d1.js";
 import d1AdminCitizenHandler from "./api/admin-citizen-d1.js";
 import { runPublicationGeneration } from "./api/publication-d1.js";
