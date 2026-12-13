@@ -1,4 +1,3 @@
-import { GoogleGenAI } from "@google/genai";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
 const iso=()=>new Date().toISOString();
@@ -40,7 +39,7 @@ ${JSON.stringify(history.events,null,2)}
 반드시 JSON만 출력하세요.
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
 event는 반드시 객체 또는 null입니다.`;
-  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
+  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const {GoogleGenAI}=await import("@google/genai");const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
   const interaction=await ai.interactions.create({
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
    response_format:{type:"text",mime_type:"application/json",schema:{
