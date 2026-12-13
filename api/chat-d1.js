@@ -1,3 +1,4 @@
+import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 
 import { recordConversation } from './citizen-d1.js';
 import { contentViolation } from '../lib/content-moderation.js';
@@ -437,11 +438,11 @@ const CITIZEN_CHAT_RESPONSE_SCHEMA = {
   required: ['participants', 'replies']
 };
 
-async function createGeminiInteraction(ai, options) {
+async function createGeminiInteraction(ai, options, env, feature) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await ai.interactions.create(options);
+      return await trackGeminiInteraction(env, ai, options, feature);
     } catch (error) {
       lastError = error;
       const status = Number(error?.status || error?.statusCode || error?.code || error?.response?.status || 0);
@@ -457,7 +458,7 @@ async function createGeminiInteraction(ai, options) {
   throw lastError;
 }
 
-async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZEN_CHAT_RESPONSE_SCHEMA) {
+async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZEN_CHAT_RESPONSE_SCHEMA, env, feature = 'citizen_chat') {
   const request = async (input, outputTokens) => {
     const interaction = await createGeminiInteraction(ai,{
       model: 'gemini-3.5-flash-lite',
@@ -472,7 +473,7 @@ async function generateJson(ai, prompt, maxTokens = 1200, responseSchema = CITIZ
         max_output_tokens: outputTokens,
         thinking_level: 'low'
       }
-    });
+    }, env, feature);
     return interaction.output_text || getText(interaction.steps?.at(-1)) || getText(interaction);
   };
 
@@ -651,7 +652,7 @@ ${body.citizen.slice(0, 1500)}
 [방문자 메시지]
 ${message}`;
 
-      const interaction = await ai.interactions.create({
+      const interaction = await trackGeminiInteraction(env, ai, {
         model: 'gemini-3.5-flash-lite',
         store: false,
         input: prompt,
@@ -659,7 +660,7 @@ ${message}`;
           max_output_tokens: 550,
           thinking_level: 'low'
         }
-      });
+      }, 'legacy_citizen_chat');
 
       const answer =
         getText(interaction.steps?.at(-1)) ||
@@ -775,7 +776,7 @@ ${openingSpeechPrompt}
   ]
 }`;
 
-      const parsed = await generateJson(ai, prompt, Math.min(1500, Math.max(700, openingCitizens.length * 350)), CITIZEN_OPENING_RESPONSE_SCHEMA);
+      const parsed = await generateJson(ai, prompt, Math.min(1500, Math.max(700, openingCitizens.length * 350)), CITIZEN_OPENING_RESPONSE_SCHEMA, env, 'citizen_opening');
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -881,7 +882,7 @@ ${message}
   ]
 }`;
 
-    const parsed = await generateJson(ai, prompt, 1400, CITIZEN_CHAT_RESPONSE_SCHEMA);
+    const parsed = await generateJson(ai, prompt, 1400, CITIZEN_CHAT_RESPONSE_SCHEMA, env, 'citizen_conversation');
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
