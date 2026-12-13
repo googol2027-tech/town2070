@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -42,12 +43,12 @@ async function aiAnswer(env, item) {
     "문의 항목: " + item.category, "제목: " + item.title, "내용: " + item.message
   ].join("\n\n");
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const interaction = await ai.interactions.create({
+  const interaction = await trackGeminiInteraction(env, ai, {
     model: "gemini-3.5-flash-lite",
     store: false,
     input,
     generation_config: { max_output_tokens: 700, thinking_level: "low" }
-  });
+  }, "admin_inquiry");
   const answer = String(interaction.output_text || interaction.steps?.map(step =>
     (step.content || []).map(part => part.text || "").join("")
   ).join("\n") || "").trim();
