@@ -7,6 +7,9 @@
     "nodejs_compat",
     "nodejs_compat_populate_process_env"
   ],
+  "cache": {
+    "enabled": true
+  },
   "d1_databases": [
     {
       "binding": "DB",
