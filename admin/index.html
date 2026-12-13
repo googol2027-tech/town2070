@@ -198,23 +198,35 @@ function usageMetric(label,value,note){
  return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="muted">'+usageEscape(label)+'</div><strong>'+usageEscape(value)+'</strong>'+(note?'<div class="muted">'+usageEscape(note)+'</div>':"")+'</div>';
 }
 function usageLink(url,label){return '<p><a href="'+usageEscape(url)+'" target="_blank" rel="noopener noreferrer">'+usageEscape(label)+' ↗</a></p>';}
+function usageBytes(value){const n=Number(value||0);if(n<1024)return n.toLocaleString("ko-KR")+" B";const units=["KB","MB","GB","TB"];let v=n/1024,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++;}return v.toFixed(v>=100?0:1)+" "+units[i];}
+function usageBar(label,used,limit){
+ const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0;
+ return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+usageBytes(amount)+' / '+usageBytes(maximum)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용</div></div>';
+}
 async function loadServiceUsage(){
  const box=$("serviceUsageCards"),updated=$("serviceUsageUpdated");
  if(!box||!updated)return;
- updated.textContent="Cloudflare와 Gemini 사용 현황을 불러오는 중…";
+ updated.textContent="Cloudflare 사용 현황을 조회하는 중…";
  try{
   const d=await request("/api/service-usage");
   const cf=d.cloudflare||{},db=d.d1||{},gem=d.gemini||{},counts=db.counts||{};
-  const cfDetails=usageMetric("호스팅","Cloudflare Workers","Worker 실행량과 계정별 한도는 대시보드에서 확인") + usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare 대시보드");
-  const dbDetails=Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","D1 테이블의 현재 레코드 수")).join("")+usageMetric("전체 레코드",statsNum(db.totalRows)+"건","표시된 테이블 합계")+usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
-  const gemDetails=usageMetric("무료 한도","모델별 상이","RPM·TPM·일일 요청 한도는 모델과 계정 상태에 따라 다름")+usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 사용량 및 한도");
+  const cfDetails=usageMetric("일일 요청 한도",statsNum(cf.requestLimitPerDay||100000)+"회","현재 요청 수는 Cloudflare 계정 분석에서 확인해야 함")+usageMetric("요청 사용량","실측 연결 안 됨","계정 API 인증 없이 이 페이지에서 안전하게 조회할 수 없음")+usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
+  const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+
+   usageMetric("이미지 파일 수",statsNum(db.mediaFiles||0)+"개","D1 media_assets 저장소")+
+   usageBar("이미지 데이터 사용량",db.mediaBytes||0,db.databaseLimitBytes||500*1024*1024)+
+   usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"이미지 1개당 업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
+   usageMetric("D1 일일 행 읽기","최대 5,000,000행","현재 누적 사용량은 계정 분석에서 확인")+
+   usageMetric("D1 일일 행 쓰기","최대 100,000행","현재 누적 사용량은 계정 분석에서 확인")+
+   Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","현재 테이블 레코드 수")).join("")+
+   usageMetric("전체 레코드",statsNum(db.totalRows||0)+"건","표시된 테이블 합계")+
+   usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
+  const gemDetails=usageMetric("사용량","Google AI Studio에서 확인","모델별 RPM·TPM·일일 요청 한도는 계정에 따라 다름")+usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 사용량");
   box.innerHTML=usageCard("Cloudflare Workers",cf,cfDetails)+usageCard("Cloudflare D1",db,dbDetails)+usageCard("Gemini API",gem,gemDetails);
-  updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 실제 Worker 사용량은 Cloudflare 대시보드에서 확인";
+  updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 새로고침 시 D1 저장 공간·이미지 용량·테이블 건수를 다시 측정";
  }catch(error){
   box.innerHTML=usageCard("서비스 사용량",{status:"error",message:error.message},"");
   updated.textContent="조회 실패 · 다시 새로고침해 주세요.";
- }
-}
+ }}
 async function loadStats(){
  const d=await request("/api/admin?action=stats");
  const s=d.summary||{};
