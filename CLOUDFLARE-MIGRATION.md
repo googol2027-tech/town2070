@@ -2,6 +2,11 @@
 
 This branch contains the isolated Cloudflare migration. The production `main` branch and the Vercel deployment remain unchanged.
 
+## Official Cloudflare address
+- Public site: `https://town2070.figured.workers.dev/`
+- Administrator page: `https://town2070.figured.workers.dev/admin/` (administrator authentication required; do not share credentials).
+- The account-level `workers.dev` subdomain is `figured`; the Worker name remains `town2070`.
+
 ## Architecture
 - Workers Static Assets serves the existing site files and book JSON documents.
 - Cloudflare D1 is the target database for application records.
@@ -38,7 +43,7 @@ The citizen publication's editorial content remains preserved as a static archiv
 - Public archive comments now use D1 with visitor UUID identity, visitor-owned edit/delete, page-level replies, private comments and moderation. Existing Supabase archive comment count was zero at migration time. Administrator comment review/status/delete routes now use D1.
 - Administrator settings GET/PUT now use D1 and static repository-backed book/publication files. The admin UI hides citizen automation, citizen account management, event/news management, Supabase/Vercel usage panels and image upload controls. The public UI hides citizen profiles, citizen chat, event feeds and relationship pages; the archive and inquiry surfaces remain; the citizen-oriented city simulation is hidden. Static image assets remain repository-backed; R2 is not enabled. The static asset ignore list also excludes server source, environment files and SQL migration files.
 - Administrator inquiry listing, AI logs, moderation logs, AI re-check, edit, reply, status change and deletion are routed to D1 through the existing administrator session cookie.
-- Worker runtime now imports only D1-native handlers. The legacy Vercel/Supabase API source files remain in the repository for the untouched `main` branch history but are not imported by the Cloudflare Worker. The Supabase and Google GenAI SDK dependencies have been removed from the Cloudflare branch package manifest; Gemini inquiry answers use the HTTPS API directly.
+- Worker runtime now imports only D1-native handlers. The legacy Vercel/Supabase API source files remain in the repository for the untouched `main` branch history but are not imported by the Cloudflare Worker. The Cloudflare branch retains the Google GenAI SDK dependency used by `api/inquiry-d1.js` for Gemini-powered inquiry answers; the Gemini API key is supplied through the `GEMINI_API_KEY` Worker Secret.
 - Administrator login/logout/session verification now run in the Worker using the existing `town2070_admin` HMAC cookie format and `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` environment bindings. These secrets must be configured in Cloudflare before admin access can be tested.
 - R2 remains deferred. Static books and current images can be served as Workers Static Assets.
 
@@ -46,6 +51,6 @@ The citizen publication's editorial content remains preserved as a static archiv
 Do not switch production traffic or remove the Vercel/Supabase originals until D1 schema, all four books, citizen publication content, public archive rendering, inquiry flows and required comments have been migrated and verified.
 
 ## Deployment and required secrets
-- The Cloudflare Worker currently has a Wrangler deployment on the `workers.dev` hostname, but its active version predates the latest `cloudflare-migration` branch commit. The latest branch has passed the repository validation workflow; it has not yet been deployed as the final migration build.
-- The deployed Worker currently has the `ASSETS` and `DB` bindings. No environment secrets are configured yet. Before administrator login and Gemini-powered inquiry answers can be tested, configure these as Worker secrets in Cloudflare: `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` (at least 32 characters), and `GEMINI_API_KEY`. Do not commit or send their values through GitHub or chat.
+- The Cloudflare Worker is active at `https://town2070.figured.workers.dev/`. Cloudflare reports the account-level subdomain as `figured` and the Worker name as `town2070`.
+- The deployed Worker has the `ASSETS` and `DB` bindings. Cloudflare Worker settings list secret bindings named `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and `GEMINI_API_KEY`. Secret values were not retrieved or exposed. End-to-end validation of public pages, administrator login, and Gemini inquiry responses must still be performed before declaring the migration fully verified.
 - Keep the existing Vercel production site as the live public site until the latest Worker build is deployed and its public archive, comments, recommendations, administrator access and inquiry flow are tested end to end.
