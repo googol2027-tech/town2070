@@ -233,6 +233,8 @@ async function loadServiceUsage(){
    usageMetric("최근 30일 출력 토큰",statsNum(gem.outputTokens||0)+"개","Gemini가 생성한 출력량")+
    usageMetric("최근 30일 전체 토큰",statsNum(gem.totalTokens||0)+"개","응답 사용량 메타데이터 기준")+
    usageMetric("토큰 정보 미제공 호출",statsNum(gem.unknownTokenCalls||0)+"회","Google 응답에 토큰 정보가 없어 토큰 합계에서 제외")+
+   usageMetric("D1 보호용 일일 기록 상한","기능·모델별 "+statsNum(gem.dailyBucketLimit||5000)+"회","상한 초과 호출은 기록을 생략해 D1 쓰기 한도를 보호")+
+   (Number(gem.cappedBuckets||0)>0?usageMetric("상한 도달 집계 항목",statsNum(gem.cappedBuckets)+"개","해당 항목의 실제 호출 수는 표시된 집계보다 많을 수 있습니다."):"") +
    (gemFeatureDetails?'<div style="padding-top:8px"><strong>기능별 호출량</strong>'+gemFeatureDetails+'</div>':"")+
    (gemModelDetails?'<div style="padding-top:8px"><strong>모델별 호출량</strong>'+gemModelDetails+'</div>':"")+
    usageMetric("집계 기간",gem.fromDate||"추적 시작 전")+" ~ "+usageEscape(gem.today||"")+
