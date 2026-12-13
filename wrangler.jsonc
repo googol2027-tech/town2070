@@ -22,7 +22,8 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/api/*"
+      "/api/*",
+      "/admin*"
     ],
     "not_found_handling": "none"
   },
