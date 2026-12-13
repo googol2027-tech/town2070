@@ -200,8 +200,8 @@ function usageMetric(label,value,note){
 function usageLink(url,label){return '<p><a href="'+usageEscape(url)+'" target="_blank" rel="noopener noreferrer">'+usageEscape(label)+' ↗</a></p>';}
 function usageBytes(value){const n=Number(value||0);if(n<1024)return n.toLocaleString("ko-KR")+" B";const units=["KB","MB","GB","TB"];let v=n/1024,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++;}return v.toFixed(v>=100?0:1)+" "+units[i];}
 function usageBar(label,used,limit){
- const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0;
- return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+usageBytes(amount)+' / '+usageBytes(maximum)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용</div></div>';
+ const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0,remaining=Math.max(0,maximum-amount);
+ return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+usageBytes(amount)+' / '+usageBytes(maximum)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용 · 잔여 '+usageBytes(remaining)+'</div></div>';
 }
 function usageQuotaBar(label,used,limit,unit){
  const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0,remaining=Math.max(0,maximum-amount);
@@ -233,7 +233,8 @@ async function loadServiceUsage(){
    usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
   const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+
    
-   usageMetric("계정 전체 D1 저장 한도",usageBytes(db.accountStorageLimitBytes||5*1024*1024*1024),"최대 "+statsNum(db.maxDatabases||10)+"개 DB · 계정 전체 사용량은 현재 API에서 미수집")+
+   (db.accountStorageUsedBytes!=null?usageBar("계정 전체 D1 저장 공간",db.accountStorageUsedBytes,db.accountStorageLimitBytes||5*1024*1024*1024):usageMetric("계정 전체 D1 저장 한도",usageBytes(db.accountStorageLimitBytes||5*1024*1024*1024),"계정 전체 사용량 조회 권한 또는 API 응답을 확인하세요."))+
+    usageMetric("계정 D1 데이터베이스 수",db.databaseCount==null?"조회 불가":statsNum(db.databaseCount)+" / "+statsNum(db.maxDatabases||10)+"개","Free 플랜 계정당 최대 데이터베이스 수")+
    usageMetric("이미지 파일 저장량",usageBytes(db.mediaBytes||0),statsNum(db.mediaFiles||0)+"개 파일 · media_assets만 집계")+
    usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"파일당 업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
    (db.dailyRowsRead==null?usageMetric("오늘 D1 행 읽기","실측 조회 불가",db.message||"Cloudflare Analytics 응답을 확인하세요."):db.dailyReadLimit!=null?usageQuotaBar("계정 전체 오늘 D1 행 읽기",db.accountDailyRowsRead||0,db.dailyReadLimit,"행"):usageMetric("계정 전체 오늘 D1 행 읽기",statsNum(db.accountDailyRowsRead||0)+"행","계정 전체 D1 실측치"))+
