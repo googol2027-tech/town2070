@@ -18,7 +18,18 @@ export default async function mediaHandler(request,env){
  if(body.sourceUrl){
   let source;try{source=new URL(String(body.sourceUrl));}catch{return json({error:"가져올 이미지 주소가 올바르지 않습니다."},400);}
   if(source.protocol!=="https:"||source.hostname!=="quhppvskgbnvngqmlijj.supabase.co"||source.port||source.username||source.password||source.search||source.hash||!source.pathname.startsWith("/storage/v1/object/public/town2070-assets/"))return json({error:"허용된 기존 TOWN 2070 공개 이미지 주소만 이전할 수 있습니다."},403);
-  let response;try{response=await fetch(source.toString(),{redirect:"error",headers:{accept:"image/jpeg,image/png,image/webp,image/gif"}});}catch{return json({error:"기존 이미지 저장소에 연결하지 못했습니다."},502);}
+  let response,sourceUrl=source.toString();
+  try{
+   for(let hop=0;hop<4;hop++){
+    response=await fetch(sourceUrl,{redirect:"manual",headers:{accept:"image/jpeg,image/png,image/webp,image/gif"}});
+    if(![301,302,303,307,308].includes(response.status))break;
+    const location=response.headers.get("location");
+    if(!location||hop===3)return json({error:"기존 이미지 저장소의 리디렉션을 완료하지 못했습니다."},502);
+    const next=new URL(location,sourceUrl);
+    if(next.protocol!=="https:"||next.port||next.username||next.password||!(next.hostname==="quhppvskgbnvngqmlijj.supabase.co"||next.hostname.endsWith(".supabase.co")))return json({error:"이미지 이전 대상 주소가 허용된 저장소 범위를 벗어났습니다."},403);
+    sourceUrl=next.toString();
+   }
+  }catch(error){console.error("Legacy image fetch failed:",error?.message||error);return json({error:"기존 이미지 저장소에 연결하지 못했습니다."},502);}
   if(!response.ok)return json({error:"기존 이미지 파일을 가져오지 못했습니다."},502);
   contentType=String(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
   if(!TYPES.has(contentType))return json({error:"기존 파일이 지원되는 이미지 형식이 아닙니다."},415);
