@@ -233,8 +233,9 @@ async function loadServiceUsage(){
    usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
   const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+
    
-   usageBar("이미지 데이터 사용량",db.mediaBytes||0,db.databaseLimitBytes||500*1024*1024)+
-   usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
+   usageMetric("계정 전체 D1 저장 한도",usageBytes(db.accountStorageLimitBytes||5*1024*1024*1024),"최대 "+statsNum(db.maxDatabases||10)+"개 DB · 계정 전체 사용량은 현재 API에서 미수집")+
+   usageMetric("이미지 파일 저장량",usageBytes(db.mediaBytes||0),statsNum(db.mediaFiles||0)+"개 파일 · media_assets만 집계")+
+   usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"파일당 업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
    (db.dailyRowsRead==null?usageMetric("오늘 D1 행 읽기","실측 조회 불가",db.message||"Cloudflare Analytics 응답을 확인하세요."):db.dailyReadLimit!=null?usageQuotaBar("계정 전체 오늘 D1 행 읽기",db.accountDailyRowsRead||0,db.dailyReadLimit,"행"):usageMetric("계정 전체 오늘 D1 행 읽기",statsNum(db.accountDailyRowsRead||0)+"행","계정 전체 D1 실측치"))+
    (db.dailyRowsWritten==null?usageMetric("오늘 D1 행 쓰기","실측 조회 불가",db.message||"Cloudflare Analytics 응답을 확인하세요."):db.dailyWriteLimit!=null?usageQuotaBar("계정 전체 오늘 D1 행 쓰기",db.accountDailyRowsWritten||0,db.dailyWriteLimit,"행"):usageMetric("계정 전체 오늘 D1 행 쓰기",statsNum(db.accountDailyRowsWritten||0)+"행","계정 전체 D1 실측치"))+
    (db.monthlyReadLimit!=null?usageQuotaBar("계정 전체 이번 달 D1 행 읽기",db.accountMonthlyRowsRead||0,db.monthlyReadLimit,"행"):usageMetric("계정 전체 이번 달 D1 행 읽기",db.accountMonthlyRowsRead==null?"조회 불가":statsNum(db.accountMonthlyRowsRead)+"행","달력 월 누적 실측치"))+
