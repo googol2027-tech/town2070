@@ -96,6 +96,14 @@ export default {
     if(url.pathname==="/api/service-usage")return d1ServiceUsageHandler(request,env);
     if(url.pathname==="/api/media")return d1MediaHandler(request,env,ctx);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
+    if(["/admin","/admin/","/admin/index.html"].includes(url.pathname)){
+      const response=await env.ASSETS.fetch(request);
+      const headers=new Headers(response.headers);
+      headers.set("Cache-Control","no-store, max-age=0, must-revalidate");
+      headers.set("Pragma","no-cache");
+      headers.delete("Expires");
+      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+    }
     return env.ASSETS.fetch(request);
   },
   async scheduled(controller,env,ctx) {
