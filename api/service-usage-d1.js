@@ -1,6 +1,51 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 async function count(env,table){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table).first();return Number(r?.n||0);}
+async function cloudflareAnalytics(env){
+ const token=env.CLOUDFLARE_ANALYTICS_TOKEN;
+ if(!token)return {status:"not_configured",message:"Cloudflare Analytics Secret이 설정되지 않았습니다."};
+ const now=new Date();
+ const dayStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())).toISOString();
+ const nextDay=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)).toISOString();
+ const monthStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)).toISOString();
+ const today=dayStart.slice(0,10),month=monthStart.slice(0,10);
+ const query=`query {
+  viewer { accounts(filter:{accountTag:"020d0cda3b248cd5b9e8324cd83b5c9c"}) {
+   workersToday:workersInvocationsAdaptive(limit:1,filter:{scriptName:"town2070",datetime_geq:"${dayStart}",datetime_lt:"${nextDay}"}) {
+    sum { requests errors subrequests cpuTimeUs }
+    quantiles { cpuTimeP50 cpuTimeP95 cpuTimeP99 }
+   }
+   workersMonth:workersInvocationsAdaptive(limit:1,filter:{scriptName:"town2070",datetime_geq:"${monthStart}",datetime_lt:"${nextDay}"}) {
+    sum { requests errors subrequests cpuTimeUs }
+   }
+   d1Today:d1AnalyticsAdaptiveGroups(limit:1,filter:{databaseId:"14a44b1d-3103-4f84-a21c-7ac292b5ebcd",datetime_geq:"${dayStart}",datetime_lt:"${nextDay}"}) {
+    sum { rowsRead rowsWritten readQueries writeQueries }
+   }
+   d1Month:d1AnalyticsAdaptiveGroups(limit:1,filter:{databaseId:"14a44b1d-3103-4f84-a21c-7ac292b5ebcd",datetime_geq:"${monthStart}",datetime_lt:"${nextDay}"}) {
+    sum { rowsRead rowsWritten readQueries writeQueries }
+   }
+  }}
+ }`;
+ try{
+  const response=await fetch("https://api.cloudflare.com/client/v4/graphql",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json","accept":"application/json"},body:JSON.stringify({query}),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)return {status:"error",message:"Cloudflare Analytics API 인증 또는 조회에 실패했습니다. 토큰 권한과 API 응답을 확인하세요."};
+  const payload=await response.json();
+  if(payload.errors?.length)return {status:"error",message:"Cloudflare Analytics GraphQL 조회에 실패했습니다."};
+  const account=payload.data?.viewer?.accounts?.[0];
+  if(!account)return {status:"error",message:"Cloudflare 계정 분석 데이터를 찾지 못했습니다."};
+  const first=(rows)=>rows?.[0]||{};
+  const workersToday=first(account.workersToday),workersMonth=first(account.workersMonth);
+  const d1Today=first(account.d1Today),d1Month=first(account.d1Month);
+  return {
+   status:"measured",period:"UTC",today,month,
+   workers:{today:workersToday.sum||{},month:workersMonth.sum||{},cpuQuantiles:workersToday.quantiles||{}},
+   d1:{today:d1Today.sum||{},month:d1Month.sum||{}},
+   message:"Cloudflare GraphQL Analytics API 실측치입니다. 분석 데이터는 수 분 지연될 수 있습니다."
+  };
+ }catch(error){
+  return {status:"error",message:error?.name==="TimeoutError"?"Cloudflare Analytics 조회 시간이 초과되었습니다.":"Cloudflare Analytics API에 연결하지 못했습니다."};
+ }
+}
 export default async function serviceUsage(request,env){
  if(request.method!=="GET")return json({error:"GET 요청만 지원합니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
@@ -8,6 +53,7 @@ export default async function serviceUsage(request,env){
   const names=["citizen_accounts","citizen_posts","citizen_likes","citizen_conversations","citizen_messages","citizen_attendance","citizen_memory","media_assets","town_events","town_event_reactions","city_announcements","archive_comments","archive_recommendations","inquiries"];
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const since=today.slice(0,7)+"-01";
+  const cfAnalytics=await cloudflareAnalytics(env);
   const [values,mediaResult,geminiResult]=await Promise.all([
    Promise.all(names.map(async name=>[name,await count(env,name)])),
    env.DB.prepare("SELECT COUNT(*) AS files, COALESCE(SUM(byte_length),0) AS bytes, COALESCE(MAX(byte_length),0) AS largest_file FROM media_assets").all(),
@@ -23,8 +69,8 @@ export default async function serviceUsage(request,env){
   const databaseBytes=Number(mediaResult.meta?.size_after||0)||null;
   return json({
    generatedAt:new Date().toISOString(),
-   cloudflare:{status:"partial",plan:"Workers Free",requestLimitPerDay:100000,message:"Worker 요청량은 관리자 페이지에서 별도 계정 API 인증 없이 직접 집계할 수 없어 Cloudflare 대시보드에서 확인합니다.",dashboardUrl:"https://dash.cloudflare.com/"},
-   d1:{status:"measured",plan:"Workers Free · town2070",counts,totalRows,databaseId:"14a44b1d-3103-4f84-a21c-7ac292b5ebcd",databaseBytes,databaseLimitBytes:500*1024*1024,accountStorageLimitBytes:5*1024*1024*1024,mediaFiles:Number(media.files||0),mediaBytes:Number(media.bytes||0),largestMediaBytes:Number(media.largest_file||0),maxImageBytes:1500000,dailyReadLimit:5000000,dailyWriteLimit:100000,dailyUsageStatus:"dashboard_only",message:"DB 파일 크기와 이미지 저장량은 이번 조회에서 실측합니다. 일일 행 읽기·쓰기 사용량은 Cloudflare 계정 분석 데이터가 필요해 대시보드에서 확인합니다.",dashboardUrl:"https://dash.cloudflare.com/"},
+   cloudflare:{status:cfAnalytics.status==="measured"?"measured":cfAnalytics.status,plan:"Workers Free 기준",requestLimitPerDay:100000,requestsToday:cfAnalytics.workers?.today?.requests??null,requestsMonth:cfAnalytics.workers?.month?.requests??null,errorsToday:cfAnalytics.workers?.today?.errors??null,subrequestsToday:cfAnalytics.workers?.today?.subrequests??null,cpuTimeTodayUs:cfAnalytics.workers?.today?.cpuTimeUs??null,cpuP50Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP50??null,cpuP95Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP95??null,cpuP99Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP99??null,period:cfAnalytics.period||null,today:cfAnalytics.today||null,month:cfAnalytics.month||null,message:cfAnalytics.message||"Cloudflare Analytics 조회 대기 중",dashboardUrl:"https://dash.cloudflare.com/"},
+   d1:{status:cfAnalytics.status==="measured"?"measured":cfAnalytics.status,plan:"D1 Free 기준 · town2070",counts,totalRows,databaseId:"14a44b1d-3103-4f84-a21c-7ac292b5ebcd",databaseBytes,databaseLimitBytes:500*1024*1024,accountStorageLimitBytes:5*1024*1024*1024,mediaFiles:Number(media.files||0),mediaBytes:Number(media.bytes||0),largestMediaBytes:Number(media.largest_file||0),maxImageBytes:1500000,dailyReadLimit:5000000,dailyWriteLimit:100000,dailyRowsRead:cfAnalytics.d1?.today?.rowsRead??null,dailyRowsWritten:cfAnalytics.d1?.today?.rowsWritten??null,monthlyRowsRead:cfAnalytics.d1?.month?.rowsRead??null,monthlyRowsWritten:cfAnalytics.d1?.month?.rowsWritten??null,dailyReadQueries:cfAnalytics.d1?.today?.readQueries??null,dailyWriteQueries:cfAnalytics.d1?.today?.writeQueries??null,period:cfAnalytics.period||null,today:cfAnalytics.today||null,month:cfAnalytics.month||null,message:cfAnalytics.message||"Cloudflare Analytics 조회 대기 중",dashboardUrl:"https://dash.cloudflare.com/"},
    gemini:{status:"measured",plan:"TOWN 2070 내부 추적 · 이번 달 누적",period:"calendar_month_to_date",fromDate:since,today,requests:geminiTotal.requests||0,successes:geminiTotal.successes||0,failures:geminiTotal.failures||0,inputTokens:geminiTotal.input_tokens||0,outputTokens:geminiTotal.output_tokens||0,totalTokens:geminiTotal.total_tokens||0,unknownTokenCalls:geminiTotal.unknown_token_calls||0,totalLatencyMs:geminiTotal.total_latency_ms||0,dailyBucketLimit:5000,cappedBuckets,todayRequests:geminiToday.requests||0,todayInputTokens:geminiToday.input_tokens||0,todayOutputTokens:geminiToday.output_tokens||0,todayTotalTokens:geminiToday.total_tokens||0,byModel:groupGemini("model"),byFeature:groupGemini("feature"),dashboardUrl:"https://aistudio.google.com/usage",message:"TOWN 2070에서 실제로 발생한 Gemini 호출만 집계합니다. Google 프로젝트 전체 사용량과 공식 쿼터 잔여량은 AI Studio에서 확인하세요."}
   });
  }catch(error){console.error("D1 service usage error:",error?.message||error);return json({error:"서비스 사용량을 조회하지 못했습니다."},500);}
