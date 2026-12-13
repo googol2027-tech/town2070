@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, createSecretKey, randomBytes, timingSafeEqual } from "node:crypto";
 import { identityViolation, contentViolation } from "../lib/content-moderation.js";
 
 const COOKIE = "town2070_citizen";
@@ -10,11 +10,13 @@ const nowIso = () => new Date().toISOString();
 const dateKey = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const validNickname = v => /^[A-Za-z0-9가-힣_ -]{2,16}$/u.test(v);
 function secret(env){const v=env.CITIZEN_SESSION_SECRET||env.ADMIN_SESSION_SECRET;if(typeof v!=="string"||v.length<32)throw new Error("시민 세션 서명용 비밀키가 설정되지 않았습니다.");return v;}
-function sign(value,env){return createHmac("sha256",secret(env)).update(value).digest("base64url");}
+let cachedHmacSecret="",cachedHmacKey=null,cachedPasswordSecret="",cachedPasswordKey=null;
+function hmacKey(env){const value=secret(env);if(value!==cachedHmacSecret){cachedHmacSecret=value;cachedHmacKey=createSecretKey(Buffer.from(value,"utf8"));}return cachedHmacKey;}
+function sign(value,env){return createHmac("sha256",hmacKey(env)).update(value).digest("base64url");}
 function cookies(request){return Object.fromEntries((request.headers.get("Cookie")||"").split(";").map(p=>{const i=p.indexOf("=");if(i<0)return ["",""];try{return [p.slice(0,i).trim(),decodeURIComponent(p.slice(i+1).trim())]}catch{return ["",""]}}).filter(x=>x[0]));}
 function cookie(name,value,maxAge){return name+"="+encodeURIComponent(value)+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+maxAge;}
 function passwordHashFromVerifier(salt,verifier){const s=String(salt||""),v=String(verifier||"");if(!/^[0-9a-f]{32}$/i.test(s)||!/^[0-9a-f]{128}$/i.test(v))return "";return "scrypt$16384$8$1$"+s.toLowerCase()+"$"+v.toLowerCase();}
-function passwordEncryptionKey(env){return createHash("sha256").update("town2070-citizen-password-v1:"+secret(env)).digest();}
+function passwordEncryptionKey(env){const value=secret(env);if(value!==cachedPasswordSecret){cachedPasswordSecret=value;cachedPasswordKey=createHash("sha256").update("town2070-citizen-password-v1:"+value).digest();}return cachedPasswordKey;}
 function encryptPasswordHash(encoded,env){
  const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",passwordEncryptionKey(env),iv);
  cipher.setAAD(Buffer.from("town2070-citizen-password-v1"));
@@ -39,7 +41,7 @@ function publicAccount(a,visitDays=0,conversations=0){return{id:a.id,username:a.
 export async function readAccount(request,env){const token=cookies(request)[COOKIE];if(!token)return null;const p=token.split(".");if(p.length!==2)return null;const expected=sign(p[0],env);const a=Buffer.from(expected),b=Buffer.from(p[1]);if(a.length!==b.length||!timingSafeEqual(a,b))return null;let payload;try{payload=JSON.parse(Buffer.from(p[0],"base64url").toString("utf8"))}catch{return null}if(!payload?.sub||Number(payload.exp)<=Math.floor(Date.now()/1000))return null;const row=await env.DB.prepare("SELECT id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at FROM citizen_accounts WHERE id=?").bind(payload.sub).first();if(!row||row.status!=="active"||Number(row.token_version)!==Number(payload.ver))return null;return row;}
 function setSession(account,env){const payload=Buffer.from(JSON.stringify({sub:account.id,ver:account.token_version,exp:Math.floor(Date.now()/1000)+SESSION_SECONDS})).toString("base64url");return cookie(COOKIE,payload+"."+sign(payload,env),SESSION_SECONDS);}
 function getIp(request){return (request.headers.get("CF-Connecting-IP")||request.headers.get("X-Real-IP")||request.headers.get("X-Forwarded-For")||"unknown").split(",")[0].trim().slice(0,128);}
-function hash(value,env){return createHmac("sha256",secret(env)).update(value).digest("hex");}
+function hash(value,env){return createHmac("sha256",hmacKey(env)).update(value).digest("hex");}
 async function rateAllowed(request,env,action,limit,seconds,subject=""){const identity=subject?"subject:"+clean(subject,64).toLocaleLowerCase("ko-KR"):"ip:"+getIp(request);const key=hash(identity,env),now=Math.floor(Date.now()/1000);const row=await env.DB.prepare("INSERT INTO citizen_auth_rate_limits(rate_key,action,window_started_at,request_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(rate_key,action) DO UPDATE SET request_count=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN 1 ELSE citizen_auth_rate_limits.request_count+1 END,window_started_at=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN excluded.window_started_at ELSE citizen_auth_rate_limits.window_started_at END,updated_at=excluded.updated_at RETURNING request_count,window_started_at").bind(key,action,now,nowIso(),now-seconds,now-seconds).first();return Number(row.request_count)<=limit;}
 export async function recordConversation(request,env){const account=await readAccount(request,env);if(!account)return;const day=dateKey();await env.DB.batch([env.DB.prepare("INSERT INTO citizen_conversations(id,account_id,created_at) VALUES(?,?,?)").bind(crypto.randomUUID(),account.id,nowIso()),env.DB.prepare("INSERT OR IGNORE INTO citizen_conversation_days(account_id,conversation_date,created_at) VALUES(?,?,?)").bind(account.id,day,nowIso())]);}
 async function counts(env,table,where,params){const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE "+where).bind(...params).first();return Number(row?.n||0);}
