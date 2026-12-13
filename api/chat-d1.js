@@ -28,13 +28,25 @@ function cleanString(value, maxLength = 1500) {
     ? value.trim().slice(0, maxLength)
     : '';
 }
+const CHAT_ENCODER = new TextEncoder();
+let cachedRateLimitSecret = '';
+let cachedRateLimitKeyPromise = null;
+
 async function chatRateAllowed(request,env,action,limit,seconds,subject='') {
  const secret=env.CITIZEN_SESSION_SECRET||env.ADMIN_SESSION_SECRET;
  if(!env.DB||typeof secret!=='string'||secret.length<32)return false;
  const identity=subject?'subject:'+String(subject).slice(0,100):'ip:'+(request.headers.get('CF-Connecting-IP')||'unknown').slice(0,128);
- const keyObj=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
- const digest=await crypto.subtle.sign('HMAC',keyObj,new TextEncoder().encode(identity));
- const key=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+ // Reuse the imported HMAC key for this isolate; importing it on every request
+ // adds CPU work without changing the rate-limit key or its security properties.
+ if(secret!==cachedRateLimitSecret||!cachedRateLimitKeyPromise){
+  cachedRateLimitSecret=secret;
+  cachedRateLimitKeyPromise=crypto.subtle.importKey('raw',CHAT_ENCODER.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ }
+ const keyObj=await cachedRateLimitKeyPromise;
+ const digest=await crypto.subtle.sign('HMAC',keyObj,CHAT_ENCODER.encode(identity));
+ const bytes=new Uint8Array(digest);
+ let key='';
+ for(let i=0;i<bytes.length;i++)key+=bytes[i].toString(16).padStart(2,'0');
  const now=Math.floor(Date.now()/1000);
  const row=await env.DB.prepare("INSERT INTO citizen_auth_rate_limits(rate_key,action,window_started_at,request_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(rate_key,action) DO UPDATE SET request_count=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN 1 ELSE citizen_auth_rate_limits.request_count+1 END,window_started_at=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN excluded.window_started_at ELSE citizen_auth_rate_limits.window_started_at END,updated_at=excluded.updated_at RETURNING request_count").bind(key,'chat-'+action,now,new Date().toISOString(),now-seconds,now-seconds).first();
  return Number(row?.request_count||0)<=limit;
@@ -49,32 +61,24 @@ function parseJson(text) {
   return JSON.parse(cleaned);
 }
 
+/* Reuse ICU formatter instances across requests in the same Worker isolate. */
+const KOREA_DATE_FORMATTER = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+});
+const KOREA_TIME_FORMATTER = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false
+});
+const KOREA_HOUR_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'
+});
+
 /* 현재 한국 날짜와 시간 */
 function getKoreaTimeContext() {
   const now = new Date();
 
-  const date = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long'
-  }).format(now);
-
-  const time = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).format(now);
-
-  const hour = Number(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Seoul',
-      hour: '2-digit',
-      hourCycle: 'h23'
-    }).format(now)
-  );
+  const date = KOREA_DATE_FORMATTER.format(now);
+  const time = KOREA_TIME_FORMATTER.format(now);
+  const hour = Number(KOREA_HOUR_FORMATTER.format(now));
 
   let period = '밤';
 
