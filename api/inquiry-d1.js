@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 import { contentViolation } from "../lib/content-moderation.js";
 import { TOWN2070_KNOWLEDGE_BASE } from "../lib/knowledge-base.js";
 
@@ -59,12 +60,12 @@ async function generateAnswer(env, category, title, message) {
     "문의 내용:\n" + message
   ].join("\n\n");
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
-  const interaction = await ai.interactions.create({
+  const interaction = await trackGeminiInteraction(env, ai, {
     model: "gemini-3.5-flash-lite",
     store: false,
     input: prompt,
     generation_config: { max_output_tokens: 700, thinking_level: "low" }
-  });
+  }, "public_inquiry");
   const answer = String(interaction.output_text || interaction.steps?.map(step =>
     (step.content || []).map(part => part.text || "").join("")
   ).join("\n") || "").trim();
