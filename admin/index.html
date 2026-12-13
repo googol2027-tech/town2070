@@ -261,7 +261,8 @@ async function loadServiceUsage(){
    (gemModelDetails?'<div style="padding-top:8px"><strong>모델별 호출량</strong>'+gemModelDetails+'</div>':"")+
    usageMetric("집계 기간",gem.fromDate||"추적 시작 전")+" ~ "+usageEscape(gem.today||"")+
    '<p class="muted">이 통계는 TOWN 2070 내부 호출량이며, 추적 적용 이전 사용량은 포함하지 않습니다. Google 프로젝트 전체 사용량·RPM·TPM·일일 쿼터 잔여량은 공식 대시보드에서 확인하세요.</p>'+
-   usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 전체 사용량 및 한도");
+   usageLink("https://aistudio.google.com/rate-limit","Gemini 모델별 RPM·TPM·RPD 한도 확인")+
+   usageLink(gem.dashboardUrl||"https://aistudio.google.com/usage","Google AI Studio 실제 사용량 확인");
   box.innerHTML=usageCard("Cloudflare Workers",cf,cfDetails)+usageCard("Cloudflare D1",db,dbDetails)+usageCard("Gemini API",gem,gemDetails);
   updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 새로고침 시 D1 저장 공간·이미지 용량·테이블 건수를 다시 측정";
  }catch(error){
