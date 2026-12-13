@@ -7,7 +7,9 @@ const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const json = (data,status=200,headers={}) => new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
 const clean = (v,n=200) => String(v??"").trim().normalize("NFKC").slice(0,n);
 const nowIso = () => new Date().toISOString();
-const dateKey = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const SEOUL_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
+const dateKey = () => SEOUL_DATE_FORMATTER.format(new Date());
+const dateKeyFor = value => SEOUL_DATE_FORMATTER.format(new Date(value));
 const validNickname = v => /^[A-Za-z0-9가-힣_ -]{2,16}$/u.test(v);
 function secret(env){const v=env.CITIZEN_SESSION_SECRET||env.ADMIN_SESSION_SECRET;if(typeof v!=="string"||v.length<32)throw new Error("시민 세션 서명용 비밀키가 설정되지 않았습니다.");return v;}
 let cachedHmacSecret="",cachedHmacKey=null,cachedPasswordSecret="",cachedPasswordKey=null;
@@ -45,9 +47,88 @@ function hash(value,env){return createHmac("sha256",hmacKey(env)).update(value).
 async function rateAllowed(request,env,action,limit,seconds,subject=""){const identity=subject?"subject:"+clean(subject,64).toLocaleLowerCase("ko-KR"):"ip:"+getIp(request);const key=hash(identity,env),now=Math.floor(Date.now()/1000);const row=await env.DB.prepare("INSERT INTO citizen_auth_rate_limits(rate_key,action,window_started_at,request_count,updated_at) VALUES(?,?,?,1,?) ON CONFLICT(rate_key,action) DO UPDATE SET request_count=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN 1 ELSE citizen_auth_rate_limits.request_count+1 END,window_started_at=CASE WHEN citizen_auth_rate_limits.window_started_at<=? THEN excluded.window_started_at ELSE citizen_auth_rate_limits.window_started_at END,updated_at=excluded.updated_at RETURNING request_count,window_started_at").bind(key,action,now,nowIso(),now-seconds,now-seconds).first();return Number(row.request_count)<=limit;}
 export async function recordConversation(request,env){const account=await readAccount(request,env);if(!account)return;const day=dateKey();await env.DB.batch([env.DB.prepare("INSERT INTO citizen_conversations(id,account_id,created_at) VALUES(?,?,?)").bind(crypto.randomUUID(),account.id,nowIso()),env.DB.prepare("INSERT OR IGNORE INTO citizen_conversation_days(account_id,conversation_date,created_at) VALUES(?,?,?)").bind(account.id,day,nowIso())]);}
 async function counts(env,table,where,params){const row=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE "+where).bind(...params).first();return Number(row?.n||0);}
-async function me(request,env,account){const today=dateKey(),now=nowIso();await env.DB.prepare("INSERT OR IGNORE INTO citizen_attendance(account_id,visit_date,created_at) VALUES(?,?,?)").bind(account.id,today,now).run();const issuedDate=account.citizenship_issued_at||account.created_at;const issuedDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(issuedDate));const [visitDays,conversations,conversationDays,testRows,unread,latest,latestRevoke]=await Promise.all([counts(env,"citizen_attendance","account_id=?",[account.id]),counts(env,"citizen_conversations","account_id=?",[account.id]),counts(env,"citizen_conversation_days","account_id=? AND conversation_date>=?",[account.id,issuedDay]),env.DB.prepare("SELECT stage,activity_type,created_at FROM citizen_test_progress WHERE account_id=?").bind(account.id).all(),counts(env,"citizen_messages","recipient_account_id=? AND sender_type='admin' AND read_at IS NULL",[account.id]),env.DB.prepare("SELECT id,action,previous_type,next_type,created_at FROM citizen_rights_audit WHERE account_id=? AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1").bind(account.id).first(),env.DB.prepare("SELECT created_at FROM citizen_rights_audit WHERE account_id=? AND action='revoke_special' ORDER BY created_at DESC LIMIT 1").bind(account.id).first()]);const rows=testRows.results||[];const n=(stage,types)=>rows.filter(x=>x.stage===stage&&types.includes(x.activity_type)).length;const generalVisits=visitDays+n("general",["both","attendance"]);let generalTalkDays=conversationDays+n("general",["both","conversation"]);let current=account;if(account.citizenship_type==="none"&&generalVisits>=7&&generalTalkDays>=7){const issued=now;const changed=await env.DB.prepare("UPDATE citizen_accounts SET citizenship_type='general',citizenship_issued_at=?,updated_at=? WHERE id=? AND citizenship_type='none' RETURNING id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at").bind(issued,now,account.id).first();if(changed){current=changed;const reacquired=latest?.action==="revoke_general";await env.DB.batch([env.DB.prepare("INSERT INTO citizen_rights_audit(id,account_id,actor,action,previous_type,next_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),account.id,"system","grant_general","none","general",now),env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),account.id,"admin","citizenship_issued",reacquired?"일반시민권 재취득 안내":"일반시민권 발급 안내",reacquired?"축하합니다. 박탈되었던 일반시민권을 다시 취득했습니다.":"축하합니다. 7일 출석과 서로 다른 7일 대화 조건을 충족하여 일반시민권이 자동 발급되었습니다. 일반시민 로그인 화면에서 특별시민 후보 조건을 확인할 수 있습니다.",now)]);}}
-const issueDate=current.citizenship_issued_at||current.created_at;const revokeDate=latestRevoke?.created_at||"";const specialBaselineDate=revokeDate&&Date.parse(revokeDate)>Date.parse(issueDate)?revokeDate:issueDate;const issueDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(specialBaselineDate));const [specialVisits,specialDays]=await Promise.all([counts(env,"citizen_attendance","account_id=? AND visit_date>?",[account.id,issueDay]),counts(env,"citizen_conversation_days","account_id=? AND conversation_date>?",[account.id,issueDay])]);const specialTestRows=rows.filter(x=>x.stage==="special"&&(!revokeDate||Date.parse(x.created_at)>Date.parse(revokeDate)));const specialVisitDays=specialVisits+specialTestRows.filter(x=>["both","attendance"].includes(x.activity_type)).length,specialConversationDays=specialDays+specialTestRows.filter(x=>["both","conversation"].includes(x.activity_type)).length;const specialEligible=current.citizenship_type==="general"&&specialVisitDays>=30&&specialConversationDays>=30;if(specialEligible){const marker=await env.DB.prepare("INSERT OR IGNORE INTO citizen_rights_audit(id,account_id,actor,action,previous_type,next_type,created_at) VALUES(?,?,'system','special_invitation_sent','general','general',?) RETURNING id").bind(crypto.randomUUID(),account.id,now).first();if(marker){const alreadySent=await env.DB.prepare("SELECT id FROM citizen_messages WHERE recipient_account_id=? AND message_kind='special_invitation' LIMIT 1").bind(account.id).first();if(!alreadySent)await env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,'admin','special_invitation','특별시민 후보 공모 제안','축하합니다. 일반시민으로서 30일 출석과 30일 대화 조건을 충족했습니다. TOWN 2070 관리자가 특별시민 후보 공모를 제안합니다. 참여 의사를 받은 메시지함에서 답장해 주세요.',?)").bind(crypto.randomUUID(),account.id,now).run();}}
-const finalRight=await env.DB.prepare("SELECT id,action,previous_type,next_type,created_at FROM citizen_rights_audit WHERE account_id=? AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1").bind(account.id).first();const unreadNow=await counts(env,"citizen_messages","recipient_account_id=? AND sender_type='admin' AND read_at IS NULL",[account.id]);return json({authenticated:true,account:{...publicAccount(current,generalVisits,conversations),conversationDays:current.citizenship_type==="general"||current.citizenship_type==="special"?specialConversationDays:generalTalkDays,specialProgress:{visitDays:specialVisitDays,conversationDays:specialConversationDays,required:30},unreadMessageCount:unreadNow,latestRightsChange:finalRight?{id:finalRight.id,action:finalRight.action,previousType:finalRight.previous_type,nextType:finalRight.next_type,occurredAt:finalRight.created_at}:null}});}
+async function me(request,env,account){
+ const today=dateKey(),now=nowIso();
+ await env.DB.prepare("INSERT OR IGNORE INTO citizen_attendance(account_id,visit_date,created_at) VALUES(?,?,?)").bind(account.id,today,now).run();
+ const issuedDate=account.citizenship_issued_at||account.created_at;
+ const issuedDay=dateKeyFor(issuedDate);
+ const metrics=await env.DB.prepare(`
+ WITH p AS (SELECT ? AS account_id,? AS issued_day)
+ SELECT
+  (SELECT COUNT(*) FROM citizen_attendance WHERE account_id=p.account_id) AS visit_days,
+  (SELECT COUNT(*) FROM citizen_conversations WHERE account_id=p.account_id) AS conversations,
+  (SELECT COUNT(*) FROM citizen_conversation_days WHERE account_id=p.account_id AND conversation_date>=p.issued_day) AS conversation_days,
+  (SELECT COUNT(*) FROM citizen_messages WHERE recipient_account_id=p.account_id AND sender_type='admin' AND read_at IS NULL) AS unread,
+  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='general' AND activity_type IN ('both','attendance')) AS general_test_visits,
+  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='general' AND activity_type IN ('both','conversation')) AS general_test_conversations,
+  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='special' AND activity_type IN ('both','attendance') AND ((SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) IS NULL OR created_at>(SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1))) AS special_test_visits,
+  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='special' AND activity_type IN ('both','conversation') AND ((SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) IS NULL OR created_at>(SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1))) AS special_test_conversations,
+  (SELECT id FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_id,
+  (SELECT action FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_action,
+  (SELECT previous_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_previous_type,
+  (SELECT next_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_next_type,
+  (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_created_at,
+  (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) AS latest_revoke_at
+ FROM p
+ `).bind(account.id,issuedDay).first();
+ const visitDays=Number(metrics?.visit_days||0),conversations=Number(metrics?.conversations||0),conversationDays=Number(metrics?.conversation_days||0),unread=Number(metrics?.unread||0);
+ const generalVisits=visitDays+Number(metrics?.general_test_visits||0);
+ const generalTalkDays=conversationDays+Number(metrics?.general_test_conversations||0);
+ const latest=metrics?.latest_right_id?{id:metrics.latest_right_id,action:metrics.latest_right_action,previous_type:metrics.latest_right_previous_type,next_type:metrics.latest_right_next_type,created_at:metrics.latest_right_created_at}:null;
+ const latestRevoke=metrics?.latest_revoke_at||"";
+ let current=account,rightsChanged=false,messageAdded=false;
+ if(account.citizenship_type==="none"&&generalVisits>=7&&generalTalkDays>=7){
+  const changed=await env.DB.prepare("UPDATE citizen_accounts SET citizenship_type='general',citizenship_issued_at=?,updated_at=? WHERE id=? AND citizenship_type='none' RETURNING id,username,nickname,avatar_data_url,status,citizenship_type,citizenship_issued_at,token_version,created_at").bind(now,now,account.id).first();
+  if(changed){
+   current=changed;
+   const reacquired=latest?.action==="revoke_general";
+   await env.DB.batch([
+    env.DB.prepare("INSERT INTO citizen_rights_audit(id,account_id,actor,action,previous_type,next_type,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),account.id,"system","grant_general","none","general",now),
+    env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),account.id,"admin","citizenship_issued",reacquired?"일반시민권 재취득 안내":"일반시민권 발급 안내",reacquired?"축하합니다. 박탈되었던 일반시민권을 다시 취득했습니다.":"축하합니다. 7일 출석과 서로 다른 7일 대화 조건을 충족하여 일반시민권이 자동 발급되었습니다. 일반시민 로그인 화면에서 특별시민 후보 조건을 확인할 수 있습니다.",now)
+   ]);
+   rightsChanged=true;
+   messageAdded=true;
+  }
+ }
+ const issueDate=current.citizenship_issued_at||current.created_at;
+ const revokeDate=latestRevoke;
+ const specialBaselineDate=revokeDate&&Date.parse(revokeDate)>Date.parse(issueDate)?revokeDate:issueDate;
+ const issueDay=dateKeyFor(specialBaselineDate);
+ const specialProgress=await env.DB.prepare(`
+ WITH p AS (SELECT ? AS account_id,? AS issue_day)
+ SELECT
+  (SELECT COUNT(*) FROM citizen_attendance WHERE account_id=p.account_id AND visit_date>p.issue_day) AS visit_days,
+  (SELECT COUNT(*) FROM citizen_conversation_days WHERE account_id=p.account_id AND conversation_date>p.issue_day) AS conversation_days
+ FROM p
+ `).bind(account.id,issueDay).first();
+ const specialVisitDays=Number(specialProgress?.visit_days||0)+Number(metrics?.special_test_visits||0);
+ const specialConversationDays=Number(specialProgress?.conversation_days||0)+Number(metrics?.special_test_conversations||0);
+ const specialEligible=current.citizenship_type==="general"&&specialVisitDays>=30&&specialConversationDays>=30;
+ if(specialEligible){
+  const marker=await env.DB.prepare("INSERT OR IGNORE INTO citizen_rights_audit(id,account_id,actor,action,previous_type,next_type,created_at) VALUES(?,?,'system','special_invitation_sent','general','general',?) RETURNING id").bind(crypto.randomUUID(),account.id,now).first();
+  if(marker){
+   const inserted=await env.DB.prepare("INSERT INTO citizen_messages(id,recipient_account_id,sender_type,message_kind,subject,body,created_at) SELECT ?,?,'admin','special_invitation','특별시민 후보 공모 제안','축하합니다. 일반시민으로서 30일 출석과 30일 대화 조건을 충족했습니다. TOWN 2070 관리자가 특별시민 후보 공모를 제안합니다. 참여 의사를 받은 메시지함에서 답장해 주세요.',? WHERE NOT EXISTS (SELECT 1 FROM citizen_messages WHERE recipient_account_id=? AND message_kind='special_invitation')").bind(crypto.randomUUID(),account.id,now,account.id).run();
+   if(inserted.meta?.changes)messageAdded=true;
+  }
+ }
+ let finalRight=latest,unreadNow=unread;
+ if(rightsChanged||messageAdded){
+  const refreshed=await env.DB.prepare(`
+   WITH p AS (SELECT ? AS account_id)
+   SELECT
+    (SELECT id FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS id,
+    (SELECT action FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS action,
+    (SELECT previous_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS previous_type,
+    (SELECT next_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS next_type,
+    (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS created_at,
+    (SELECT COUNT(*) FROM citizen_messages WHERE recipient_account_id=p.account_id AND sender_type='admin' AND read_at IS NULL) AS unread
+   FROM p
+  `).bind(account.id).first();
+  if(rightsChanged)finalRight=refreshed?.id?{id:refreshed.id,action:refreshed.action,previous_type:refreshed.previous_type,next_type:refreshed.next_type,created_at:refreshed.created_at}:null;
+  if(messageAdded)unreadNow=Number(refreshed?.unread||0);
+ }
+ return json({authenticated:true,account:{...publicAccount(current,generalVisits,conversations),conversationDays:current.citizenship_type==="general"||current.citizenship_type==="special"?specialConversationDays:generalTalkDays,specialProgress:{visitDays:specialVisitDays,conversationDays:specialConversationDays,required:30},unreadMessageCount:unreadNow,latestRightsChange:finalRight?{id:finalRight.id,action:finalRight.action,previousType:finalRight.previous_type,nextType:finalRight.next_type,occurredAt:finalRight.created_at}:null}});
+}
 export default async function citizenHandler(request,env){const url=new URL(request.url),action=url.searchParams.get("action")||"";const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);if(request.headers.get("Sec-Fetch-Site")==="cross-site")return json({error:"요청 출처가 올바르지 않습니다."},403);let body={};if(request.method==="POST"){const declared=Number(request.headers.get("Content-Length")||0);if(declared>524288)return json({error:"요청 데이터가 너무 큽니다."},413);try{body=await request.json()}catch{return json({error:"요청 본문이 올바르지 않습니다."},400)}}try{
 if(action==="username-check"&&request.method==="GET"){const username=clean(url.searchParams.get("username"),24);if(!/^[A-Za-z0-9가-힣_-]{3,24}$/u.test(username)||identityViolation(username))return json({available:false,error:"사용할 수 없는 시민 아이디입니다."},400);const row=await env.DB.prepare("SELECT 1 AS found FROM citizen_accounts WHERE username_key=?").bind(username.toLocaleLowerCase("ko-KR")).first();return json({available:!row});}
 if(action==="nickname-check"&&request.method==="GET"){const nickname=clean(url.searchParams.get("nickname"),16);if(!validNickname(nickname)||identityViolation(nickname))return json({available:false,error:"사용할 수 없는 닉네임입니다."},400);const row=await env.DB.prepare("SELECT 1 AS found FROM citizen_accounts WHERE nickname_key=?").bind(nickname.toLocaleLowerCase("ko-KR")).first();return json({available:!row});}
