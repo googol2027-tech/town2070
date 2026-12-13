@@ -20,7 +20,10 @@ export default async function mediaHandler(request,env,ctx){
   }catch{edgeCache=null;}
   const row=await env.DB.prepare("SELECT content_type,data FROM media_assets WHERE id=?").bind(id).first();
   if(!row)return json({error:"이미지를 찾을 수 없습니다."},404);
-  const response=new Response(row.data,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(row.data?.byteLength??row.data?.length??0)}});
+  // D1 converts BLOB values to plain JavaScript arrays on read; Response requires a byte buffer/view.
+  const bytes=row.data instanceof ArrayBuffer?new Uint8Array(row.data):ArrayBuffer.isView(row.data)?new Uint8Array(row.data.buffer,row.data.byteOffset,row.data.byteLength):Uint8Array.from(row.data||[]);
+  if(!bytes.byteLength)return json({error:"이미지 데이터를 읽을 수 없습니다."},500);
+  const response=new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(bytes.byteLength)}});
   if(edgeCache){
    const cacheWrite=edgeCache.put(cacheKey,response.clone()).catch(()=>{});
    if(ctx?.waitUntil)ctx.waitUntil(cacheWrite);else await cacheWrite;
