@@ -1,3 +1,4 @@
+import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
 const iso=()=>new Date().toISOString();
@@ -40,7 +41,7 @@ ${JSON.stringify(history.events,null,2)}
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
 event는 반드시 객체 또는 null입니다.`;
   if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const {GoogleGenAI}=await import("@google/genai");const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
-  const interaction=await ai.interactions.create({
+  const interaction=await trackGeminiInteraction(env,ai,{
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
    response_format:{type:"text",mime_type:"application/json",schema:{
     type:"object",properties:{
@@ -49,7 +50,7 @@ event는 반드시 객체 또는 null입니다.`;
     },required:["feed","event"]
    }},
    generation_config:{max_output_tokens:2400,thinking_level:"medium"}
-  });
+  },"scheduled_feed");
   const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
   const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));
   await env.DB.batch(postStatements);
