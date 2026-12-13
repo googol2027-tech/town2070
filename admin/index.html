@@ -203,20 +203,25 @@ function usageBar(label,used,limit){
  const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0;
  return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+usageBytes(amount)+' / '+usageBytes(maximum)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용</div></div>';
 }
+let serviceUsageLoading=false;
 async function loadServiceUsage(){
- const box=$("serviceUsageCards"),updated=$("serviceUsageUpdated");
- if(!box||!updated)return;
+ const box=$("serviceUsageCards"),updated=$("serviceUsageUpdated"),button=$("refreshServiceUsage");
+ if(!box||!updated||serviceUsageLoading)return;
+ serviceUsageLoading=true;
+ if(button){button.disabled=true;button.textContent="조회 중…";}
  updated.textContent="Cloudflare 사용 현황을 조회하는 중…";
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  const d=await request("/api/service-usage");
+  const d=await request("/api/service-usage",{signal:controller.signal});
   const cf=d.cloudflare||{},db=d.d1||{},gem=d.gemini||{},counts=db.counts||{};
-  const cfDetails=usageMetric("일일 요청 한도",statsNum(cf.requestLimitPerDay||100000)+"회","현재 요청 수는 Cloudflare 계정 분석에서 확인해야 함")+usageMetric("요청 사용량","실측 연결 안 됨","계정 API 인증 없이 이 페이지에서 안전하게 조회할 수 없음")+usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
+  const cfDetails=usageMetric("일일 요청 한도",statsNum(cf.requestLimitPerDay||100000)+"회","현재 요청 수는 Cloudflare 계정 분석에서 확인해야 함")+usageMetric("요청 사용량","실측 연결 안 됨","계정 분석 API 인증 후 연결 예정")+usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
   const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+
    usageMetric("이미지 파일 수",statsNum(db.mediaFiles||0)+"개","D1 media_assets 저장소")+
    usageBar("이미지 데이터 사용량",db.mediaBytes||0,db.databaseLimitBytes||500*1024*1024)+
    usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"이미지 1개당 업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
-   usageMetric("D1 일일 행 읽기","최대 5,000,000행","현재 누적 사용량은 계정 분석에서 확인")+
-   usageMetric("D1 일일 행 쓰기","최대 100,000행","현재 누적 사용량은 계정 분석에서 확인")+
+   usageMetric("D1 일일 행 읽기","최대 5,000,000행","계정 분석 API 인증 후 실측치 연결 예정")+
+   usageMetric("D1 일일 행 쓰기","최대 100,000행","계정 분석 API 인증 후 실측치 연결 예정")+
    Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","현재 테이블 레코드 수")).join("")+
    usageMetric("전체 레코드",statsNum(db.totalRows||0)+"건","표시된 테이블 합계")+
    usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
@@ -224,9 +229,16 @@ async function loadServiceUsage(){
   box.innerHTML=usageCard("Cloudflare Workers",cf,cfDetails)+usageCard("Cloudflare D1",db,dbDetails)+usageCard("Gemini API",gem,gemDetails);
   updated.textContent="마지막 조회: "+new Date(d.generatedAt||Date.now()).toLocaleString("ko-KR")+" · 새로고침 시 D1 저장 공간·이미지 용량·테이블 건수를 다시 측정";
  }catch(error){
-  box.innerHTML=usageCard("서비스 사용량",{status:"error",message:error.message},"");
-  updated.textContent="조회 실패 · 다시 새로고침해 주세요.";
+  const message=error.name==="AbortError"?"조회 시간 초과(15초). 잠시 후 다시 시도해 주세요.":error.message;
+  box.innerHTML=usageCard("서비스 사용량",{status:"error",message},"");
+  updated.textContent="조회 실패 · "+message;
+ }finally{
+  clearTimeout(timeout);
+  serviceUsageLoading=false;
+  if(button){button.disabled=false;button.textContent="지금 새로고침";}
  }}
+const refreshUsageButton=$("refreshServiceUsage");
+if(refreshUsageButton)refreshUsageButton.addEventListener("click",loadServiceUsage);
 async function loadStats(){
  const d=await request("/api/admin?action=stats");
  const s=d.summary||{};
@@ -1273,6 +1285,7 @@ async function initializeAdminAccess(){
   editor.classList.remove("hidden");
   try{
    await load();
+   await loadServiceUsage();
    startArchiveCommentBadgePolling();
    startInquiryUnreadBadgePolling();
    startCitizenMessageBadgePolling();
