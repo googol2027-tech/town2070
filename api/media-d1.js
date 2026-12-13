@@ -7,30 +7,13 @@ export default async function mediaHandler(request,env,ctx){
  if(request.method==="GET"){
   const id=url.searchParams.get("id")||"";
   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"이미지 식별자가 올바르지 않습니다."},400);
-  const cacheKey=new Request(new URL("/api/media?id="+encodeURIComponent(id),url.origin).toString(),{method:"GET"});
-  let edgeCache=null;
-  try{
-   edgeCache=caches.default;
-   const cached=await edgeCache.match(cacheKey);
-   if(cached){
-    const headers=new Headers(cached.headers);
-    headers.set("x-town2070-media-cache","HIT");
-    return new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers});
-   }
-  }catch{edgeCache=null;}
   const row=await env.DB.prepare("SELECT content_type,data FROM media_assets WHERE id=?").bind(id).first();
   if(!row)return json({error:"이미지를 찾을 수 없습니다."},404);
-  // D1 converts BLOB values to plain JavaScript arrays on read; Response requires a byte buffer/view.
+  // D1 converts BLOB values to plain JavaScript arrays on read; normalize to bytes before responding.
   const bytes=row.data instanceof ArrayBuffer?new Uint8Array(row.data):ArrayBuffer.isView(row.data)?new Uint8Array(row.data.buffer,row.data.byteOffset,row.data.byteLength):Uint8Array.from(row.data||[]);
   if(!bytes.byteLength)return json({error:"이미지 데이터를 읽을 수 없습니다."},500);
-  const response=new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(bytes.byteLength)}});
-  if(edgeCache){
-   const cacheWrite=edgeCache.put(cacheKey,response.clone()).catch(()=>{});
-   if(ctx?.waitUntil)ctx.waitUntil(cacheWrite);else await cacheWrite;
-  }
-  const headers=new Headers(response.headers);
-  headers.set("x-town2070-media-cache","MISS");
-  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  // Media IDs are immutable; let the browser cache the response without a second Cache API stream.
+  return new Response(bytes,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","x-town2070-media-cache":"BYPASS","content-length":String(bytes.byteLength)}});
  }
  if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
