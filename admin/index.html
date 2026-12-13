@@ -228,10 +228,10 @@ async function loadServiceUsage(){
   const gemFeatureDetails=(gem.byFeature||[]).map(item=>usageMetric(item.name,statsNum(item.requests||0)+"회 호출 · "+statsNum(item.total_tokens||0)+" 토큰","성공 "+statsNum(item.successes||0)+"회 / 실패 "+statsNum(item.failures||0)+"회")).join("");
   const gemModelDetails=(gem.byModel||[]).map(item=>usageMetric(item.name,statsNum(item.requests||0)+"회 · "+statsNum(item.total_tokens||0)+" 토큰","입력 "+statsNum(item.input_tokens||0)+" / 출력 "+statsNum(item.output_tokens||0))).join("");
   const gemDetails=usageMetric("오늘 호출 수",statsNum(gem.todayRequests||0)+"회","한국 시간 기준")+
-   usageMetric("최근 30일 호출 수",statsNum(gem.requests||0)+"회","성공 "+statsNum(gem.successes||0)+"회 / 실패 "+statsNum(gem.failures||0)+"회")+
-   usageMetric("최근 30일 입력 토큰",statsNum(gem.inputTokens||0)+"개","TOWN 2070이 전송한 입력량")+
-   usageMetric("최근 30일 출력 토큰",statsNum(gem.outputTokens||0)+"개","Gemini가 생성한 출력량")+
-   usageMetric("최근 30일 전체 토큰",statsNum(gem.totalTokens||0)+"개","응답 사용량 메타데이터 기준")+
+   usageMetric("이번 달 호출 수",statsNum(gem.requests||0)+"회","성공 "+statsNum(gem.successes||0)+"회 / 실패 "+statsNum(gem.failures||0)+"회")+
+   usageMetric("이번 달 입력 토큰",statsNum(gem.inputTokens||0)+"개","TOWN 2070이 전송한 입력량")+
+   usageMetric("이번 달 출력 토큰",statsNum(gem.outputTokens||0)+"개","Gemini가 생성한 출력량")+
+   usageMetric("이번 달 전체 토큰",statsNum(gem.totalTokens||0)+"개","응답 사용량 메타데이터 기준")+
    usageMetric("토큰 정보 미제공 호출",statsNum(gem.unknownTokenCalls||0)+"회","Google 응답에 토큰 정보가 없어 토큰 합계에서 제외")+
    usageMetric("D1 보호용 일일 기록 상한","기능·모델별 "+statsNum(gem.dailyBucketLimit||5000)+"회","상한 초과 호출은 기록을 생략해 D1 쓰기 한도를 보호")+
    (Number(gem.cappedBuckets||0)>0?usageMetric("상한 도달 집계 항목",statsNum(gem.cappedBuckets)+"개","해당 항목의 실제 호출 수는 표시된 집계보다 많을 수 있습니다."):"") +
