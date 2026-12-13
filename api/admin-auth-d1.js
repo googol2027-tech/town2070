@@ -24,7 +24,7 @@ export default async function handleAdminAuth(request,env){
  const url=new URL(request.url),action=url.searchParams.get("action")||"";
  const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
  if(action==="me"&&request.method==="GET")return json({authenticated:await valid(request,env)});
- if(action==="logout"&&request.method==="POST")return json({success:true},200,{"Set-Cookie":COOKIE+"=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
+ if(action==="logout"&&request.method==="POST")return json({success:true},200,{"Set-Cookie":COOKIE+"=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"});
  if(action==="login"&&request.method==="POST"){
   if(typeof env.ADMIN_SESSION_SECRET!=="string"||env.ADMIN_SESSION_SECRET.length<32)return json({error:"관리자 세션 비밀키가 설정되지 않았습니다."},500);
   if(!env.ADMIN_USERNAME||!env.ADMIN_PASSWORD)return json({error:"관리자 로그인 환경변수가 설정되지 않았습니다."},500);
@@ -33,7 +33,7 @@ export default async function handleAdminAuth(request,env){
   let body;try{body=await request.json();}catch{return json({error:"로그인 요청 형식이 올바르지 않습니다."},400);}
   if(!equal(body.username,env.ADMIN_USERNAME)||!equal(body.password,env.ADMIN_PASSWORD))return json({error:"아이디 또는 비밀번호가 올바르지 않습니다."},401);
   const ttl=body.rememberMe===true?30*DAY:DAY,payload=b64url(enc.encode(JSON.stringify({exp:Math.floor(Date.now()/1000)+ttl}))),token=payload+"."+await signature(payload,env.ADMIN_SESSION_SECRET);
-  return json({success:true,rememberMe:body.rememberMe===true},200,{"Set-Cookie":COOKIE+"="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age="+ttl});
+  return json({success:true,rememberMe:body.rememberMe===true},200,{"Set-Cookie":COOKIE+"="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age="+ttl});
  }
  return json({error:"지원하지 않는 인증 요청입니다."},404);
 }
