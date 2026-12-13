@@ -1,7 +1,9 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n)=>typeof v==="string"?v.normalize("NFKC").trim().slice(0,n):"";
 const cleanContent=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
-const enc=new TextEncoder();
+const enc=new TextEncoder(),decoder=new TextDecoder();
+let signingKeySecret="",signingKeyPromise=null;
+function getSigningKey(secret){if(secret!==signingKeySecret){signingKeySecret=secret;signingKeyPromise=crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);}return signingKeyPromise;}
 function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=String.fromCharCode(b);return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function authorized(request,env){
@@ -10,7 +12,7 @@ async function authorized(request,env){
  if(!token)return false;
  let decoded;try{decoded=decodeURIComponent(token);}catch{return false;}
  const parts=decoded.split(".");if(parts.length!==2)return false;
- try{const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=b64url(await crypto.subtle.sign("HMAC",key,enc.encode(parts[0])));if(sig.length!==parts[1].length)return false;let d=0;for(let i=0;i<sig.length;i++)d|=sig.charCodeAt(i)^parts[1].charCodeAt(i);if(d)return false;const p=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));return Number(p.exp)>Math.floor(Date.now()/1000);}catch{return false;}
+ try{const key=await getSigningKey(secret);const sig=b64url(await crypto.subtle.sign("HMAC",key,enc.encode(parts[0])));if(sig.length!==parts[1].length)return false;let d=0;for(let i=0;i<sig.length;i++)d|=sig.charCodeAt(i)^parts[1].charCodeAt(i);if(d)return false;const p=JSON.parse(decoder.decode(fromB64url(parts[0])));return Number(p.exp)>Math.floor(Date.now()/1000);}catch{return false;}
 }
 async function assetJson(env,request,path){const r=await env.ASSETS.fetch(new Request(new URL(path,request.url)));if(!r.ok)return null;try{return await r.json();}catch{return null;}}
 async function staticLibrary(env,request){
