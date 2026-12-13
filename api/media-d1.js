@@ -2,14 +2,19 @@ import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const MAX_BYTES=1500000;
 const TYPES=new Set(["image/jpeg","image/png","image/webp","image/gif"]);
-export default async function mediaHandler(request,env){
+export default async function mediaHandler(request,env,ctx){
  const url=new URL(request.url);
  if(request.method==="GET"){
   const id=url.searchParams.get("id")||"";
   if(!/^[0-9a-f-]{36}$/i.test(id))return json({error:"이미지 식별자가 올바르지 않습니다."},400);
+  const cacheKey=new Request(new URL("/api/media?id="+encodeURIComponent(id),url.origin).toString(),{method:"GET"});
+  let edgeCache=null;
+  try{edgeCache=caches.default;const cached=await edgeCache.match(cacheKey);if(cached)return cached;}catch{}
   const row=await env.DB.prepare("SELECT content_type,data FROM media_assets WHERE id=?").bind(id).first();
   if(!row)return json({error:"이미지를 찾을 수 없습니다."},404);
-  return new Response(row.data,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(row.data?.byteLength??row.data?.length??0)}});
+  const response=new Response(row.data,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(row.data?.byteLength??row.data?.length??0)}});
+  if(edgeCache){const cacheWrite=edgeCache.put(cacheKey,response.clone()).catch(()=>{});if(ctx?.waitUntil)ctx.waitUntil(cacheWrite);else await cacheWrite;}
+  return response;
  }
  if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
