@@ -1,8 +1,10 @@
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
-const enc=new TextEncoder(),COOKIE="town2070_admin",DAY=86400;
+const enc=new TextEncoder(),decoder=new TextDecoder(),COOKIE="town2070_admin",DAY=86400;
+let signingKeySecret="",signingKeyPromise=null;
+function getSigningKey(secret){if(secret!==signingKeySecret){signingKeySecret=secret;signingKeyPromise=crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);}return signingKeyPromise;}
 function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=String.fromCharCode(b);return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
-async function signature(payload,secret){const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(payload)));}
+async function signature(payload,secret){const key=await getSigningKey(secret);return b64url(await crypto.subtle.sign("HMAC",key,enc.encode(payload)));}
 function equal(a,b){a=String(a||"");b=String(b||"");if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 function ip(request){return (request.headers.get("CF-Connecting-IP")||"unknown").slice(0,128);}
 async function rateAllowed(request,env,action,limit,seconds,subject=""){
@@ -16,7 +18,7 @@ export async function valid(request,env){
  const cookie=request.headers.get("Cookie")||"",token=cookie.split(";").map(x=>x.trim()).find(x=>x.startsWith(COOKIE+"="))?.slice(COOKIE.length+1);
  if(!token)return false;let decoded;try{decoded=decodeURIComponent(token);}catch{return false;}
  const parts=decoded.split(".");if(parts.length!==2)return false;
- try{if(!equal(await signature(parts[0],secret),parts[1]))return false;const payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));return Number(payload.exp)>Math.floor(Date.now()/1000);}catch{return false;}
+ try{if(!equal(await signature(parts[0],secret),parts[1]))return false;const payload=JSON.parse(decoder.decode(fromB64url(parts[0])));return Number(payload.exp)>Math.floor(Date.now()/1000);}catch{return false;}
 }
 export default async function handleAdminAuth(request,env){
  const url=new URL(request.url),action=url.searchParams.get("action")||"";
