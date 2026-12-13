@@ -70,12 +70,12 @@ async function archiveRecommendations(request,env) {
 }
 
 export default {
-  async fetch(request,env,ctx) {
+  async fetch(request,env) {
     const url=new URL(request.url);
     if(url.pathname==="/api/admin"){
       const action=url.searchParams.get("action")||"";
       if(["login","logout","me"].includes(action))return d1AdminAuthHandler(request,env);
-      if(action==="upload"&&request.method==="POST")return d1MediaHandler(request,env,ctx);
+      if(action==="upload"&&request.method==="POST")return d1MediaHandler(request,env);
       if(!action&&["GET","PUT"].includes(request.method))return d1AdminSettingsHandler(request,env);
       if(action==="public"&&request.method==="GET")return json(await publicConfig(request,env));
       if(["archive-comments-admin","archive-comment-status","archive-comment-admin-delete","archive-comment-resolve"].includes(action))return d1AdminArchiveCommentsHandler(request,env);
@@ -94,7 +94,7 @@ export default {
     if(url.pathname==="/api/inquiry")return d1InquiryHandler(request,env);
     if(url.pathname==="/api/inquiry-lookup")return d1InquiryLookupHandler(request,env);
     if(url.pathname==="/api/service-usage")return d1ServiceUsageHandler(request,env);
-    if(url.pathname==="/api/media")return d1MediaHandler(request,env,ctx);
+    if(url.pathname==="/api/media")return d1MediaHandler(request,env);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
     return env.ASSETS.fetch(request);
   },
