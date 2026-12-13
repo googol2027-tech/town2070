@@ -1,5 +1,6 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n)=>typeof v==="string"?v.normalize("NFKC").trim().slice(0,n):"";
+const cleanContent=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const enc=new TextEncoder();
 function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=String.fromCharCode(b);return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
@@ -30,11 +31,11 @@ function sanitizeConfig(input,previous){
  const library=(Array.isArray(archive.library)?archive.library:old.archive?.library||[]).slice(0,100).map(x=>({
   ...x,id:clean(x.id,80),title:clean(x.title,160),author:clean(x.author,100),category:clean(x.category,60),
   genre:clean(x.genre,60),date:clean(x.date,20),edition:clean(x.edition,40),description:clean(x.description,500),
-  content:clean(x.content,300000),coverUrl:clean(x.coverUrl,500),file:clean(x.file,300),published:x.published!==false
+  content:cleanContent(x.content,300000),coverUrl:clean(x.coverUrl,500),file:clean(x.file,300),published:x.published!==false
  })).filter(x=>x.id&&x.title);
  const publications=(Array.isArray(archive.publications)?archive.publications:old.archive?.publications||[]).slice(0,100).map(x=>({
   ...x,id:clean(x.id,80),date:clean(x.date,20),title:clean(x.title,160),author:clean(x.author,100),
-  genre:clean(x.genre,40),content:clean(x.content,200000),coverUrl:clean(x.coverUrl,500),published:x.published!==false
+  genre:clean(x.genre,40),content:cleanContent(x.content,200000),coverUrl:clean(x.coverUrl,500),published:x.published!==false
  })).filter(x=>x.id&&x.date&&x.title&&x.content);
  const citizens=(Array.isArray(input.citizens)?input.citizens:old.citizens||[]).slice(0,200).map(x=>({...x,name:clean(x?.name,40),visible:x?.visible!==false})).filter(x=>x.name);
  const relationships=(Array.isArray(input.relationships)?input.relationships:old.relationships||[]).slice(0,1000).map(x=>({...x,from:clean(x?.from,40),to:clean(x?.to,40),type:clean(x?.type,40),role:clean(x?.role,120)})).filter(x=>x.from&&x.to&&x.type);
@@ -47,11 +48,13 @@ export default async function handleAdminSettings(request,env){
   const row=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
   let stored={};try{stored=JSON.parse(row?.config_json||"{}");}catch{}
   if(request.method==="GET"){
-   const [books,publication]=await Promise.all([staticLibrary(env,request),assetJson(env,request,"/publications/publication-first-issue-2070.json")]);
+   const savedLibrary=Array.isArray(stored.archive?.library)&&stored.archive.library.length?stored.archive.library:null;
+   const savedPublications=Array.isArray(stored.archive?.publications)&&stored.archive.publications.length?stored.archive.publications:null;
+   const [books,publication]=await Promise.all([savedLibrary?Promise.resolve([]):staticLibrary(env,request),savedPublications?Promise.resolve(null):assetJson(env,request,"/publications/publication-first-issue-2070.json")]);
    return json({config:{
     banner:stored.banner||{},
-    archive:{timeline:stored.archive?.timeline||[],library:stored.archive?.library?.length?stored.archive.library:books,
-      publications:stored.archive?.publications?.length?stored.archive.publications:(publication?[{...publication,published:true}]:[])},
+    archive:{timeline:stored.archive?.timeline||[],library:savedLibrary||books,
+      publications:savedPublications||(publication?[{...publication,published:true}]:[])},
     menu:(()=>{const defaults=[
       {page:"overview",label:"도시 개요",visible:true},
       {page:"citizens",label:"시민 데이터",visible:true},
