@@ -12,8 +12,12 @@ export default async function mediaHandler(request,env,ctx){
   try{
    edgeCache=caches.default;
    const cached=await edgeCache.match(cacheKey);
-   if(cached)return cached;
-  }catch{}
+   if(cached){
+    const headers=new Headers(cached.headers);
+    headers.set("x-town2070-media-cache","HIT");
+    return new Response(cached.body,{status:cached.status,statusText:cached.statusText,headers});
+   }
+  }catch{edgeCache=null;}
   const row=await env.DB.prepare("SELECT content_type,data FROM media_assets WHERE id=?").bind(id).first();
   if(!row)return json({error:"이미지를 찾을 수 없습니다."},404);
   const response=new Response(row.data,{headers:{"content-type":row.content_type,"cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-length":String(row.data?.byteLength??row.data?.length??0)}});
@@ -21,7 +25,9 @@ export default async function mediaHandler(request,env,ctx){
    const cacheWrite=edgeCache.put(cacheKey,response.clone()).catch(()=>{});
    if(ctx?.waitUntil)ctx.waitUntil(cacheWrite);else await cacheWrite;
   }
-  return response;
+  const headers=new Headers(response.headers);
+  headers.set("x-town2070-media-cache","MISS");
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  }
  if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
