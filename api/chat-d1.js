@@ -1,5 +1,4 @@
 
-import { GoogleGenAI } from '@google/genai';
 import { recordConversation } from './citizen-d1.js';
 import { contentViolation } from '../lib/content-moderation.js';
 
@@ -611,6 +610,7 @@ async function handler(req, res, env, request) {
   }
 
   try {
+    const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: {
