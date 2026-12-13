@@ -60,7 +60,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <div id="serviceUsageCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px">
 <div class="citizen"><strong>Cloudflare Workers</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Cloudflare D1</strong><p class="muted">조회 중…</p></div><div class="citizen"><strong>Gemini API</strong><p class="muted">조회 중…</p></div>
 </div>
-<p class="muted">참고: 화면의 한도는 요금제 기준이며 실시간 사용량이 아닙니다. 실측치가 제공되지 않는 항목은 잔여량·사용률을 임의 계산하지 않고 공식 대시보드로 연결합니다.</p>
+<p class="muted">참고: Cloudflare 분석값은 공식 GraphQL Analytics 집계치로 수 분 지연될 수 있습니다. 요청량·D1 행 읽기/쓰기는 일일 한도와 비교하고, 월간 수치는 누적 추세로 표시합니다. Workers Free에는 별도 월간 요청 한도가 없으며, CPU 백분위는 개별 실행 분포이지 일일 총량 한도가 아닙니다.</p>
 </section>
 <div class="row" id="adminSections">
 <button type="button" class="secondary" id="openStats">도시 운영 통계</button>
@@ -203,6 +203,11 @@ function usageBar(label,used,limit){
  const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0;
  return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+usageBytes(amount)+' / '+usageBytes(maximum)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용</div></div>';
 }
+function usageQuotaBar(label,used,limit,unit){
+ const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0;
+ return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="row"><span class="muted">'+usageEscape(label)+'</span><strong>'+statsNum(amount)+' / '+statsNum(maximum)+' '+usageEscape(unit)+'</strong></div><div style="height:7px;background:#e8edf0;border-radius:99px;overflow:hidden;margin-top:7px"><div style="height:100%;width:'+percent.toFixed(1)+'%;background:'+(percent>=85?'#c17a32':'#568b78')+';border-radius:99px"></div></div><div class="muted">'+percent.toFixed(2)+'% 사용</div></div>';
+}
+function usageCpu(value){return value==null?"조회 불가":(Number(value)/1000).toFixed(2)+" ms";}
 let serviceUsageLoading=false;
 async function loadServiceUsage(){
  const box=$("serviceUsageCards"),updated=$("serviceUsageUpdated"),button=$("refreshServiceUsage");
@@ -215,13 +220,23 @@ async function loadServiceUsage(){
  try{
   const d=await request("/api/service-usage",{signal:controller.signal});
   const cf=d.cloudflare||{},db=d.d1||{},gem=d.gemini||{},counts=db.counts||{};
-  const cfDetails=usageMetric("일일 요청 한도",statsNum(cf.requestLimitPerDay||100000)+"회","현재 요청 수는 Cloudflare 계정 분석에서 확인해야 함")+usageMetric("요청 사용량","실측 연결 안 됨","계정 분석 API 인증 후 연결 예정")+usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
+  const cfDetails=(cf.status==="measured"
+   ?usageQuotaBar("오늘 Worker 요청량",cf.requestsToday||0,cf.requestLimitPerDay||100000,"회")+
+    usageMetric("이번 달 누적 요청",statsNum(cf.requestsMonth||0)+"회","Workers Free에는 별도 월간 요청 한도가 아닌 일일 요청 한도가 적용됩니다.")+
+    usageMetric("오늘 오류 수",statsNum(cf.errorsToday||0)+"회","Worker Analytics 실측")+
+    usageMetric("오늘 CPU 누적",cf.cpuTimeTodayUs==null?"조회 불가":(Number(cf.cpuTimeTodayUs)/1000000).toFixed(2)+"초","전체 invocation의 CPU 시간 합계")+
+    usageMetric("CPU 시간 P50 / P95 / P99",usageCpu(cf.cpuP50Us)+" / "+usageCpu(cf.cpuP95Us)+" / "+usageCpu(cf.cpuP99Us),"실행별 CPU 시간 백분위 · 10ms 초과 백분위만으로 제한 초과를 단정하지 않음")
+   :usageMetric("Cloudflare Analytics",cf.message||"분석 데이터 조회 대기 중","토큰 권한·분석 API 응답을 확인하세요.")+
+    usageMetric("일일 요청 한도",statsNum(cf.requestLimitPerDay||100000)+"회","Workers Free 기준"))+
+   usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
   const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+
    usageMetric("이미지 파일 수",statsNum(db.mediaFiles||0)+"개","D1 media_assets 저장소")+
    usageBar("이미지 데이터 사용량",db.mediaBytes||0,db.databaseLimitBytes||500*1024*1024)+
    usageMetric("가장 큰 이미지",usageBytes(db.largestMediaBytes||0),"이미지 1개당 업로드 제한 "+usageBytes(db.maxImageBytes||1500000))+
-   usageMetric("D1 일일 행 읽기","최대 5,000,000행","계정 분석 API 인증 후 실측치 연결 예정")+
-   usageMetric("D1 일일 행 쓰기","최대 100,000행","계정 분석 API 인증 후 실측치 연결 예정")+
+   (db.dailyRowsRead==null?usageMetric("오늘 D1 행 읽기","실측 조회 불가",db.message||"Cloudflare Analytics 응답을 확인하세요."):usageQuotaBar("오늘 D1 행 읽기",db.dailyRowsRead,db.dailyReadLimit||5000000,"행"))+
+   (db.dailyRowsWritten==null?usageMetric("오늘 D1 행 쓰기","실측 조회 불가",db.message||"Cloudflare Analytics 응답을 확인하세요."):usageQuotaBar("오늘 D1 행 쓰기",db.dailyRowsWritten,db.dailyWriteLimit||100000,"행"))+
+   usageMetric("이번 달 D1 행 읽기",db.monthlyRowsRead==null?"조회 불가":statsNum(db.monthlyRowsRead)+"행","일일 한도와 별도로 월간 누적 추세를 표시")+
+   usageMetric("이번 달 D1 행 쓰기",db.monthlyRowsWritten==null?"조회 불가":statsNum(db.monthlyRowsWritten)+"행","일일 한도와 별도로 월간 누적 추세를 표시")+
    Object.entries(counts).map(([k,v])=>usageMetric(k,statsNum(v)+"건","현재 테이블 레코드 수")).join("")+
    usageMetric("전체 레코드",statsNum(db.totalRows||0)+"건","표시된 테이블 합계")+
    usageLink(db.dashboardUrl||"https://dash.cloudflare.com/","D1 데이터베이스 대시보드");
