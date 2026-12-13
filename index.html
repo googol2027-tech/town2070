@@ -2454,10 +2454,13 @@ window.goToBookPage=function(reader,index){
 
 }
 async function applyPublicConfig(){
+ // Start loading public settings before rendering the archive so the hero banner
+ // can begin loading without waiting for the library render to finish.
+ const publicConfigRequest=fetch('/api/admin?action=public',{cache:'no-store'});
  // Render the repository-backed digital library immediately. Public admin settings
  // are optional overrides and must not be able to hide the base book catalog.
  await renderPublicArchive({});
- try{const response=await fetch('/api/admin?action=public',{cache:'no-store'});if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
+ try{const response=await publicConfigRequest;if(!response.ok)return;const data=await response.json();const cfg=data.config;if(!cfg)return;
  if(Array.isArray(cfg.relationships))cityRelationships=cfg.relationships.map(r=>({...r}));
  renderPublicArchive(cfg.archive||{});
  if(Array.isArray(cfg.citizens)&&cfg.citizens.length){
