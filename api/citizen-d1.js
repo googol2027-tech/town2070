@@ -53,23 +53,40 @@ async function me(request,env,account){
  const issuedDate=account.citizenship_issued_at||account.created_at;
  const issuedDay=dateKeyFor(issuedDate);
  const metrics=await env.DB.prepare(`
- WITH p AS (SELECT ? AS account_id,? AS issued_day)
+ WITH
+ p AS (SELECT ? AS account_id,? AS issued_day),
+ latest_revoke AS (
+  SELECT created_at FROM citizen_rights_audit
+  WHERE account_id=(SELECT account_id FROM p) AND action='revoke_special'
+  ORDER BY created_at DESC LIMIT 1
+ ),
+ latest_right AS (
+  SELECT id,action,previous_type,next_type,created_at FROM citizen_rights_audit
+  WHERE account_id=(SELECT account_id FROM p)
+   AND action IN ('grant_general','revoke_general','grant_special','revoke_special')
+  ORDER BY created_at DESC LIMIT 1
+ ),
+ test_metrics AS (
+  SELECT
+   SUM(CASE WHEN stage='general' AND activity_type IN ('both','attendance') THEN 1 ELSE 0 END) AS general_test_visits,
+   SUM(CASE WHEN stage='general' AND activity_type IN ('both','conversation') THEN 1 ELSE 0 END) AS general_test_conversations,
+   SUM(CASE WHEN stage='special' AND activity_type IN ('both','attendance') THEN 1 ELSE 0 END) AS special_test_visits,
+   SUM(CASE WHEN stage='special' AND activity_type IN ('both','conversation') THEN 1 ELSE 0 END) AS special_test_conversations
+  FROM citizen_test_progress
+  WHERE account_id=(SELECT account_id FROM p)
+   AND (stage='general' OR (stage='special' AND ((SELECT created_at FROM latest_revoke) IS NULL OR created_at>(SELECT created_at FROM latest_revoke))))
+ )
  SELECT
   (SELECT COUNT(*) FROM citizen_attendance WHERE account_id=p.account_id) AS visit_days,
   (SELECT COUNT(*) FROM citizen_conversations WHERE account_id=p.account_id) AS conversations,
   (SELECT COUNT(*) FROM citizen_conversation_days WHERE account_id=p.account_id AND conversation_date>=p.issued_day) AS conversation_days,
   (SELECT COUNT(*) FROM citizen_messages WHERE recipient_account_id=p.account_id AND sender_type='admin' AND read_at IS NULL) AS unread,
-  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='general' AND activity_type IN ('both','attendance')) AS general_test_visits,
-  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='general' AND activity_type IN ('both','conversation')) AS general_test_conversations,
-  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='special' AND activity_type IN ('both','attendance') AND ((SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) IS NULL OR created_at>(SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1))) AS special_test_visits,
-  (SELECT COUNT(*) FROM citizen_test_progress WHERE account_id=p.account_id AND stage='special' AND activity_type IN ('both','conversation') AND ((SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) IS NULL OR created_at>(SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1))) AS special_test_conversations,
-  (SELECT id FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_id,
-  (SELECT action FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_action,
-  (SELECT previous_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_previous_type,
-  (SELECT next_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_next_type,
-  (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS latest_right_created_at,
-  (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action='revoke_special' ORDER BY created_at DESC LIMIT 1) AS latest_revoke_at
- FROM p
+  tm.general_test_visits,tm.general_test_conversations,tm.special_test_visits,tm.special_test_conversations,
+  lr.id AS latest_right_id,lr.action AS latest_right_action,lr.previous_type AS latest_right_previous_type,
+  lr.next_type AS latest_right_next_type,lr.created_at AS latest_right_created_at,rv.created_at AS latest_revoke_at
+ FROM p CROSS JOIN test_metrics tm
+ LEFT JOIN latest_right lr ON 1=1
+ LEFT JOIN latest_revoke rv ON 1=1
  `).bind(account.id,issuedDay).first();
  const visitDays=Number(metrics?.visit_days||0),conversations=Number(metrics?.conversations||0),conversationDays=Number(metrics?.conversation_days||0),unread=Number(metrics?.unread||0);
  const generalVisits=visitDays+Number(metrics?.general_test_visits||0);
