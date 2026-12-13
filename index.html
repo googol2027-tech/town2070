@@ -30,7 +30,7 @@ button,input{font:inherit}
 .nav .town-icon{width:17px;height:17px}.event-icon .town-icon{width:16px;height:16px}.avatar .town-icon{width:18px;height:18px;color:#607d89}
 .side-note{margin-top:25px;padding:13px;background:#f5f8f9;border-radius:12px;font-size:11px;color:var(--muted);line-height:1.6}
 main{min-width:0}
-.hero{border-radius:18px;overflow:hidden;position:relative;min-height:235px;background:linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('./town2070-banner.png') center 52%/cover;color:white;padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between}
+.hero{border-radius:18px;overflow:hidden;position:relative;min-height:235px;background:linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2));background-color:#183d4b;color:white;padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between}
 .eyebrow{font-size:10px;letter-spacing:2px;color:#c1d9df;font-weight:800}
 .hero h2{font-size:clamp(27px,4vw,42px);margin:9px 0 7px;letter-spacing:-1.5px}
 .hero p{font-size:13px;color:#d8e4e8;margin:0;max-width:550px;line-height:1.7}
@@ -2472,7 +2472,7 @@ async function applyPublicConfig(){
   loadLiveFeed();
   window.dispatchEvent(new Event("town2070:citizens-loaded"));
  }
- if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image){const imageUrl=String(cfg.banner.image);const probe=new Image();probe.onload=()=>{hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(imageUrl)+')';hero.style.backgroundSize='cover';hero.style.backgroundPosition='center 52%';hero.style.backgroundRepeat='no-repeat';};probe.onerror=()=>{console.warn('배너 이미지를 불러오지 못했습니다.',imageUrl);hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url("./town2070-banner.png")';};probe.src=imageUrl;}}}
+ if(cfg.banner){const hero=document.querySelector('.hero');if(hero){const h=hero.querySelector('h2'),p=hero.querySelector('p');if(h&&cfg.banner.title)h.textContent=cfg.banner.title;if(p&&cfg.banner.description)p.textContent=cfg.banner.description;if(cfg.banner.image){const imageUrl=String(cfg.banner.image);const probe=new Image();probe.onload=()=>{hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2)),url('+JSON.stringify(imageUrl)+')';hero.style.backgroundSize='cover';hero.style.backgroundPosition='center 52%';hero.style.backgroundRepeat='no-repeat';};probe.onerror=()=>{console.warn('배너 이미지를 불러오지 못했습니다.',imageUrl);hero.style.backgroundImage='linear-gradient(90deg,rgba(10,35,47,.86),rgba(10,35,47,.2))';};probe.src=imageUrl;}}}
  if(Array.isArray(cfg.menu)){cfg.menu.forEach(m=>{const n=[...document.querySelectorAll('.nav')].find(el=>el.dataset.page===m.page);if(n)n.style.display=m.visible===false?'none':'';if(n&&m.label){const span=n.querySelector('span');n.textContent='';if(span)n.append(span);n.append(document.createTextNode(' '+m.label));}});}
  const stat=document.querySelector('.stats .stat strong');if(stat)stat.innerHTML=citizens.length+' <em>명</em>';
  }catch(e){console.warn('공개 도시 설정을 불러오지 못했습니다.',e);}
