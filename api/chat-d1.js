@@ -521,7 +521,7 @@ async function handler(req, res, env, request) {
 
   if (!apiKey) {
     return res.status(500).json({
-      error: '서버에 Gemini API 키가 등록되지 않았습니다. Vercel 환경변수를 확인해 주세요.'
+      error: '서버에 Gemini API 키가 등록되지 않았습니다. Cloudflare Worker Secret 설정을 확인해 주세요.'
     });
   }
 
