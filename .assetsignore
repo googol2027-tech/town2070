@@ -20,3 +20,4 @@ CLOUDFLARE-MIGRATION.md
 node_modules/**
 .git/**
 .wrangler/**
+scripts/
