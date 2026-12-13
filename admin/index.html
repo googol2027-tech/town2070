@@ -197,7 +197,7 @@ function usageCard(title,item,details){
 function usageMetric(label,value,note){
  return '<div style="padding:8px 0;border-top:1px solid #edf0f1"><div class="muted">'+usageEscape(label)+'</div><strong>'+usageEscape(value)+'</strong>'+(note?'<div class="muted">'+usageEscape(note)+'</div>':"")+'</div>';
 }
-function usageLink(url,label){return '<p><a href="'+usageEscape(url)+'" target="_blank" rel="noopener noreferrer">'+usageEscape(label)+' ↗</a></p>';}
+function usageLink(url,label){return '<p><a href="'+usageEscape(url)+'" target="_blank" rel="noopener noreferrer" style="color:#374151;font-weight:700;text-decoration:none">'+usageEscape(label)+' ↗</a></p>';}
 function usageBytes(value){const n=Number(value||0);if(n<1024)return n.toLocaleString("ko-KR")+" B";const units=["KB","MB","GB","TB"];let v=n/1024,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++;}return v.toFixed(v>=100?0:1)+" "+units[i];}
 function usageBar(label,used,limit){
  const amount=Number(used||0),maximum=Number(limit||0),percent=maximum>0?Math.min(100,amount/maximum*100):0,remaining=Math.max(0,maximum-amount);
@@ -226,6 +226,7 @@ async function loadServiceUsage(){
     (cf.requestLimitPerMonth!=null?usageQuotaBar("계정 전체 이번 달 요청량",cf.accountRequestsMonth||0,cf.requestLimitPerMonth,"회"):usageMetric("계정 전체 이번 달 요청",statsNum(cf.accountRequestsMonth||0)+"회","월간 누적 실측치"))+
     usageMetric("TOWN 2070 Worker 요청",statsNum(cf.requestsToday||0)+"회 오늘 · "+statsNum(cf.requestsMonth||0)+"회 이번 달","이 Worker만의 요청 수 · 한도는 계정 전체에서 공유")+
     (cf.cpuLimitPerInvocationMs!=null&&cf.cpuP95Us!=null?usageQuotaBar("CPU P95 (요청별 실행시간)",Number(cf.cpuP95Us)/1000,cf.cpuLimitPerInvocationMs,"ms"):usageMetric("Worker CPU 실행 한도",cf.cpuLimitPerInvocationMs==null?"조회 불가":cf.cpuLimitPerInvocationMs+" ms / 요청","Free 플랜의 요청별 CPU 상한 · P95 측정값 대기 중"))+
+    '<p class="muted" style="margin:4px 0 8px;line-height:1.5">CPU P95는 측정된 요청 중 CPU 실행시간이 짧은 순서로 95% 지점에 해당하는 값입니다. 평균이나 전체 응답시간이 아니며, 값이 높으면 일부 요청의 CPU 사용 부담이 큰 편이라는 뜻입니다.</p>'+
     usageMetric("오늘 오류 수",statsNum(cf.errorsToday||0)+"회","Worker Analytics 실측")+
     usageMetric("오늘 CPU 누적",cf.cpuTimeTodayUs==null?"조회 불가":(Number(cf.cpuTimeTodayUs)/1000000).toFixed(2)+"초","전체 invocation의 CPU 시간 합계")+
     usageMetric("CPU 시간 P50 / P95 / P99",usageCpu(cf.cpuP50Us)+" / "+usageCpu(cf.cpuP95Us)+" / "+usageCpu(cf.cpuP99Us),"실행별 CPU 시간 백분위")
