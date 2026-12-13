@@ -346,7 +346,7 @@ let config=structuredClone(defaults);
 function ensureIds(){config.citizens=(config.citizens||[]).map((c,i)=>({...c,id:c.id||`legacy-${i}-${c.name}`}));}
 function status(t,err=false){$("status").textContent=t;$("status").className=err?"danger":""}
 
-async function request(url,options={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(options.headers||{})},...options});const raw=await r.text();let d={};try{d=raw?JSON.parse(raw):{}}catch{throw new Error("서버가 JSON이 아닌 응답을 반환했습니다 (HTTP "+r.status+"): "+raw.slice(0,180))}if(!r.ok)throw new Error(d.error||"요청 실패 (HTTP "+r.status+")");return d}
+async function request(url,options={}){const headers=new Headers(options.headers||{});if(options.body&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");const r=await fetch(url,{...options,credentials:"same-origin",cache:"no-store",headers});const raw=await r.text();let d={};try{d=raw?JSON.parse(raw):{}}catch{throw new Error("서버가 JSON이 아닌 응답을 반환했습니다 (HTTP "+r.status+"): "+raw.slice(0,180))}if(!r.ok)throw new Error(d.error||"요청 실패 (HTTP "+r.status+")");return d}
 function render(){
  if(!config || typeof config!=="object") config=structuredClone(defaults);
  if(!config.banner || typeof config.banner!=="object") config.banner=structuredClone(defaults.banner);
@@ -410,6 +410,7 @@ async function uploadFile(input,onDone){
  try{
   file=await optimizeStorageImage(file);
   if(file.size>800*1024)throw new Error("이미지 최적화 후에도 800KB를 초과합니다. 더 작은 이미지를 선택하거나 이미지 URL을 입력해 주세요.");
+  const session=await request("/api/admin?action=me");if(!session.authenticated)throw new Error("관리자 로그인 세션을 확인할 수 없습니다. 화면을 유지한 채 다시 로그인해 주세요.");
   const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
   const d=await request("/api/media",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
@@ -714,12 +715,10 @@ const expandSingularity=(chapters)=>chapters.map(ch=>({...ch,pages:ch.pages.map(
  })}));
 const expandedSingularity=expandSingularity(singularityChapters);
 
-const legacyImageMigrations=new Map();
 async function migrateLegacyImageUrl(value){
- if(typeof value!=="string"||!value.includes("quhppvskgbnvngqmlijj.supabase.co/storage/v1/object/public/town2070-assets/"))return value;
- if(legacyImageMigrations.has(value))return legacyImageMigrations.get(value);
- const task=(async()=>{try{const d=await request("/api/admin?action=upload",{method:"POST",body:JSON.stringify({sourceUrl:value})});return d.url||value;}catch(error){console.warn("Legacy image migration skipped:",error?.message||error);status("기존 이미지 일부를 Cloudflare로 옮기지 못했습니다. 관리자에서 해당 이미지를 다시 업로드해 주세요.",true);return value;}})();
- legacyImageMigrations.set(value,task);return task;
+ // The legacy Supabase project is paused. Do not make background requests to it.
+ // Current D1 configuration has no remaining references to its public asset URLs.
+ return value;
 }
 async function load(){
  const d=await request("/api/admin");config=d.config||structuredClone(defaults);ensureIds();
