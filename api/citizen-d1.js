@@ -131,15 +131,17 @@ async function me(request,env,account){
  let finalRight=latest,unreadNow=unread;
  if(rightsChanged||messageAdded){
   const refreshed=await env.DB.prepare(`
-   WITH p AS (SELECT ? AS account_id)
-   SELECT
-    (SELECT id FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS id,
-    (SELECT action FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS action,
-    (SELECT previous_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS previous_type,
-    (SELECT next_type FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS next_type,
-    (SELECT created_at FROM citizen_rights_audit WHERE account_id=p.account_id AND action IN ('grant_general','revoke_general','grant_special','revoke_special') ORDER BY created_at DESC LIMIT 1) AS created_at,
+   WITH
+    p AS (SELECT ? AS account_id),
+    latest_right AS (
+     SELECT id,action,previous_type,next_type,created_at FROM citizen_rights_audit
+     WHERE account_id=(SELECT account_id FROM p)
+      AND action IN ('grant_general','revoke_general','grant_special','revoke_special')
+     ORDER BY created_at DESC LIMIT 1
+    )
+   SELECT lr.id,lr.action,lr.previous_type,lr.next_type,lr.created_at,
     (SELECT COUNT(*) FROM citizen_messages WHERE recipient_account_id=p.account_id AND sender_type='admin' AND read_at IS NULL) AS unread
-   FROM p
+   FROM p LEFT JOIN latest_right lr ON 1=1
   `).bind(account.id).first();
   if(rightsChanged)finalRight=refreshed?.id?{id:refreshed.id,action:refreshed.action,previous_type:refreshed.previous_type,next_type:refreshed.next_type,created_at:refreshed.created_at}:null;
   if(messageAdded)unreadNow=Number(refreshed?.unread||0);
