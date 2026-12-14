@@ -67,7 +67,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 <p class="muted">홈페이지 전용 MP3를 GitHub 저장소에 등록합니다. 최대 7곡, 곡당 5MB, 현재 등록분 전체 35MB까지입니다. GitHub에 누적되는 음원 이력도 500MB로 제한합니다. 업로드 후 정적 파일 배포가 완료되면 홈페이지에서 재생할 수 있습니다.</p>
 <form id="musicUploadForm">
 <label for="musicTitle">음악 제목</label><input id="musicTitle" maxlength="100" required placeholder="예: Neon City Night">
-<label for="musicFile">MP3 파일 (곡당 최대 10MB)</label><input id="musicFile" type="file" accept="audio/mpeg,.mp3" required>
+<label for="musicFile">MP3 파일 (곡당 최대 5MB)</label><input id="musicFile" type="file" accept="audio/mpeg,.mp3" required>
 <div class="row"><button type="submit" id="musicUploadButton">음악 업로드</button><button type="button" class="secondary" id="musicReloadButton">목록 새로고침</button></div>
 <div id="musicAdminStatus" class="muted" role="status"></div>
 </form>
