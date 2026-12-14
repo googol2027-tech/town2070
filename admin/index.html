@@ -421,9 +421,7 @@ async function uploadFile(input,onDone){
  try{
   file=await optimizeStorageImage(file);
   if(file.size>800*1024)throw new Error("이미지 최적화 후에도 800KB를 초과합니다. 더 작은 이미지를 선택하거나 이미지 URL을 입력해 주세요.");
-  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
-  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  const d=await request("/api/media",{method:"POST",body:JSON.stringify({contentType:file.type,data:btoa(binary)})});
+  const d=await request("/api/media",{method:"POST",headers:{"Content-Type":file.type},body:file});
   if(!d.url)throw new Error("서버가 이미지 주소를 반환하지 않았습니다.");
   status("이미지 파일을 저장했습니다.");await onDone(d.url);
  }catch(e){
