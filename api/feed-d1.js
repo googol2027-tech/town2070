@@ -2,8 +2,10 @@ import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
 const iso=()=>new Date().toISOString();
-function koreaTime(){return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric",weekday:"long",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());}
-function period(){const h=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",hour:"2-digit",hour12:false}).format(new Date()));return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";}
+const KOREA_FEED_FORMATTER=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric",weekday:"long",hour:"2-digit",minute:"2-digit",hour12:false});
+const KOREA_PERIOD_FORMATTER=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",hour:"2-digit",hour12:false});
+function koreaTime(){return KOREA_FEED_FORMATTER.format(new Date());}
+function period(){const h=Number(KOREA_PERIOD_FORMATTER.format(new Date()));return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";}
 function normalize(citizens){return(Array.isArray(citizens)?citizens:[]).filter(c=>c&&typeof c.name==="string"&&c.visible!==false).slice(0,20).map(c=>({name:clean(c.name,40),job:clean(c.job,80),age:Number.isFinite(Number(c.age))?Number(c.age):null,mood:clean(c.mood,80),personality:clean(c.personality,500),bio:clean(c.bio,700),likes:clean(c.likes,200),status:clean(c.status,100),friend:clean(c.friend,40)})).filter(c=>c.name);}
 function parseJson(value){let s=String(value||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").replace(/,\s*([}\]])/g,"$1");try{return JSON.parse(s)}catch{const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1).replace(/,\s*([}\]])/g,"$1"));throw new Error("Gemini JSON 응답을 해석하지 못했습니다.");}}
 function validateFeed(value,allowed){if(!Array.isArray(value))return[];const used=new Set();return value.slice(0,10).map(x=>{const name=clean(x?.name,40),text=clean(x?.text,500),tag=clean(x?.tag,30)||"시민 일상";if(!allowed.has(name)||!text||used.has(name))return null;used.add(name);return{name,text,tag};}).filter(Boolean);}
