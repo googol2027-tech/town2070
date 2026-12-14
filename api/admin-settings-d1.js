@@ -14,7 +14,13 @@ async function authorized(request,env){
  const parts=decoded.split(".");if(parts.length!==2)return false;
  try{const key=await getSigningKey(secret);const sig=b64url(await crypto.subtle.sign("HMAC",key,enc.encode(parts[0])));if(sig.length!==parts[1].length)return false;let d=0;for(let i=0;i<sig.length;i++)d|=sig.charCodeAt(i)^parts[1].charCodeAt(i);if(d)return false;const p=JSON.parse(decoder.decode(fromB64url(parts[0])));return Number(p.exp)>Math.floor(Date.now()/1000);}catch{return false;}
 }
-async function assetJson(env,request,path){const r=await env.ASSETS.fetch(new Request(new URL(path,request.url)));if(!r.ok)return null;try{return await r.json();}catch{return null;}}
+const STATIC_JSON_CACHE=new Map();
+async function assetJson(env,request,path){
+ const cached=STATIC_JSON_CACHE.get(path);if(cached)return cached;
+ const pending=(async()=>{const r=await env.ASSETS.fetch(new Request(new URL(path,request.url)));if(!r.ok)return null;try{return await r.json();}catch{return null;}})();
+ STATIC_JSON_CACHE.set(path,pending);
+ try{const value=await pending;if(value)STATIC_JSON_CACHE.set(path,Promise.resolve(value));else STATIC_JSON_CACHE.delete(path);return value;}catch(error){STATIC_JSON_CACHE.delete(path);throw error;}
+}
 async function staticLibrary(env,request){
  const catalog=await assetJson(env,request,"/books/catalog.json");const entries=Array.isArray(catalog?.books)?catalog.books:[];
  return (await Promise.all(entries.map(async entry=>{const file=entry.file||("/books/"+encodeURIComponent(entry.id)+".json");const book=await assetJson(env,request,file);return book?{...book,...entry,content:book.content||"",file}:null;}))).filter(Boolean);
