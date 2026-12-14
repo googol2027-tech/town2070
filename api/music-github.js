@@ -28,7 +28,7 @@ export default async function handler(request,env){
    if(tracks.length>=MAX_TRACKS)return json({error:"홈페이지 음악은 최대 7곡까지 등록할 수 있습니다."},409);
    const total=tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulative=Number(current.cumulativeUploadedBytes||total);if(total+byteLength>MAX_TOTAL_BYTES)return json({error:"현재 등록된 음악 전체 용량은 35MB를 초과할 수 없습니다."},413);if(cumulative+byteLength>MAX_REPO_BYTES)return json({error:"GitHub 저장소의 누적 음악 등록 한도 500MB에 도달했습니다. 저장소 정리가 필요합니다."},413);
    const id=crypto.randomUUID(),path="music/"+id+".mp3",blob=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:contentBase64,encoding:"base64"})});
-   const nextTracks=[...tracks,{id,title,path,byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks,cumulativeUploadedBytes:cumulative+byteLength},null,2)+"\\n",encoding:"utf-8"})});
+   const nextTracks=[...tracks,{id,title,path,byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks,cumulativeUploadedBytes:cumulative+byteLength},null,2)+"\n",encoding:"utf-8"})});
    const sha=await commit(env,[{path,mode:"100644",type:"blob",sha:blob.sha},{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Add TOWN 2070 homepage music: "+title);
    return json({success:true,commit:sha,track:view(nextTracks[nextTracks.length-1])},201);
   }
