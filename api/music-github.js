@@ -1,6 +1,6 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const OWNER="googol2027-tech",REPO="town2070",BRANCH="cloudflare-migration",API="https://api.github.com/repos/"+OWNER+"/"+REPO;
-const MAX_TRACKS=7,MAX_TRACK_BYTES=5*1024*1024,MAX_TOTAL_BYTES=35*1024*1024,MAX_REPO_BYTES=500*1024*1024;
+const MAX_TRACKS=7,MAX_TRACK_BYTES=15*1024*1024,MAX_TOTAL_BYTES=105*1024*1024,MAX_REPO_BYTES=500*1024*1024;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(value,max=100)=>String(value??"").trim().normalize("NFKC").slice(0,max);
 function validMp3Base64(value){if(typeof value!=="string"||value.length<8||value.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))return false;const b=atob(value.slice(0,16));return b.length>=3&&((b.charCodeAt(0)===0x49&&b.charCodeAt(1)===0x44&&b.charCodeAt(2)===0x33)||(b.charCodeAt(0)===0xff&&(b.charCodeAt(1)&0xe0)===0xe0));}
@@ -22,12 +22,12 @@ export default async function handler(request,env){
    const form=await request.json(),title=clean(form.title,100),fileName=clean(form.fileName,180),contentBase64=String(form.contentBase64||""),byteLength=Number(form.byteLength||0);
    if(!title)return json({error:"음악 제목을 입력해 주세요."},400);
    if(!fileName.toLowerCase().endsWith(".mp3"))return json({error:"MP3 파일만 업로드할 수 있습니다."},415);
-   if(!Number.isSafeInteger(byteLength)||byteLength<1||byteLength>MAX_TRACK_BYTES)return json({error:"음악 파일은 곡당 5MB 이하여야 합니다."},413);
+   if(!Number.isSafeInteger(byteLength)||byteLength<1||byteLength>MAX_TRACK_BYTES)return json({error:"음악 파일은 곡당 15MB 이하여야 합니다."},413);
    const expectedLength=Math.floor(contentBase64.length*3/4)-(contentBase64.endsWith("==")?2:contentBase64.endsWith("=")?1:0);
    if(expectedLength!==byteLength||!validMp3Base64(contentBase64))return json({error:"파일 내용이 올바른 MP3 형식이 아닙니다."},415);
    const current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[];
    if(tracks.length>=MAX_TRACKS)return json({error:"홈페이지 음악은 최대 7곡까지 등록할 수 있습니다."},409);
-   const total=tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulative=Number(current.cumulativeUploadedBytes||total);if(total+byteLength>MAX_TOTAL_BYTES)return json({error:"현재 등록된 음악 전체 용량은 35MB를 초과할 수 없습니다."},413);if(cumulative+byteLength>MAX_REPO_BYTES)return json({error:"GitHub 저장소의 누적 음악 등록 한도 500MB에 도달했습니다. 저장소 정리가 필요합니다."},413);
+   const total=tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulative=Number(current.cumulativeUploadedBytes||total);if(total+byteLength>MAX_TOTAL_BYTES)return json({error:"현재 등록된 음악 전체 용량은 105MB를 초과할 수 없습니다."},413);if(cumulative+byteLength>MAX_REPO_BYTES)return json({error:"GitHub 저장소의 누적 음악 등록 한도 500MB에 도달했습니다. 저장소 정리가 필요합니다."},413);
    const id=crypto.randomUUID(),path="music/"+id+".mp3",blob=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:contentBase64,encoding:"base64"})});
    const nextTracks=[...tracks,{id,title,path,byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks,cumulativeUploadedBytes:cumulative+byteLength},null,2)+"\n",encoding:"utf-8"})});
    const sha=await commit(env,[{path,mode:"100644",type:"blob",sha:blob.sha},{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Add TOWN 2070 homepage music: "+title);
