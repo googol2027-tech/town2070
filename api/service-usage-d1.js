@@ -84,7 +84,7 @@ export default async function serviceUsage(request,env){
   const since=today.slice(0,7)+"-01";
   const cfAnalytics=await cloudflareAnalytics(env);
   // Read all 14 table counts in one D1 statement instead of 14 concurrent round trips.
-  const countSql="SELECT "+names.map(name=>"(SELECT COUNT(*) FROM "+name+") AS \\""+name+"\\"").join(", ");
+  const countSql="SELECT "+names.map(name=>"(SELECT COUNT(*) FROM "+name+") AS "+name).join(", ");
   const [countResult,mediaResult,geminiResult]=await Promise.all([
    env.DB.prepare(countSql).first(),
    env.DB.prepare("SELECT COUNT(*) AS files, COALESCE(SUM(byte_length),0) AS bytes, COALESCE(MAX(byte_length),0) AS largest_file FROM media_assets").all(),
