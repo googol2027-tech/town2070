@@ -17,8 +17,19 @@ export default async function mediaHandler(request,env,ctx){
  }
  if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
- let body;try{body=await request.json()}catch{return json({error:"업로드 요청 형식이 올바르지 않습니다."},400);}
- let contentType=String(body.contentType||"").toLowerCase(),bytes;
+ let body={},contentType=String(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase(),bytes;
+ if(TYPES.has(contentType)){
+  const declared=Number(request.headers.get("content-length")||0);
+  if(declared>MAX_BYTES)return json({error:"이미지 크기는 1.5MB 이하여야 합니다."},413);
+  const reader=request.body?.getReader();if(!reader)return json({error:"이미지 데이터를 읽을 수 없습니다."},400);
+  const chunks=[];let total=0;
+  try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>MAX_BYTES){await reader.cancel();return json({error:"이미지 크기는 1.5MB 이하여야 합니다."},413);}chunks.push(part.value);}}catch{return json({error:"이미지 데이터를 읽는 중 오류가 발생했습니다."},400);}
+  if(!total)return json({error:"이미지 데이터가 비어 있습니다."},400);
+  bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ }else{
+  try{body=await request.json()}catch{return json({error:"업로드 요청 형식이 올바르지 않습니다."},400);}
+  contentType=String(body.contentType||"").toLowerCase();
+ }
  if(body.sourceUrl){
   let source;try{source=new URL(String(body.sourceUrl));}catch{return json({error:"가져올 이미지 주소가 올바르지 않습니다."},400);}
   if(source.protocol!=="https:"||source.hostname!=="quhppvskgbnvngqmlijj.supabase.co"||source.port||source.username||source.password||source.search||source.hash||!source.pathname.startsWith("/storage/v1/object/public/town2070-assets/"))return json({error:"허용된 기존 TOWN 2070 공개 이미지 주소만 이전할 수 있습니다."},403);
@@ -41,7 +52,7 @@ export default async function mediaHandler(request,env,ctx){
   const chunks=[];let total=0;
   try{while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>MAX_BYTES){await reader.cancel();return json({error:"기존 이미지가 1.5MB를 초과합니다."},413);}chunks.push(part.value);}}catch{return json({error:"이미지 다운로드 중 오류가 발생했습니다."},502);}
   bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
- }else{
+ }else if(!bytes){
   const encoded=String(body.data||"");
   if(!TYPES.has(contentType))return json({error:"JPG, PNG, WEBP, GIF 이미지만 업로드할 수 있습니다."},415);
   if(!encoded||encoded.length>Math.ceil(MAX_BYTES*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return json({error:"이미지 크기가 1.5MB를 초과하거나 데이터 형식이 올바르지 않습니다."},413);
