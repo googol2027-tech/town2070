@@ -857,7 +857,6 @@ body.citizen-modal-open{overflow:hidden!important}
 }
 #citizenAuthDialog .citizen-remember-text{display:inline!important;min-height:0!important}
 </style>
-<style id="town2070-music-style">.town-chat-music{font:inherit}.town-chat-music button,.town-chat-music select{font:inherit}.citizen-id-card .card-photo{width:76px;height:76px;aspect-ratio:1/1;object-fit:cover}.citizen-profile-avatar{aspect-ratio:1/1;object-fit:cover}</style>
 </head>
 <body>
 <div class="shell">
@@ -911,7 +910,6 @@ body.citizen-modal-open{overflow:hidden!important}
   <div class="panel chat-box">
    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">타운 공개 대화 채널</b><span class="live"><i class="dot"></i> 연결됨</span></div>
    <div class="participant-status" id="participantStatus">시민들이 대화를 준비하고 있습니다.</div>
-    <section id="town2070ChatMusic" class="town-chat-music" aria-label="시민 대화 음악"><div class="town-chat-music-head"><strong>대화 공간의 음악</strong><span>음악을 선택하면 홈페이지 음악은 일시정지됩니다.</span></div><div class="town-chat-music-controls"><select id="townChatMusicCategory" aria-label="음악 분류"><option value="cafe">카페 테마</option><option value="street">거리 음악</option><option value="character">캐릭터 추천</option><option value="new_menu">새 메뉴 음악</option></select><button type="button" id="townChatMusicRefresh">목록 새로고침</button></div><div id="townChatMusicTracks" class="town-chat-music-tracks"><small>음악 목록을 불러오는 중입니다.</small></div></section>
    <div class="chat-messages" id="chatMessages"></div><div id="moderationNotice" class="notice hidden" role="alert" style="border:1px solid #e6c9c9;background:#fff7f7;color:#9a3434"></div>
    <form class="chat-form" id="chatForm"><button type="button" class="emoji-toggle" id="emojiToggle" aria-label="이모지 선택" title="감정 이모지">☺</button><input id="chatInput" placeholder="시민들에게 메시지를 입력하세요..." autocomplete="off"><button class="primary" id="sendButton">전송</button><div class="emoji-picker hidden" id="emojiPicker" role="group" aria-label="감정 이모지"></div></form>
    <div class="notice">※ 시민들은 각자의 나이, 성격, 직업, 관심사, 친구 관계와 대화 흐름에 따라 참여합니다. 선택한 시민들이 함께 대화에 참여합니다. 대화 내용은 현재 별도 저장되지 않습니다.</div>
@@ -2643,7 +2641,6 @@ const $=id=>document.getElementById(id);
 function showPage(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll(".nav[data-page]").forEach(n=>n.classList.toggle("active",n.dataset.page===id));
- window.town2070Music?.setPage(id);
 
  if(id==="chat"&&!chatInitialized){
   // 대화 화면을 먼저 브라우저에 그린 뒤 첫 AI 대화 요청을 시작합니다.
@@ -4282,7 +4279,6 @@ html body [data-book-reader] .book-page :is(a,button,[role="button"]):focus{
 <script src="/scrypt-js.js?v=20261213-loginfix" defer></script>
 
 <script src="/citizen-auth-ui.js?v=20261213-login-ui-cleanup" defer></script>
-<script src="/town-music.js?v=1" defer></script>
 
 
 
@@ -4302,5 +4298,6 @@ html body section.book-review .book-review-list article.book-review-reply .book-
   content:none!important;display:none!important;border:0!important;background:none!important;
 }
 </style>
+<script src="/town-music.js?v=2" defer></script>
 </body>
 </html>
