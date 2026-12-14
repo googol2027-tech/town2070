@@ -236,11 +236,11 @@ async function loadServiceUsage(){
     (cf.requestLimitPerDay!=null?usageQuotaBar("계정 전체 오늘 요청량",cf.accountRequestsToday||0,cf.requestLimitPerDay,"회"):usageMetric("계정 전체 오늘 요청량",statsNum(cf.accountRequestsToday||0)+"회","계정 전체 Worker 요청 실측치"))+
     (cf.requestLimitPerMonth!=null?usageQuotaBar("계정 전체 이번 달 요청량",cf.accountRequestsMonth||0,cf.requestLimitPerMonth,"회"):usageMetric("계정 전체 이번 달 요청",statsNum(cf.accountRequestsMonth||0)+"회","월간 누적 실측치"))+
     usageMetric("TOWN 2070 Worker 요청",statsNum(cf.requestsToday||0)+"회 오늘 · "+statsNum(cf.requestsMonth||0)+"회 이번 달","이 Worker만의 요청 수 · 한도는 계정 전체에서 공유")+
-    (cf.cpuLimitPerInvocationMs!=null&&cf.cpuP95Us!=null?usageQuotaBar("CPU P95 (요청별 실행시간)",Number(cf.cpuP95Us)/1000,cf.cpuLimitPerInvocationMs,"ms"):usageMetric("Worker CPU 실행 한도",cf.cpuLimitPerInvocationMs==null?"조회 불가":cf.cpuLimitPerInvocationMs+" ms / 요청","Free 플랜의 요청별 CPU 상한 · P95 측정값 대기 중"))+
-    '<p class="muted" style="margin:4px 0 8px;line-height:1.5">CPU P95는 측정된 요청 중 CPU 실행시간이 짧은 순서로 95% 지점에 해당하는 값입니다. 평균이나 전체 응답시간이 아니며, 값이 높으면 일부 요청의 CPU 사용 부담이 큰 편이라는 뜻입니다.</p>'+
+    usageMetric("요청별 CPU 실행 상한",cf.cpuLimitPerInvocationMs==null?"조회 불가":cf.cpuLimitPerInvocationMs+" ms / 요청","Workers Free 플랜의 개별 HTTP 요청 CPU 제한")+
+    '<p class="muted" style="margin:4px 0 8px;line-height:1.5">CPU P50·P95·P99는 UTC 당일의 실행별 CPU 시간 백분위입니다. P95가 10ms를 넘더라도 그것만으로 요청이 차단됐다는 뜻은 아닙니다. 실제 차단 여부는 exceededCpu 결과와 오류 수를 함께 확인해야 합니다.</p>'+
     usageMetric("오늘 오류 수",statsNum(cf.errorsToday||0)+"회","Worker Analytics 실측")+
     usageMetric("오늘 CPU 누적",cf.cpuTimeTodayUs==null?"조회 불가":(Number(cf.cpuTimeTodayUs)/1000000).toFixed(2)+"초","전체 invocation의 CPU 시간 합계")+
-    usageMetric("CPU 시간 P50 / P95 / P99",usageCpu(cf.cpuP50Us)+" / "+usageCpu(cf.cpuP95Us)+" / "+usageCpu(cf.cpuP99Us),"실행별 CPU 시간 백분위")
+    usageMetric("CPU 시간 P50 / P95 / P99",usageCpu(cf.cpuP50Us)+" / "+usageCpu(cf.cpuP95Us)+" / "+usageCpu(cf.cpuP99Us), "UTC 당일 "+statsNum(cf.requestsToday||0)+"회 요청 기준 · CPU 실행시간 백분위")
    :usageMetric("Cloudflare Analytics",cf.message||"분석 데이터 조회 대기 중","토큰 권한·분석 API 응답을 확인하세요."))+
    usageLink(cf.dashboardUrl||"https://dash.cloudflare.com/","Cloudflare Workers 대시보드");
   const dbDetails=(db.databaseBytes?usageBar("D1 데이터베이스 저장 공간",db.databaseBytes,db.databaseLimitBytes):usageMetric("D1 데이터베이스 저장 공간","조회 불가","D1 메타데이터를 확인하지 못했습니다."))+

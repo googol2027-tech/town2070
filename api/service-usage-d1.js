@@ -1,6 +1,5 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
-async function count(env,table){const r=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table).first();return Number(r?.n||0);}
 async function cloudflareAnalytics(env){
  const token=env.CLOUDFLARE_ANALYTICS_TOKEN;
  if(!token)return {status:"not_configured",message:"Cloudflare Analytics Secret이 설정되지 않았습니다."};
@@ -84,12 +83,16 @@ export default async function serviceUsage(request,env){
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const since=today.slice(0,7)+"-01";
   const cfAnalytics=await cloudflareAnalytics(env);
-  const [values,mediaResult,geminiResult]=await Promise.all([
-   Promise.all(names.map(async name=>[name,await count(env,name)])),
+  // Aggregate the 14 table counts in one D1 statement instead of issuing 14
+  // concurrent round trips on every admin monitoring refresh.
+  const countSql="SELECT "+names.map(name=>"(SELECT COUNT(*) FROM "+name+") AS \""+name+"\"").join(", ");
+  const [countResult,mediaResult,geminiResult]=await Promise.all([
+   env.DB.prepare(countSql).first(),
    env.DB.prepare("SELECT COUNT(*) AS files, COALESCE(SUM(byte_length),0) AS bytes, COALESCE(MAX(byte_length),0) AS largest_file FROM media_assets").all(),
    env.DB.prepare("SELECT usage_date,model,feature,requests,successes,failures,input_tokens,output_tokens,total_tokens,unknown_token_calls,total_latency_ms FROM gemini_usage_daily WHERE usage_date>=? ORDER BY usage_date DESC,model,feature").bind(since).all()
   ]);
-  const counts=Object.fromEntries(values),totalRows=values.reduce((sum,x)=>sum+x[1],0);
+  const counts=Object.fromEntries(names.map(name=>[name,Number(countResult?.[name]||0)]));
+  const totalRows=Object.values(counts).reduce((sum,value)=>sum+value,0);
   const media=mediaResult.results?.[0]||{};
   const geminiRows=geminiResult.results||[];
   const sumGemini=rows=>rows.reduce((a,r)=>{for(const k of ["requests","successes","failures","input_tokens","output_tokens","total_tokens","unknown_token_calls","total_latency_ms"])a[k]=(a[k]||0)+Number(r[k]||0);return a;},{});
