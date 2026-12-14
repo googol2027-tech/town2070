@@ -51,5 +51,5 @@ jobs:
                   subprocess.run(['node', '--check', str(path)], check=True)
           PY
       - name: Deploy Cloudflare Worker after successful validation
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && vars.TOWN2070_R2_READY == 'true' && env.CLOUDFLARE_API_TOKEN != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && vars.TOWN2070_GITHUB_MUSIC_READY == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy
