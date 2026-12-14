@@ -89,30 +89,31 @@ export default async function serviceUsage(request,env){
   const [countResult,mediaResult,geminiResult]=await Promise.all([
    env.DB.prepare(countSql).first(),
    env.DB.prepare("SELECT COUNT(*) AS files, COALESCE(SUM(byte_length),0) AS bytes, COALESCE(MAX(byte_length),0) AS largest_file FROM media_assets").all(),
-   env.DB.prepare("SELECT usage_date,model,feature,requests,successes,failures,input_tokens,output_tokens,total_tokens,unknown_token_calls,total_latency_ms FROM gemini_usage_daily WHERE usage_date>=? ORDER BY usage_date DESC,model,feature").bind(since).all()
+   env.DB.prepare("SELECT 'total' AS kind, '' AS name, SUM(requests) AS requests, SUM(successes) AS successes, SUM(failures) AS failures, SUM(input_tokens) AS input_tokens, SUM(output_tokens) AS output_tokens, SUM(total_tokens) AS total_tokens, SUM(unknown_token_calls) AS unknown_token_calls, SUM(total_latency_ms) AS total_latency_ms FROM gemini_usage_daily WHERE usage_date>=? UNION ALL SELECT 'today', '', SUM(requests), SUM(successes), SUM(failures), SUM(input_tokens), SUM(output_tokens), SUM(total_tokens), SUM(unknown_token_calls), SUM(total_latency_ms) FROM gemini_usage_daily WHERE usage_date=? UNION ALL SELECT 'capped', '', COUNT(*), 0, 0, 0, 0, 0, 0, 0 FROM gemini_usage_daily WHERE usage_date>=? AND requests>=5000 UNION ALL SELECT 'model', COALESCE(model,'unknown'), SUM(requests), SUM(successes), SUM(failures), SUM(input_tokens), SUM(output_tokens), SUM(total_tokens), SUM(unknown_token_calls), SUM(total_latency_ms) FROM gemini_usage_daily WHERE usage_date>=? GROUP BY model UNION ALL SELECT 'feature', COALESCE(feature,'unknown'), SUM(requests), SUM(successes), SUM(failures), SUM(input_tokens), SUM(output_tokens), SUM(total_tokens), SUM(unknown_token_calls), SUM(total_latency_ms) FROM gemini_usage_daily WHERE usage_date>=? GROUP BY feature").bind(since,today,since,since,since).all()
   ]);
   const counts=Object.fromEntries(names.map(name=>[name,Number(countResult?.[name]||0)]));
   const totalRows=Object.values(counts).reduce((sum,value)=>sum+value,0);
   const media=mediaResult.results?.[0]||{};
   const geminiRows=geminiResult.results||[];
   const geminiFields=["requests","successes","failures","input_tokens","output_tokens","total_tokens","unknown_token_calls","total_latency_ms"];
-  const geminiTotal={},geminiToday={},modelGroups=new Map(),featureGroups=new Map();let cappedBuckets=0;
+  const geminiTotal={},geminiToday={},modelGroups=[],featureGroups=[];let cappedBuckets=0;
   for(const row of geminiRows){
-   const values={};for(const key of geminiFields)values[key]=Number(row[key]||0);
-   for(const key of geminiFields){geminiTotal[key]=(geminiTotal[key]||0)+values[key];if(row.usage_date===today)geminiToday[key]=(geminiToday[key]||0)+values[key];}
-   if(values.requests>=5000)cappedBuckets++;
-   for(const [key,map] of [["model",modelGroups],["feature",featureGroups]]){
-    const name=String(row[key]||"unknown");let group=map.get(name);if(!group){group={name};map.set(name,group);}
-    for(const field of geminiFields)group[field]=(group[field]||0)+values[field];
+   if(row.kind==="capped"){cappedBuckets=Number(row.requests||0);continue;}
+   const target=row.kind==="total"?geminiTotal:row.kind==="today"?geminiToday:null;
+   if(target){for(const key of geminiFields)target[key]=Number(row[key]||0);continue;}
+   if(row.kind==="model"||row.kind==="feature"){
+    const group={name:String(row.name||"unknown")};
+    for(const key of geminiFields)group[key]=Number(row[key]||0);
+    (row.kind==="model"?modelGroups:featureGroups).push(group);
    }
   }
-  const sortedGroups=map=>[...map.values()].sort((a,b)=>b.requests-a.requests);
+  const sortGroups=groups=>groups.sort((a,b)=>b.requests-a.requests);
   const databaseBytes=Number(mediaResult.meta?.size_after||0)||null;
   return json({
    generatedAt:new Date().toISOString(),
    cloudflare:{status:cfAnalytics.status==="measured"?"measured":cfAnalytics.status,usageModel:cfAnalytics.usageModel||"unknown",plan:"Workers Free 플랜",requestLimitPerDay:100000,requestLimitPerMonth:null,cpuLimitPerMonthMs:null,cpuLimitPerInvocationMs:10,accountCpuTimeMonthMs:Number(cfAnalytics.workers?.accountMonth?.cpuTimeUs||0)/1000,requestsToday:cfAnalytics.workers?.today?.requests??null,requestsMonth:cfAnalytics.workers?.month?.requests??null,accountRequestsToday:cfAnalytics.workers?.accountToday?.requests??null,accountRequestsMonth:cfAnalytics.workers?.accountMonth?.requests??null,errorsToday:cfAnalytics.workers?.today?.errors??null,subrequestsToday:cfAnalytics.workers?.today?.subrequests??null,cpuTimeTodayUs:cfAnalytics.workers?.today?.cpuTimeUs??null,cpuP50Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP50??null,cpuP95Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP95??null,cpuP99Us:cfAnalytics.workers?.cpuQuantiles?.cpuTimeP99??null,period:cfAnalytics.period||null,today:cfAnalytics.today||null,month:cfAnalytics.month||null,message:cfAnalytics.message||"Cloudflare Analytics 조회 대기 중",dashboardUrl:"https://dash.cloudflare.com/"},
    d1:{status:"measured",analyticsStatus:cfAnalytics.status,plan:"D1 Free 플랜",counts,totalRows,databaseId:"14a44b1d-3103-4f84-a21c-7ac292b5ebcd",databaseBytes,databaseLimitBytes:500*1024*1024,accountStorageLimitBytes:5*1024*1024*1024,accountStorageUsedBytes:cfAnalytics.d1?.accountStorageBytes??null,databaseCount:cfAnalytics.d1?.databaseCount??null,maxDatabases:10,timeTravelDays:7,maxQueriesPerInvocation:50,mediaFiles:Number(media.files||0),mediaBytes:Number(media.bytes||0),largestMediaBytes:Number(media.largest_file||0),maxImageBytes:1500000,dailyReadLimit:5000000,dailyWriteLimit:100000,monthlyReadLimit:null,monthlyWriteLimit:null,dailyRowsRead:cfAnalytics.d1?.today?.rowsRead??null,dailyRowsWritten:cfAnalytics.d1?.today?.rowsWritten??null,monthlyRowsRead:cfAnalytics.d1?.month?.rowsRead??null,monthlyRowsWritten:cfAnalytics.d1?.month?.rowsWritten??null,accountDailyRowsRead:cfAnalytics.d1?.accountToday?.rowsRead??null,accountDailyRowsWritten:cfAnalytics.d1?.accountToday?.rowsWritten??null,accountMonthlyRowsRead:cfAnalytics.d1?.accountMonth?.rowsRead??null,accountMonthlyRowsWritten:cfAnalytics.d1?.accountMonth?.rowsWritten??null,dailyReadQueries:cfAnalytics.d1?.today?.readQueries??null,dailyWriteQueries:cfAnalytics.d1?.today?.writeQueries??null,period:cfAnalytics.period||null,today:cfAnalytics.today||null,month:cfAnalytics.month||null,message:cfAnalytics.message||"Cloudflare Analytics 조회 대기 중",dashboardUrl:"https://dash.cloudflare.com/"},
-   gemini:{status:"measured",plan:"TOWN 2070 내부 추적 · 이번 달 누적",period:"calendar_month_to_date",fromDate:since,today,requests:geminiTotal.requests||0,successes:geminiTotal.successes||0,failures:geminiTotal.failures||0,inputTokens:geminiTotal.input_tokens||0,outputTokens:geminiTotal.output_tokens||0,totalTokens:geminiTotal.total_tokens||0,unknownTokenCalls:geminiTotal.unknown_token_calls||0,totalLatencyMs:geminiTotal.total_latency_ms||0,dailyBucketLimit:5000,cappedBuckets,todayRequests:geminiToday.requests||0,todayInputTokens:geminiToday.input_tokens||0,todayOutputTokens:geminiToday.output_tokens||0,todayTotalTokens:geminiToday.total_tokens||0,byModel:sortedGroups(modelGroups),byFeature:sortedGroups(featureGroups),dashboardUrl:"https://aistudio.google.com/usage",message:"TOWN 2070에서 실제로 발생한 Gemini 호출만 집계합니다. Google 프로젝트 전체 사용량과 공식 쿼터 잔여량은 AI Studio에서 확인하세요."}
+   gemini:{status:"measured",plan:"TOWN 2070 내부 추적 · 이번 달 누적",period:"calendar_month_to_date",fromDate:since,today,requests:geminiTotal.requests||0,successes:geminiTotal.successes||0,failures:geminiTotal.failures||0,inputTokens:geminiTotal.input_tokens||0,outputTokens:geminiTotal.output_tokens||0,totalTokens:geminiTotal.total_tokens||0,unknownTokenCalls:geminiTotal.unknown_token_calls||0,totalLatencyMs:geminiTotal.total_latency_ms||0,dailyBucketLimit:5000,cappedBuckets,todayRequests:geminiToday.requests||0,todayInputTokens:geminiToday.input_tokens||0,todayOutputTokens:geminiToday.output_tokens||0,todayTotalTokens:geminiToday.total_tokens||0,byModel:sortGroups(modelGroups),byFeature:sortGroups(featureGroups),dashboardUrl:"https://aistudio.google.com/usage",message:"TOWN 2070에서 실제로 발생한 Gemini 호출만 집계합니다. Google 프로젝트 전체 사용량과 공식 쿼터 잔여량은 AI Studio에서 확인하세요."}
   });
  }catch(error){console.error("D1 service usage error:",error?.message||error);return json({error:"서비스 사용량을 조회하지 못했습니다."},500);}
 }
