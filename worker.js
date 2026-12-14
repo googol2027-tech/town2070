@@ -21,10 +21,12 @@ const json = (data,status=200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type":"application/json; charset=utf-8", "cache-control":"no-store" }
 });
 
+const STATIC_ASSET_CACHE=new Map();
 async function readJsonAsset(env,request,path) {
-  const response=await env.ASSETS.fetch(new Request(new URL(path,request.url)));
-  if(!response.ok)return null;
-  try{return await response.json();}catch{return null;}
+  const cached=STATIC_ASSET_CACHE.get(path);if(cached)return cached;
+  const pending=(async()=>{const response=await env.ASSETS.fetch(new Request(new URL(path,request.url)));if(!response.ok)return null;try{return await response.json();}catch{return null;}})();
+  STATIC_ASSET_CACHE.set(path,pending);
+  try{const value=await pending;if(value)STATIC_ASSET_CACHE.set(path,Promise.resolve(value));else STATIC_ASSET_CACHE.delete(path);return value;}catch(error){STATIC_ASSET_CACHE.delete(path);throw error;}
 }
 async function publicConfig(request,env) {
   const row=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();
