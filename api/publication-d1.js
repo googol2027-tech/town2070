@@ -1,6 +1,7 @@
 import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 const iso=()=>new Date().toISOString();
-function koreaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+const SEOUL_DATE_FORMATTER=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
+function koreaDate(){return SEOUL_DATE_FORMATTER.format(new Date());}
 function parseJson(raw){let s=String(raw||"").trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").replace(/,\s*([}\]])/g,"$1");try{return JSON.parse(s)}catch{const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1).replace(/,\s*([}\]])/g,"$1"));throw new Error("Gemini JSON 응답을 해석하지 못했습니다.");}}
 function stripEditionMetadata(value){return String(value||"").replace(/\r\n?/g,"\n").split("\n").filter(line=>!/TOWN\s*2070\s*[-–—]?\s*EDITION\s*:/i.test(line)).join("\n").replace(/\n{3,}/g,"\n\n").trim();}
 function containsEditionMetadata(value){return /TOWN\s*2070\s*[-–—]?\s*EDITION\s*:/i.test(String(value||""));}

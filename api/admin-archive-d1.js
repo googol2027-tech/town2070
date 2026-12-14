@@ -1,5 +1,7 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const enc=new TextEncoder();
+let signingKeySecret="",signingKeyPromise=null;
+function getSigningKey(secret){if(secret!==signingKeySecret){signingKeySecret=secret;signingKeyPromise=crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);}return signingKeyPromise;}
 function b64url(bytes){let raw="";for(const b of new Uint8Array(bytes))raw+=String.fromCharCode(b);return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function fromB64url(value){const raw=atob(value.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-value.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
 async function authorized(request,env){
@@ -9,7 +11,7 @@ async function authorized(request,env){
  let decoded;try{decoded=decodeURIComponent(token);}catch{return false;}
  const parts=decoded.split(".");if(parts.length!==2)return false;
  try{
-  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const key=await getSigningKey(secret);
   const sig=b64url(await crypto.subtle.sign("HMAC",key,enc.encode(parts[0])));
   if(sig.length!==parts[1].length)return false;let diff=0;for(let i=0;i<sig.length;i++)diff|=sig.charCodeAt(i)^parts[1].charCodeAt(i);if(diff)return false;
   const payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));return Number(payload.exp)>Math.floor(Date.now()/1000);
