@@ -1,5 +1,6 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const SEOUL_DATE_FORMATTER=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
 async function cloudflareAnalytics(env){
  const token=env.CLOUDFLARE_ANALYTICS_TOKEN;
  if(!token)return {status:"not_configured",message:"Cloudflare Analytics Secret이 설정되지 않았습니다."};
@@ -80,7 +81,7 @@ export default async function serviceUsage(request,env){
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  try{
   const names=["citizen_accounts","citizen_posts","citizen_likes","citizen_conversations","citizen_messages","citizen_attendance","citizen_memory","media_assets","town_events","town_event_reactions","city_announcements","archive_comments","archive_recommendations","inquiries"];
-  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const today=SEOUL_DATE_FORMATTER.format(new Date());
   const since=today.slice(0,7)+"-01";
   const cfAnalytics=await cloudflareAnalytics(env);
   // Read all 14 table counts in one D1 statement instead of 14 concurrent round trips.
