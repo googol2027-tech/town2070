@@ -65,6 +65,7 @@ async function loadTracks(){
   tracks=Array.isArray(data.tracks)?data.tracks:[];
   renderChatTracks();
   setStatus(tracks.length?"음악 "+tracks.length+"곡 준비됨":"관리자가 아직 음악을 등록하지 않았습니다.");
+  if(page!=="chat"&&!started&&tracks.some(track=>track.category==="homepage"))playHome();
  }catch(error){setStatus(error.message);}
 }
 function playQueue(nextQueue,startIndex=0){
@@ -112,6 +113,8 @@ function setPage(id){
   else homeWasPlaying=false;
   page="chat";
   renderChatTracks();
+  const cafeTracks=tracks.filter(track=>track.category==="cafe");
+  if(cafeTracks.length)playQueue(cafeTracks,0);
   refreshDock();
   return;
  }

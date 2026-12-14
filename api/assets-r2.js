@@ -84,10 +84,10 @@ async function uploadMusic(request,env){
  if(!(file instanceof File)||file.type!=="audio/mpeg"||!file.name.toLowerCase().endsWith(".mp3"))return json({error:"MP3 파일만 업로드할 수 있습니다."},415);
  if(file.size<1||file.size>MAX_AUDIO_BYTES)return json({error:"음악 파일은 곡당 10MB 이하여야 합니다."},413);
  const group=categoryGroup(category);
- const count=await env.DB.prepare(group==="chat"
-  ?"SELECT COUNT(*) AS count FROM music_tracks WHERE category IN ('cafe','street','character')"
-  :"SELECT COUNT(*) AS count FROM music_tracks WHERE category=?"
- ).bind(...(group==="chat"?[]:[category])).first();
+ const countQuery=group==="chat"
+  ?env.DB.prepare("SELECT COUNT(*) AS count FROM music_tracks WHERE category IN ('cafe','street','character')")
+  :env.DB.prepare("SELECT COUNT(*) AS count FROM music_tracks WHERE category=?").bind(category);
+ const count=await countQuery.first();
  const maximum=Number(count?.count||0);
  if(maximum>=5)return json({error:group==="chat"?"시민 대화 음악은 카페·거리·캐릭터 음악을 합쳐 최대 5곡까지 등록할 수 있습니다.":category==="homepage"?"홈페이지 테마 음악은 최대 5곡입니다.":"신규 메뉴 음악은 최대 5곡입니다."},409);
  const bytes=new Uint8Array(await file.arrayBuffer());
