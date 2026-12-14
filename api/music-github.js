@@ -1,0 +1,46 @@
+import { valid as adminValid } from "./admin-auth-d1.js";
+const OWNER="googol2027-tech",REPO="town2070",BRANCH="cloudflare-migration",API="https://api.github.com/repos/"+OWNER+"/"+REPO;
+const MAX_TRACKS=7,MAX_TRACK_BYTES=10*1024*1024,MAX_TOTAL_BYTES=70*1024*1024;
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const clean=(value,max=100)=>String(value??"").trim().normalize("NFKC").slice(0,max);
+function isMp3(b){return b.length>=4&&((b[0]===0x49&&b[1]===0x44&&b[2]===0x33)||(b[0]===0xff&&(b[1]&0xe0)===0xe0));}
+function base64(bytes){let out="";for(let i=0;i<bytes.length;i+=0x8000)out+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(out);}
+function decode64(value){const raw=atob(String(value||"").replace(/\s/g,""));return new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));}
+async function gh(env,path,options={}){const token=env.GITHUB_MUSIC_TOKEN;if(typeof token!=="string"||token.length<20)throw new Error("GitHub 음악 저장용 비밀키가 설정되지 않았습니다.");const res=await fetch(API+path,{...options,headers:{accept:"application/vnd.github+json",authorization:"Bearer "+token,"x-github-api-version":"2022-11-28","content-type":"application/json",...(options.headers||{})}});let data={};try{data=await res.json();}catch{}if(!res.ok){const e=new Error(data.message||"GitHub 저장소 요청에 실패했습니다.");e.status=res.status;throw e;}return data;}
+async function githubPlaylist(env){try{const item=await gh(env,"/contents/music/playlist.json?ref="+encodeURIComponent(BRANCH));return JSON.parse(decode64(item.content));}catch(e){if(e.status===404)return {tracks:[]};throw e;}}
+async function assetPlaylist(request,env){const res=await env.ASSETS.fetch(new Request(new URL("/music/playlist.json",request.url)));if(!res.ok)return {tracks:[]};try{return await res.json();}catch{return {tracks:[]};}}
+async function commit(env,entries,message){const ref=await gh(env,"/git/ref/heads/"+BRANCH),parent=ref.object.sha,base=await gh(env,"/git/commits/"+parent),tree=await gh(env,"/git/trees",{method:"POST",body:JSON.stringify({base_tree:base.tree.sha,tree:entries})}),next=await gh(env,"/git/commits",{method:"POST",body:JSON.stringify({message,tree:tree.sha,parents:[parent]})});await gh(env,"/git/refs/heads/"+BRANCH,{method:"PATCH",body:JSON.stringify({sha:next.sha,force:false})});return next.sha;}
+const view=t=>({id:t.id,title:t.title,url:"/"+t.path,byteLength:Number(t.byteLength||0),published:t.published!==false});
+export default async function handler(request,env){
+ const url=new URL(request.url),admin=url.searchParams.get("admin")==="1";
+ if(request.method==="GET"){if(admin&&!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);try{const data=admin?await githubPlaylist(env):await assetPlaylist(request,env);return json({tracks:(Array.isArray(data.tracks)?data.tracks:[]).filter(t=>admin||t.published!==false).map(view)});}catch(e){return json({error:e.message},e.status||502);}}
+ if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
+ if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
+ const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
+ try{
+  if(request.headers.get("content-type")?.includes("multipart/form-data")){
+   const form=await request.formData(),title=clean(form.get("title"),100),file=form.get("file");
+   if(!title)return json({error:"음악 제목을 입력해 주세요."},400);
+   if(!(file instanceof File)||!file.name.toLowerCase().endsWith(".mp3"))return json({error:"MP3 파일만 업로드할 수 있습니다."},415);
+   if(file.size<1||file.size>MAX_TRACK_BYTES)return json({error:"음악 파일은 곡당 10MB 이하여야 합니다."},413);
+   const current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[];
+   if(tracks.length>=MAX_TRACKS)return json({error:"홈페이지 음악은 최대 7곡까지 등록할 수 있습니다."},409);
+   const total=tracks.reduce((n,t)=>n+Number(t.byteLength||0),0);if(total+file.size>MAX_TOTAL_BYTES)return json({error:"음악 파일 전체 용량은 70MB를 초과할 수 없습니다."},413);
+   const bytes=new Uint8Array(await file.arrayBuffer());if(!isMp3(bytes))return json({error:"파일 내용이 MP3 형식과 일치하지 않습니다."},415);
+   const id=crypto.randomUUID(),path="music/"+id+".mp3",blob=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:base64(bytes),encoding:"base64"})});
+   const nextTracks=[...tracks,{id,title,path,byteLength:bytes.byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks},null,2)+"\n",encoding:"utf-8"})});
+   const sha=await commit(env,[{path,mode:"100644",type:"blob",sha:blob.sha},{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Add TOWN 2070 homepage music: "+title);
+   return json({success:true,commit:sha,track:view(nextTracks[nextTracks.length-1])},201);
+  }
+  const body=await request.json(),id=clean(body.id,64),action=clean(body.action,20),current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[],idx=tracks.findIndex(t=>t.id===id);
+  if(idx<0)return json({error:"음악을 찾을 수 없습니다."},404);
+  const selected=tracks[idx],next=[...tracks],entries=[];
+  if(action==="delete"){next.splice(idx,1);entries.push({path:selected.path,mode:"100644",type:"blob",sha:null});}
+  else if(action==="publish")next[idx]={...selected,published:body.published===true};
+  else return json({error:"지원하지 않는 음악 관리 작업입니다."},400);
+  const manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:next},null,2)+"\n",encoding:"utf-8"})});
+  entries.push({path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha});
+  const sha=await commit(env,entries,(action==="delete"?"Delete":"Update")+" TOWN 2070 homepage music: "+selected.title);
+  return json({success:true,commit:sha});
+ }catch(e){return json({error:e.message},e.status||502);}
+}
