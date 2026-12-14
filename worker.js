@@ -15,7 +15,7 @@ import d1AdminCitizenHandler from "./api/admin-citizen-d1.js";
 import { runPublicationGeneration } from "./api/publication-d1.js";
 import d1ServiceUsageHandler from "./api/service-usage-d1.js";
 import d1MediaHandler from "./api/media-d1.js";
-import assetsR2Handler from "./api/assets-r2.js";
+import musicGithubHandler from "./api/music-github.js";
 
 const json = (data,status=200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type":"application/json; charset=utf-8", "cache-control":"no-store" }
@@ -87,7 +87,7 @@ export default {
       if(["public-events","event-reaction","citizen-event-submit"].includes(action))return d1AdminCitizenHandler(request,env);
       return json({error:"관리자 API 작업을 찾을 수 없습니다."},404);
     }
-    if(url.pathname==="/api/citizen-avatar"||url.pathname==="/api/music")return assetsR2Handler(request,env,ctx);
+    if(url.pathname==="/api/music")return musicGithubHandler(request,env);
     if(url.pathname==="/api/citizen")return d1CitizenHandler(request,env);
     if(url.pathname==="/api/chat")return d1ChatHandler(request,env);
     if(url.pathname==="/api/feed")return d1FeedHandler(request,env);
@@ -97,7 +97,6 @@ export default {
     if(url.pathname==="/api/inquiry-lookup")return d1InquiryLookupHandler(request,env);
     if(url.pathname==="/api/service-usage")return d1ServiceUsageHandler(request,env);
     if(url.pathname==="/api/media")return d1MediaHandler(request,env,ctx);
-    if(url.pathname==="/api/music/file")return assetsR2Handler(request,env,ctx);
     if(url.pathname.startsWith("/api/"))return json({error:"API endpoint not found."},404);
     if(["/admin","/admin/","/admin/index.html"].includes(url.pathname)){
       const response=await env.ASSETS.fetch(request);
