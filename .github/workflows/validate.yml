@@ -28,7 +28,7 @@ jobs:
         run: npx wrangler deploy --dry-run
       - name: Check API and game JavaScript syntax
         run: |
-          for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js; do
+          for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js town-music.js music-admin.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
       - name: Verify browser scrypt matches Node scrypt
@@ -51,5 +51,5 @@ jobs:
                   subprocess.run(['node', '--check', str(path)], check=True)
           PY
       - name: Deploy Cloudflare Worker after successful validation
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && env.CLOUDFLARE_API_TOKEN != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && vars.TOWN2070_R2_READY == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy
