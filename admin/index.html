@@ -62,6 +62,18 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 </div>
 <p class="muted">참고: Cloudflare 분석값은 공식 GraphQL Analytics 집계치로 수 분 지연될 수 있습니다. Workers·D1은 계정 전체 한도를 기준으로 표시하며 TOWN 2070 단독 사용량도 별도로 제공합니다. Free 한도는 UTC 자정에 초기화됩니다. Gemini의 공식 쿼터는 모델·프로젝트·티어별로 달라 별도 확인이 필요합니다.</p>
 </section>
+<section id="musicManagerCard" class="card">
+<h2>TOWN 2070 음악 관리</h2>
+<p class="muted">Gemini에서 생성한 MP3 원본을 업로드합니다. 음원 변환은 하지 않습니다. 초기 홈페이지 5곡, 시민 대화 5곡, 추후 메뉴 5곡까지 관리합니다.</p>
+<form id="musicUploadForm">
+<label for="musicTitle">음악 제목</label><input id="musicTitle" maxlength="100" required placeholder="예: Neon Cafe Afternoon">
+<div class="row"><div><label for="musicCategory">음악 분류</label><select id="musicCategory"><option value="homepage">홈페이지 테마</option><option value="cafe">카페 테마</option><option value="street">거리 음악</option><option value="character">캐릭터 선호 음악</option><option value="new_menu">추후 신규 메뉴</option></select></div><div><label for="musicCharacter">연결 캐릭터 (선택)</label><input id="musicCharacter" maxlength="40" placeholder="예: 민수"></div></div>
+<label for="musicFile">MP3 파일 (곡당 최대 10MB)</label><input id="musicFile" type="file" accept="audio/mpeg,.mp3" required>
+<div class="row"><button type="submit" id="musicUploadButton">음악 업로드</button><button type="button" class="secondary" id="musicReloadButton">목록 새로고침</button></div>
+<div id="musicAdminStatus" class="muted" role="status"></div>
+</form>
+<div id="musicAdminList" style="margin-top:14px"><p class="muted">음악 목록을 불러오는 중…</p></div>
+</section>
 <div class="row" id="adminSections">
 <button type="button" class="secondary" id="openStats">도시 운영 통계</button>
 <button type="button" class="secondary" id="openEvents">도시 사건·뉴스 관리</button>
@@ -1378,6 +1390,7 @@ async function initializeAdminAccess(){
 }
 initializeAdminAccess();
 </script>
+<script src="/music-admin.js?v=1"></script>
 </body>
 </html>
 

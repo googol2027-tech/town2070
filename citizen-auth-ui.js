@@ -1,5 +1,5 @@
 const citizenAuthDialog=document.getElementById("citizenAuthDialog");
-let currentCitizenAccount=null, pendingAvatarData="";
+let currentCitizenAccount=null, pendingAvatarData="", pendingAvatarFile=null;
 let nicknameCheckedValue="", profileNicknameCheckedValue="", usernameCheckedValue="";
 const $citizen=id=>document.getElementById(id);
 // Use a regular overlay and size it to the browser's actually visible viewport.
@@ -45,7 +45,7 @@ function citizenshipLabel(type){return type==="special"?"특별시민권":type==
 function renderCitizenCard(account){
  const special=account.citizenshipType==="special",general=account.citizenshipType==="general";
  const title=special?"SPECIAL CITIZEN":general?"GENERAL CITIZEN":"TOWN RESIDENT";
- const portrait=account.avatarDataUrl||"";
+ const portrait=account.avatarUrl||account.avatarDataUrl||"";
  return '<div class="citizen-id-card '+(special?"special":"")+'"><div class="card-top">TOWN 2070 · CIVIC IDENTITY</div><div class="card-title">'+title+'</div><div class="card-body">'+(portrait?'<img class="card-photo" src="'+portrait+'" alt="프로필 사진">':'')+'<div><div class="card-label">CITIZEN NAME</div><div class="card-name">'+escapeHtml(account.nickname||account.username)+'</div><div class="card-label" style="margin-top:8px">'+citizenshipLabel(account.citizenshipType)+'</div></div></div><div class="card-number">ID · '+escapeHtml(String(account.id||"").slice(0,8).toUpperCase())+'</div><div class="card-seal">✦</div></div>';
 }
 function renderCitizenAccount(account){
@@ -288,10 +288,11 @@ async function openCitizenProfile(){
  $citizen("citizenProfileNickname").value=currentCitizenAccount.nickname||currentCitizenAccount.username;
  $citizen("citizenProfileCard").innerHTML=renderCitizenCard(currentCitizenAccount);
  const profilePreview=$citizen("citizenProfilePreview");
- profilePreview.hidden=!currentCitizenAccount.avatarDataUrl;
- if(currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarDataUrl;
+ profilePreview.hidden=!(currentCitizenAccount.avatarUrl||currentCitizenAccount.avatarDataUrl);
+ if(currentCitizenAccount.avatarUrl||currentCitizenAccount.avatarDataUrl)profilePreview.src=currentCitizenAccount.avatarUrl||currentCitizenAccount.avatarDataUrl;
  else profilePreview.removeAttribute("src");
  pendingAvatarData=currentCitizenAccount.avatarDataUrl||"";
+ pendingAvatarFile=null;
  profileNicknameCheckedValue="";
  $citizen("citizenProfileError").textContent="";
  $citizen("citizenProfileNicknameStatus").textContent="현재 사용 중인 닉네임입니다.";
@@ -442,12 +443,12 @@ $citizen("citizenNicknameCheck").addEventListener("click",()=>checkCitizenNickna
 $citizen("citizenRegisterNickname").addEventListener("input",()=>{nicknameCheckedValue="";$citizen("citizenNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
 $citizen("citizenProfileNicknameCheck").addEventListener("click",()=>checkCitizenNickname($citizen("citizenProfileNickname").value,"citizenProfileNicknameStatus","profile"));
 $citizen("citizenProfileNickname").addEventListener("input",()=>{profileNicknameCheckedValue="";$citizen("citizenProfileNicknameStatus").textContent="닉네임 입력 후 중복 확인을 눌러 주세요.";});
-$citizen("citizenProfileImage").addEventListener("change",async event=>{try{pendingAvatarData=await readCompressedAvatar(event.target.files[0]);$citizen("citizenProfilePreview").src=pendingAvatarData;$citizen("citizenProfilePreview").hidden=false;}catch(error){$citizen("citizenProfileError").textContent=error.message;}});
+$citizen("citizenProfileImage").addEventListener("change",event=>{const file=event.target.files?.[0];if(!file)return;if(!/^image\/(jpeg|png|webp)$/.test(file.type)){ $citizen("citizenProfileError").textContent="JPG·PNG·WebP 이미지 파일을 선택해 주세요.";event.target.value="";return;}if(file.size>5*1024*1024){$citizen("citizenProfileError").textContent="원본 이미지 최대 용량은 5MB입니다.";event.target.value="";return;}pendingAvatarFile=file;pendingAvatarData="";const preview=$citizen("citizenProfilePreview");preview.src=URL.createObjectURL(file);preview.hidden=false;$citizen("citizenProfileError").textContent="원본 화질 그대로 저장할 준비가 되었습니다. 변경사항 저장을 눌러 주세요.";});
 $citizen("citizenProfileBack").addEventListener("click",()=>{ $citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();});
 $citizen("citizenProfileSave").addEventListener("click",async()=>{
  const nickname=$citizen("citizenProfileNickname").value.trim(),error=$citizen("citizenProfileError");
  if(nickname!==currentCitizenAccount.nickname&&nickname!==currentCitizenAccount.username&&profileNicknameCheckedValue!==nickname){error.textContent="닉네임 중복 확인을 먼저 해 주세요.";return;}
- try{const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});renderCitizenAccount({...currentCitizenAccount,...data.account,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();}
+ try{if(pendingAvatarFile){const form=new FormData();form.append("file",pendingAvatarFile,pendingAvatarFile.name);const uploaded=await fetch("/api/citizen-avatar",{method:"POST",credentials:"same-origin",body:form});const avatarResult=await uploaded.json();if(!uploaded.ok)throw new Error(avatarResult.error||"프로필 원본 이미지를 저장하지 못했습니다.");currentCitizenAccount={...currentCitizenAccount,avatarUrl:avatarResult.avatarUrl,avatarDataUrl:""};pendingAvatarFile=null;pendingAvatarData="";}const data=await citizenAuthRequest("profile",{nickname,avatarDataUrl:pendingAvatarData});renderCitizenAccount({...currentCitizenAccount,...data.account,avatarUrl:currentCitizenAccount.avatarUrl||data.account.avatarUrl,visitDays:currentCitizenAccount.visitDays,conversations:currentCitizenAccount.conversations});error.textContent="변경사항을 저장했습니다.";$citizen("citizenProfilePanel").classList.add("hidden");citizenAuthDialog.classList.remove("profile-mode");if(citizenAuthDialog.open)citizenAuthDialog.close();}
  catch(e){error.textContent=e.message;}
 });
 $citizen("citizenPasswordChangeToggle").addEventListener("click",()=>{

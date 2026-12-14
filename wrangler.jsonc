@@ -38,5 +38,11 @@
       "0 * * * *",
       "0 15 * * SUN"
     ]
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "town2070-media"
+    }
+  ]
 }
