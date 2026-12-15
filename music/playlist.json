@@ -1,3 +1,13 @@
 {
-  "tracks": []
+  "tracks": [
+    {
+      "id": "446cda85-0059-42b7-af7a-f96368223113",
+      "title": "Midnight Boulevard",
+      "path": "music/446cda85-0059-42b7-af7a-f96368223113.mp4",
+      "byteLength": 9241936,
+      "published": true,
+      "createdAt": "2026-12-15T10:08:59.634Z"
+    }
+  ],
+  "cumulativeUploadedBytes": 9241936
 }
