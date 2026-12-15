@@ -35,6 +35,14 @@ export default async function handler(request,env){
   }
   const body=await request.json(),action=clean(body.action,20),current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[];
   if(action==="settings"){const autoplay=body.autoplay===true,manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks,cumulativeUploadedBytes:Number(current.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),autoplay},null,2)+"\n",encoding:"utf-8"})});const sha=await commit(env,[{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Update TOWN 2070 music autoplay setting");return json({success:true,autoplay,commit:sha});}
+  if(action==="reorder"){
+   const ids=body.ids;
+   if(!Array.isArray(ids)||ids.length!==tracks.length||ids.some(id=>typeof id!=="string")||new Set(ids).size!==tracks.length||ids.some(id=>!tracks.some(t=>t.id===id)))return json({error:"재생 순서 데이터가 올바르지 않습니다. 목록을 새로고침한 뒤 다시 시도해 주세요."},400);
+   const next=ids.map(id=>tracks.find(t=>t.id===id));
+   const manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:next,cumulativeUploadedBytes:Number(current.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),autoplay:current.autoplay!==false},null,2)+"\\n",encoding:"utf-8"})});
+   const sha=await commit(env,[{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Reorder TOWN 2070 homepage music playlist");
+   return json({success:true,commit:sha,tracks:next.map(view)});
+  }
   const id=clean(body.id,64),idx=tracks.findIndex(t=>t.id===id);
   if(idx<0)return json({error:"음악을 찾을 수 없습니다."},404);
   const selected=tracks[idx],next=[...tracks],entries=[];
