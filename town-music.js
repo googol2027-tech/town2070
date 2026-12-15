@@ -3,7 +3,7 @@
 const audio=new Audio();
 audio.preload="none";
 audio.volume=.55;
-let tracks=[],index=-1;
+let tracks=[],index=-1,autoplayAttempted=false;
 const $=id=>document.getElementById(id);
 const el=(tag,attrs={},text="")=>{
   const node=document.createElement(tag);
@@ -116,6 +116,11 @@ async function load(){
     tracks.forEach((track,i)=>select.append(el("option",{value:String(i)},track.title)));
     if(index>=tracks.length){index=-1;audio.pause();audio.removeAttribute("src");}
     if(index>=0)select.value=String(index);
+    if(!autoplayAttempted&&tracks.length){
+      autoplayAttempted=true;
+      choose(0,true);
+      return;
+    }
     refresh();
   }catch(error){status(error.message);}
 }
