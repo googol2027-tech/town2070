@@ -7,32 +7,17 @@ let tracks=[],orderDirty=false;
 function syncAutoplay(value){const control=$("musicAutoplay");if(control)control.value=value===false?"off":"on";}
 function renderTracks(){
  const host=$("musicAdminList");if(!host)return;
- host.innerHTML=tracks.map((t,i)=>'<article class="citizen" style="padding:12px;margin:8px 0"><div class="row" style="align-items:center"><div style="min-width:0"><strong>'+esc(t.title)+'</strong><div class="muted">'+mb(t.byteLength)+' · '+(i+1)+'번째</div></div><div class="row" style="flex:0 0 auto;gap:5px"><button type="button" class="secondary" data-up="'+esc(t.id)+'" aria-label="위로 이동" title="위로 이동" '+(i===0?"disabled":"")+'>↑</button><button type="button" class="secondary" data-down="'+esc(t.id)+'" aria-label="아래로 이동" title="아래로 이동" '+(i===tracks.length-1?"disabled":"")+'>↓</button></div><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500;flex:0 0 auto"><input type="checkbox" data-publish="'+esc(t.id)+'" '+(t.published?'checked':'')+' style="width:auto">공개</label><button type="button" class="secondary" data-delete="'+esc(t.id)+'">삭제</button></div></article>').join("")||'<p class="muted">등록된 음악이 없습니다.</p>';
- if(tracks.length)host.insertAdjacentHTML("beforeend",'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" id="musicSaveOrder" '+(orderDirty?"":"disabled")+'>재생 순서 저장</button><span class="muted">'+(orderDirty?"순서가 변경되었습니다. 저장해야 홈페이지에 반영됩니다.":"↑ ↓ 버튼으로 순서를 바꾼 뒤 저장하세요.")+'</span></div>');
- host.querySelectorAll("[data-up],[data-down]").forEach(button=>button.onclick=()=>{
-  const id=button.dataset.up||button.dataset.down,index=tracks.findIndex(t=>t.id===id),delta=button.dataset.up?-1:1,target=index+delta;
-  if(index<0||target<0||target>=tracks.length)return;
-  [tracks[index],tracks[target]]=[tracks[target],tracks[index]];
-  orderDirty=true;renderTracks();
+ host.innerHTML=tracks.map((t,i)=>'<article class="citizen" style="padding:12px;margin:8px 0"><div class="row" style="align-items:center;flex-wrap:wrap"><div style="min-width:0;flex:1"><strong>'+esc(t.title)+'</strong><div class="muted">'+mb(t.byteLength)+' · '+(i+1)+'번째</div></div><div class="row" style="flex:0 0 auto;gap:5px"><button type="button" class="secondary" data-up="'+esc(t.id)+'" '+(i===0?"disabled":"")+' >↑</button><button type="button" class="secondary" data-down="'+esc(t.id)+'" '+(i===tracks.length-1?"disabled":"")+' >↓</button></div><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500;flex:0 0 auto"><input type="checkbox" data-publish="'+esc(t.id)+'" '+(t.published?'checked':'')+' style="width:auto">공개</label><button type="button" class="secondary" data-delete="'+esc(t.id)+'">삭제</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:12px"><label>장르<input data-genre="'+esc(t.id)+'" maxlength="60" value="'+esc(t.genre||"")+'" placeholder="예: Synthwave, Ambient"></label><label>분위기<input data-mood="'+esc(t.id)+'" maxlength="80" value="'+esc(t.mood||"")+'" placeholder="예: 도시의 야경, 차분함"></label></div><label style="display:block;margin-top:8px">곡 설명<textarea data-description="'+esc(t.id)+'" maxlength="240" rows="2" placeholder="곡의 특징이나 도시에서 느껴지는 분위기">'+esc(t.description||"")+'</textarea></label><button type="button" class="secondary" data-save-meta="'+esc(t.id)+'" style="margin-top:8px">음악 정보 저장</button></article>').join("")||'<p class="muted">등록된 음악이 없습니다.</p>';
+ if(tracks.length)host.insertAdjacentHTML("beforeend",'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" id="musicSaveOrder" '+(orderDirty?"":"disabled")+' >재생 순서 저장</button><span class="muted">'+(orderDirty?"순서가 변경되었습니다. 저장해야 홈페이지에 반영됩니다.":"↑ ↓ 버튼으로 순서를 바꾼 뒤 저장하세요.")+'</span></div>');
+ host.querySelectorAll("[data-save-meta]").forEach(button=>button.onclick=async()=>{
+  const id=button.dataset.saveMeta,genre=host.querySelector('[data-genre="'+id+'"]').value.trim(),mood=host.querySelector('[data-mood="'+id+'"]').value.trim(),description=host.querySelector('[data-description="'+id+'"]').value.trim();button.disabled=true;
+  try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"metadata",id,genre,mood,description})});$("musicAdminStatus").textContent="음악 정보 저장 완료 · 홈페이지 정적 파일 재배포 대기 중";await load();}
+  catch(e){$("musicAdminStatus").textContent=e.message;button.disabled=false;}
  });
- $("musicSaveOrder")?.addEventListener("click",async()=>{
-  const button=$("musicSaveOrder");button.disabled=true;
-  try{
-   await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reorder",ids:tracks.map(t=>t.id)})});
-   orderDirty=false;await load();
-   $("musicAdminStatus").textContent="재생 순서 저장 완료 · 홈페이지 정적 파일 재배포 대기 중";
-  }catch(e){button.disabled=false;$("musicAdminStatus").textContent=e.message;}
- });
- host.querySelectorAll("[data-publish]").forEach(input=>input.onchange=async()=>{
-  try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",id:input.dataset.publish,published:input.checked})});$("musicAdminStatus").textContent="공개 설정 저장 완료 · 홈페이지 재배포 대기 중";}
-  catch(e){input.checked=!input.checked;$("musicAdminStatus").textContent=e.message;}
- });
- host.querySelectorAll("[data-delete]").forEach(button=>button.onclick=async()=>{
-  if(!confirm("이 음악 파일과 재생목록 항목을 삭제할까요?"))return;
-  button.disabled=true;
-  try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:button.dataset.delete})});await load();$("musicAdminStatus").textContent="음악 삭제 완료 · 홈페이지 재배포 대기 중";}
-  catch(e){button.disabled=false;$("musicAdminStatus").textContent=e.message;}
- });
+ host.querySelectorAll("[data-up],[data-down]").forEach(button=>button.onclick=()=>{const id=button.dataset.up||button.dataset.down,index=tracks.findIndex(t=>t.id===id),delta=button.dataset.up?-1:1,target=index+delta;if(index<0||target<0||target>=tracks.length)return;[tracks[index],tracks[target]]=[tracks[target],tracks[index]];orderDirty=true;renderTracks();});
+ $("musicSaveOrder")?.addEventListener("click",async()=>{const button=$("musicSaveOrder");button.disabled=true;try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reorder",ids:tracks.map(t=>t.id)})});orderDirty=false;await load();$("musicAdminStatus").textContent="재생 순서 저장 완료 · 홈페이지 정적 파일 재배포 대기 중";}catch(e){button.disabled=false;$("musicAdminStatus").textContent=e.message;}});
+ host.querySelectorAll("[data-publish]").forEach(input=>input.onchange=async()=>{try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",id:input.dataset.publish,published:input.checked})});$("musicAdminStatus").textContent="공개 설정 저장 완료 · 홈페이지 재배포 대기 중";}catch(e){input.checked=!input.checked;$("musicAdminStatus").textContent=e.message;}});
+ host.querySelectorAll("[data-delete]").forEach(button=>button.onclick=async()=>{if(!confirm("이 음악 파일과 재생목록 항목을 삭제할까요?"))return;button.disabled=true;try{await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:button.dataset.delete})});await load();$("musicAdminStatus").textContent="음악 삭제 완료 · 홈페이지 재배포 대기 중";}catch(e){button.disabled=false;$("musicAdminStatus").textContent=e.message;}});
 }
 async function load(){
  const host=$("musicAdminList");if(!host)return;host.textContent="목록을 불러오는 중…";
