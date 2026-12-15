@@ -715,7 +715,6 @@ ${message}`;
       if (relationshipResult.error) console.error('Chat relationship context unavailable:', relationshipResult.error);
     }
     const relationshipPrompt = relationshipInstructions(relationshipContext);
-    const memoryPrompt = memoryInstructions(memoryState.context);
 
 
 
@@ -823,6 +822,12 @@ ${openingSpeechPrompt}
       : [];
 
     const history = makeHistory(body.history).slice(-8);
+    // Only participating citizens' memories are relevant to this turn.
+    // Scoping the prompt avoids serializing and sending unrelated citizens' memories.
+    const activeMemoryContext = Array.isArray(memoryState.context)
+      ? memoryState.context.filter(item => active.includes(item?.citizen))
+      : [];
+    const activeMemoryPrompt = memoryInstructions(activeMemoryContext);
     const activeSpeechPrompt = socialSpeechInstructions(citizens.filter(c => active.includes(c.name)), body.visitorAge);
 
     const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 진행하는 대화 시뮬레이터입니다.
@@ -848,7 +853,7 @@ ${JSON.stringify(citizens.filter(c => active.includes(c.name)))}
 
 ${relationshipPrompt}
 
-${memoryPrompt}
+${activeMemoryPrompt}
 
 ${activeSpeechPrompt}
 
