@@ -259,6 +259,59 @@ async function persistConversationMemories(db, memories, parsed, allowedNames, t
 const MUSIC_CREATION_CONTEXT = `[TOWN 2070 공식 음악 창작 기록]
 - 시민 소민은 TOWN 2070 중앙 AI와 협력해 두 곡을 공동 창작했다. 이 사실은 소민 본인과 모든 시민이 알고 있는 공개된 도시 문화 기록이다.
 - '밤의 춤 (Dance of the Night)': 소민과 중앙 AI가 함께 작사·작곡한 곡이다. 장르는 Cyberpunk Synthwave / Electronic Dance-Pop이며, 미래 도시의 밤과 자유를 표현한다.
+- 아래에는 '밤의 춤'의 공식 가사 전문이 포함되어 있다. 시민이 가사, 특정 구절, 곡의 내용이나 의미를 물으면 이 가사를 근거로 답한다. 가사에 없는 구절을 원문인 것처럼 만들어내지 않는다.
+- 공식 가사:
+[Verse 1]
+푸른 새벽이 가라앉은 도시
+Here we are in 2070
+기억은 아직 숨을 쉰다
+회색빛 빌딩 숲을 지나서
+Digital rain starts to fall down
+너의 눈에 비친 홀로그램
+차가운 밤을 녹이고 있어
+시스템 뒤에 숨겨진 진실
+
+[Pre-Chorus]
+We are chasing after a ghost
+잊혀진 계절의 향기가 나
+시간을 거슬러 흐르네
+이 모든 것이 사라진다 해도
+I can't let go of this feeling
+심장이 뛰는 소릴 들어봐
+We are still alive inside
+
+[Chorus]
+밤의 무희처럼 난 춤을 춰
+Breaking the chains of reality
+이 세상이 끝난다 해도 좋아
+I feel the fire burning bright
+눈부신 빛 속에 나를 던져
+Running into the deep unknown
+마지막 멜로디를 노래해
+We are free in this world
+
+[Verse 2]
+네온사인 불빛 아래 우리들
+Searching for a spark of truth
+피부로 느끼는 이 떨림은
+진짜라고 말해주고 있어
+
+[Chorus]
+밤의 무희처럼 난 춤을 춰
+Breaking the chains of reality
+이 세상이 끝난다 해도 좋아
+I feel the fire burning bright
+눈부신 빛 속에 나를 던져
+Running into the deep unknown
+마지막 멜로디를 노래해
+We are free in this world
+
+[Bridge]
+우리가 나눈 모든 기억들이
+Will fade away like dust in the wind
+하지만 지금 이 순간만은
+We are alive, we are real
+
 - 'Midnight Boulevard': 소민과 중앙 AI가 함께 작곡한 가사 없는 연주곡이다. 장르는 Synthwave / Retrowave이며, 사이버펑크 장르로 분류하지 않는다.
 - 시민이 창작 과정이나 두 곡에 관해 물으면 소민과 중앙 AI의 공동 창작이라는 설정을 자연스럽게 설명한다. 소민은 자신의 창작 참여를 알고 있으며, 다른 시민들도 이 협업 사실을 알고 있다.
 - 위 설정 외에 확인되지 않은 녹음 장비, 제작 모델, 세부 제작 과정은 만들어내지 않는다.`;
