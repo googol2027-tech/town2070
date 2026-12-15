@@ -33,6 +33,7 @@ function render(){
   #town2070MusicDock #town2070MusicPlay:hover:not(:disabled){background:#164658}
   #town2070MusicDock button:focus-visible,#town2070MusicSelect:focus-visible,#town2070MusicCompact:focus-visible{outline:2px solid #6f9eae;outline-offset:2px}
   #town2070MusicHide{width:27px;height:27px;font-size:12px;border-radius:8px}
+  #town2070MusicDetailsButton svg{width:18px;height:18px;display:block}
   #town2070MusicDetails{position:fixed;z-index:10021;right:22px;bottom:88px;width:min(510px,calc(100vw - 32px));max-height:65vh;overflow:auto;padding:18px;background:#fff;color:#17232d;border:1px solid #dce6ea;border-radius:15px;box-shadow:0 8px 28px rgba(22,44,57,.18);font:13px Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif}#town2070MusicDetails[hidden]{display:none}#town2070MusicDetails h3{margin:0 0 12px;font-size:17px}#town2070MusicDetails p{margin:7px 0;line-height:1.6}#town2070MusicDetails pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;margin:8px 0 0}#town2070MusicDetailsClose{float:right;border:0;background:#f1f4f5;border-radius:8px;padding:5px 9px;cursor:pointer}
   @media(max-width:560px){
     #town2070MusicDock{right:10px;left:10px;bottom:max(9px,env(safe-area-inset-bottom));width:auto;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:9px 10px;border-radius:13px}
@@ -61,7 +62,24 @@ function render(){
   const play=el("button",{id:"town2070MusicPlay",type:"button","aria-label":"재생",title:"재생"},"▶");
   const next=el("button",{id:"town2070MusicNext",type:"button","aria-label":"다음 곡",title:"다음 곡"},"▶Ⅱ");
   const hide=el("button",{id:"town2070MusicHide",type:"button","aria-label":"플레이어 숨기기",title:"플레이어 숨기기"},"⌄");
-  const details=el("button",{id:"town2070MusicDetailsButton",type:"button","aria-label":"곡 정보와 가사 보기",title:"곡 정보와 가사"},"정보");
+  const details=el("button",{id:"town2070MusicDetailsButton",type:"button","aria-label":"곡 정보와 가사 보기",title:"곡 정보와 가사"});
+  const detailsIcon=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  detailsIcon.setAttribute("viewBox","0 0 24 24");
+  detailsIcon.setAttribute("width","18");
+  detailsIcon.setAttribute("height","18");
+  detailsIcon.setAttribute("fill","none");
+  detailsIcon.setAttribute("stroke","currentColor");
+  detailsIcon.setAttribute("stroke-width","1.8");
+  detailsIcon.setAttribute("stroke-linecap","round");
+  detailsIcon.setAttribute("stroke-linejoin","round");
+  const detailsCircle=document.createElementNS("http://www.w3.org/2000/svg","circle");
+  detailsCircle.setAttribute("cx","12");detailsCircle.setAttribute("cy","12");detailsCircle.setAttribute("r","9");
+  const detailsStem=document.createElementNS("http://www.w3.org/2000/svg","path");
+  detailsStem.setAttribute("d","M12 11v5");
+  const detailsDot=document.createElementNS("http://www.w3.org/2000/svg","path");
+  detailsDot.setAttribute("d","M12 8h.01");
+  detailsIcon.append(detailsCircle,detailsStem,detailsDot);
+  details.append(detailsIcon);
   details.onclick=()=>toggleTrackDetails();
   prev.onclick=()=>choose(index-1);
   next.onclick=()=>choose(index+1);
