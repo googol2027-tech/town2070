@@ -3,7 +3,7 @@ const OWNER="googol2027-tech",REPO="town2070",BRANCH="cloudflare-migration",API=
 const MAX_TRACKS=7,MAX_TRACK_BYTES=15*1024*1024,MAX_TOTAL_BYTES=105*1024*1024,MAX_REPO_BYTES=500*1024*1024;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(value,max=100)=>String(value??"").trim().normalize("NFKC").slice(0,max);
-const cleanTrackMeta=t=>({genre:clean(t.genre,60),mood:clean(t.mood,80),description:clean(t.description,240)});
+const cleanTrackMeta=t=>({genre:clean(t.genre,100),mood:clean(t.mood,100),description:clean(t.description,500),credit:clean(t.credit,160),lyrics:clean(t.lyrics,8000)});
 function validAudioBase64(value,format){if(typeof value!=="string"||value.length<8||value.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))return false;const b=atob(value.slice(0,24));if(format==="mp4")return b.length>=12&&b.charCodeAt(4)===0x66&&b.charCodeAt(5)===0x74&&b.charCodeAt(6)===0x79&&b.charCodeAt(7)===0x70;return b.length>=3&&((b.charCodeAt(0)===0x49&&b.charCodeAt(1)===0x44&&b.charCodeAt(2)===0x33)||(b.charCodeAt(0)===0xff&&(b.charCodeAt(1)&0xe0)===0xe0));}
 function decode64(value){const raw=atob(String(value||"").replace(/\s/g,""));return new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));}
 function safeResponsePreview(raw,token){return String(raw||"").replace(/\s+/g," ").replace(/gh[pousr]_[A-Za-z0-9_]{12,}/g,"[REDACTED_GITHUB_TOKEN]").replace(/Bearer\s+[^\s"'<>]+/gi,"Bearer [REDACTED]").replace(token,"[REDACTED]").slice(0,180);}
