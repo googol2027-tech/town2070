@@ -22,6 +22,7 @@ function render(){
   #town2070MusicDock.is-expanded{display:grid}
   #town2070MusicInfo{min-width:0}
   #town2070MusicTitle{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;color:#1d4656}
+  #town2070MusicMeta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#607d89;font-size:10px;margin-top:3px}
   #town2070MusicStatus{display:block;color:#82919a;font-size:10px;margin-top:4px;white-space:nowrap}
   #town2070MusicSelect{width:100%;min-width:0;border:1px solid #e1e9ec;background:#f8fafb;color:#344b56;border-radius:9px;padding:8px 25px 8px 9px;font:inherit;cursor:pointer}
   #town2070MusicControls{display:flex;align-items:center;gap:5px}
@@ -50,6 +51,7 @@ function render(){
   const info=el("div",{id:"town2070MusicInfo"});
   info.append(
     el("span",{id:"town2070MusicTitle"},"TOWN 2070 음악"),
+    el("span",{id:"town2070MusicMeta"},"도시의 일상 속 음악"),
     el("span",{id:"town2070MusicStatus","aria-live":"polite"},"음악 목록을 불러오는 중")
   );
   const select=el("select",{id:"town2070MusicSelect","aria-label":"재생할 음악 선택"});
@@ -87,6 +89,7 @@ function refresh(){
   if(!$("town2070MusicDock"))return;
   const track=tracks[index];
   $("town2070MusicTitle").textContent=track?.title||"TOWN 2070 음악";
+  $("town2070MusicMeta").textContent=track?[track.genre,track.mood].filter(Boolean).join(" · ")||"장르 정보 미등록":"도시의 일상 속 음악";
   $("town2070MusicPlay").textContent=audio.paused?"▶":"Ⅱ";
   $("town2070MusicPlay").setAttribute("aria-label",audio.paused?"재생":"일시정지");
   $("town2070MusicPlay").title=audio.paused?"재생":"일시정지";
@@ -113,7 +116,7 @@ async function load(){
     const select=$("town2070MusicSelect");
     if(!select)return;
     select.replaceChildren();
-    tracks.forEach((track,i)=>select.append(el("option",{value:String(i)},track.title)));
+    tracks.forEach((track,i)=>select.append(el("option",{value:String(i)},track.title+(track.genre?" · "+track.genre:""))));
     if(index>=tracks.length){index=-1;audio.pause();audio.removeAttribute("src");}
     if(index>=0)select.value=String(index);
     if(data.autoplay===true&&!autoplayAttempted&&tracks.length){
