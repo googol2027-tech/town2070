@@ -7,7 +7,16 @@
       "byteLength": 9241936,
       "published": true,
       "createdAt": "2026-12-15T10:08:59.634Z"
+    },
+    {
+      "id": "483d20b7-c94b-4e76-9586-0f2ee654ae42",
+      "title": "밤의 춤",
+      "path": "music/483d20b7-c94b-4e76-9586-0f2ee654ae42.mp4",
+      "byteLength": 13871297,
+      "published": true,
+      "createdAt": "2026-12-15T10:55:31.556Z"
     }
   ],
-  "cumulativeUploadedBytes": 9241936
+  "cumulativeUploadedBytes": 23113233,
+  "autoplay": true
 }
