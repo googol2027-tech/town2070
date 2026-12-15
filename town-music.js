@@ -102,7 +102,9 @@ async function load(){
 audio.addEventListener("play",refresh);
 audio.addEventListener("pause",refresh);
 audio.addEventListener("ended",()=>choose(index+1));
-document.addEventListener("DOMContentLoaded",()=>{render();load();});
+function initMusicPlayer(){render();load();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initMusicPlayer,{once:true});
+else initMusicPlayer();
 window.town2070Music={
   refresh:load,
   play:()=>index<0?choose(0):audio.play(),
