@@ -64,7 +64,7 @@ button.secondary{background:#f1f1f1;color:#111;border:1px solid #dedede}.row{dis
 </section>
 <section id="musicManagerCard" class="card">
 <h2>TOWN 2070 홈페이지 음악 관리</h2>
-<p class="muted">홈페이지 전용 MP3·MP4 파일을 GitHub 저장소에 등록합니다. 최대 7곡, 곡당 15MB, 현재 등록분 전체 105MB까지입니다. GitHub에 누적되는 음원 이력도 500MB로 제한합니다. MP4는 오디오 트랙이 포함된 파일이어야 하며, 업로드 후 정적 파일 배포가 완료되면 홈페이지에서 재생할 수 있습니다. 재생 목록의 ↑ ↓ 버튼으로 곡 순서를 바꾼 다음 ‘재생 순서 저장’을 누르면 홈페이지에도 반영됩니다.</p>
+<p class="muted">곡별 제목·장르·분위기·설명을 관리할 수 있습니다. 홈페이지 플레이어와 공개 재생목록에 표시됩니다. 홈페이지 전용 MP3·MP4 파일을 GitHub 저장소에 등록합니다. 최대 7곡, 곡당 15MB, 현재 등록분 전체 105MB까지입니다. GitHub에 누적되는 음원 이력도 500MB로 제한합니다. MP4는 오디오 트랙이 포함된 파일이어야 하며, 업로드 후 정적 파일 배포가 완료되면 홈페이지에서 재생할 수 있습니다. 재생 목록의 ↑ ↓ 버튼으로 곡 순서를 바꾼 다음 ‘재생 순서 저장’을 누르면 홈페이지에도 반영됩니다.</p>
 <div style="padding:12px;border:1px solid #e1e8eb;border-radius:12px;margin:12px 0"><label for="musicAutoplay">홈페이지 자동 재생</label><div class="row"><select id="musicAutoplay"><option value="on">자동 재생 시도</option><option value="off">자동 재생 안 함 · 방문자가 직접 재생</option></select><button type="button" class="secondary" id="musicAutoplaySave">설정 저장</button></div><p class="muted">자동 재생을 선택하면 홈페이지 방문 시 첫 번째 공개 곡의 재생을 한 번 시도합니다. 브라우저가 차단하면 방문자가 음악 버튼을 눌러야 합니다.</p></div>
 <form id="musicUploadForm">
 <label for="musicTitle">음악 제목</label><input id="musicTitle" maxlength="100" required placeholder="예: Neon City Night">
@@ -1388,7 +1388,7 @@ async function initializeAdminAccess(){
 }
 initializeAdminAccess();
 </script>
-<script src="/music-admin.js?v=5"></script>
+<script src="/music-admin.js?v=6"></script>
 </body>
 </html>
 
