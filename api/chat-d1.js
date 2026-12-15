@@ -275,7 +275,7 @@ Digital rain starts to fall down
 [Pre-Chorus]
 We are chasing after a ghost
 잊혀진 계절의 향기가 나
-시간을 거슬러 흐르네
+
 이 모든 것이 사라진다 해도
 I can't let go of this feeling
 심장이 뛰는 소릴 들어봐
