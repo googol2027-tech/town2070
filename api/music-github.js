@@ -13,7 +13,7 @@ async function commit(env,entries,message){const ref=await gh(env,"/git/ref/head
 const view=t=>({id:t.id,title:t.title,url:"/"+t.path,byteLength:Number(t.byteLength||0),published:t.published!==false});
 export default async function handler(request,env){
  const url=new URL(request.url),admin=url.searchParams.get("admin")==="1";
- if(request.method==="GET"){if(admin&&!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);try{const data=await githubPlaylist(env);const tracks=(Array.isArray(data.tracks)?data.tracks:[]).filter(t=>admin||t.published!==false);return json({tracks:tracks.map(view),...(admin?{storage:{activeBytes:tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulativeUploadedBytes:Number(data.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),maxCumulativeBytes:MAX_REPO_BYTES}}:{})});}catch(e){return json({error:e.message},e.status||502);}}
+ if(request.method==="GET"){if(admin&&!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);try{const data=await githubPlaylist(env);const tracks=(Array.isArray(data.tracks)?data.tracks:[]).filter(t=>admin||t.published!==false);return json({tracks:tracks.map(view),autoplay:data.autoplay!==false,...(admin?{storage:{activeBytes:tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulativeUploadedBytes:Number(data.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),maxCumulativeBytes:MAX_REPO_BYTES}}:{})});}catch(e){return json({error:e.message},e.status||502);}}
  if(request.method!=="POST")return json({error:"지원하지 않는 요청입니다."},405);
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
@@ -29,17 +29,19 @@ export default async function handler(request,env){
    if(tracks.length>=MAX_TRACKS)return json({error:"홈페이지 음악은 최대 7곡까지 등록할 수 있습니다."},409);
    const total=tracks.reduce((n,t)=>n+Number(t.byteLength||0),0),cumulative=Number(current.cumulativeUploadedBytes||total);if(total+byteLength>MAX_TOTAL_BYTES)return json({error:"현재 등록된 음악 전체 용량은 105MB를 초과할 수 없습니다."},413);if(cumulative+byteLength>MAX_REPO_BYTES)return json({error:"GitHub 저장소의 누적 음악 등록 한도 500MB에 도달했습니다. 저장소 정리가 필요합니다."},413);
    const id=crypto.randomUUID(),path="music/"+id+"."+format,blob=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:contentBase64,encoding:"base64"})});
-   const nextTracks=[...tracks,{id,title,path,byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks,cumulativeUploadedBytes:cumulative+byteLength},null,2)+"\n",encoding:"utf-8"})});
+   const nextTracks=[...tracks,{id,title,path,byteLength,published:true,createdAt:new Date().toISOString()}],manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:nextTracks,cumulativeUploadedBytes:cumulative+byteLength,autoplay:current.autoplay!==false},null,2)+"\n",encoding:"utf-8"})});
    const sha=await commit(env,[{path,mode:"100644",type:"blob",sha:blob.sha},{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Add TOWN 2070 homepage music: "+title);
    return json({success:true,commit:sha,track:view(nextTracks[nextTracks.length-1])},201);
   }
-  const body=await request.json(),id=clean(body.id,64),action=clean(body.action,20),current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[],idx=tracks.findIndex(t=>t.id===id);
+  const body=await request.json(),action=clean(body.action,20),current=await githubPlaylist(env),tracks=Array.isArray(current.tracks)?current.tracks:[];
+  if(action==="settings"){const autoplay=body.autoplay===true,manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks,cumulativeUploadedBytes:Number(current.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),autoplay},null,2)+"\n",encoding:"utf-8"})});const sha=await commit(env,[{path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha}],"Update TOWN 2070 music autoplay setting");return json({success:true,autoplay,commit:sha});}
+  const id=clean(body.id,64),idx=tracks.findIndex(t=>t.id===id);
   if(idx<0)return json({error:"음악을 찾을 수 없습니다."},404);
   const selected=tracks[idx],next=[...tracks],entries=[];
   if(action==="delete"){next.splice(idx,1);entries.push({path:selected.path,mode:"100644",type:"blob",sha:null});}
   else if(action==="publish")next[idx]={...selected,published:body.published===true};
   else return json({error:"지원하지 않는 음악 관리 작업입니다."},400);
-  const manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:next,cumulativeUploadedBytes:Number(current.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0))},null,2)+"\n",encoding:"utf-8"})});
+  const manifest=await gh(env,"/git/blobs",{method:"POST",body:JSON.stringify({content:JSON.stringify({tracks:next,cumulativeUploadedBytes:Number(current.cumulativeUploadedBytes||tracks.reduce((n,t)=>n+Number(t.byteLength||0),0)),autoplay:current.autoplay!==false},null,2)+"\n",encoding:"utf-8"})});
   entries.push({path:"music/playlist.json",mode:"100644",type:"blob",sha:manifest.sha});
   const sha=await commit(env,entries,(action==="delete"?"Delete":"Update")+" TOWN 2070 homepage music: "+selected.title);
   return json({success:true,commit:sha});
