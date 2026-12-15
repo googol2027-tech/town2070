@@ -716,9 +716,12 @@ ${message}`;
     }
     let relationshipContext, memoryState;
     if (prepared) {
-      relationshipContext = prepared.relationshipContext;
-      const preparedMemoryState = prepared.memoryState;
       const contextNameSet = new Set(contextNames);
+      relationshipContext = String(prepared.relationshipContext || '')
+        .split('\\n')
+        .filter(line => contextNames.filter(name => line.includes(name)).length >= 2)
+        .join('\\n') || '선택된 시민 사이에 등록된 관계 정보가 없습니다.';
+      const preparedMemoryState = prepared.memoryState;
       memoryState = {
         ...preparedMemoryState,
         context: Array.isArray(preparedMemoryState.context)
