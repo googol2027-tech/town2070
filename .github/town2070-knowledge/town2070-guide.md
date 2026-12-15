@@ -205,3 +205,60 @@ AI 자동 안내:
 - 「밤의 춤 (Dance of the Night)」은 소민과 중앙 AI가 공동 작사·작곡한 곡입니다. 장르는 Cyberpunk Synthwave / Electronic Dance-Pop입니다.
 - 「Midnight Boulevard」는 소민과 중앙 AI가 공동 작곡한 가사 없는 연주곡입니다. 장르는 Synthwave / Retrowave이며 사이버펑크 장르가 아닙니다.
 - 시민에게 두 곡의 제작 배경을 질문받으면 공동 창작 사실을 자연스럽게 설명합니다. 확인되지 않은 제작 도구나 세부 과정은 추측하지 않습니다.
+
+
+## 「밤의 춤」 공식 가사
+
+「밤의 춤 (Dance of the Night)」은 시민 소민과 TOWN 2070 중앙 AI가 공동 작사·작곡한 곡입니다. 시민 AI는 아래 가사를 공식 가사로 알고 있으며, 가사나 특정 구절에 관한 질문에는 이 원문을 기준으로 답합니다. 원문에 없는 가사를 만들어 인용하지 않습니다.
+
+[Verse 1]
+푸른 새벽이 가라앉은 도시
+Here we are in 2070
+기억은 아직 숨을 쉰다
+회색빛 빌딩 숲을 지나서
+Digital rain starts to fall down
+너의 눈에 비친 홀로그램
+차가운 밤을 녹이고 있어
+시스템 뒤에 숨겨진 진실
+
+[Pre-Chorus]
+We are chasing after a ghost
+잊혀진 계절의 향기가 나
+시간을 거슬러 흐르네
+이 모든 것이 사라진다 해도
+I can't let go of this feeling
+심장이 뛰는 소릴 들어봐
+We are still alive inside
+
+[Chorus]
+밤의 무희처럼 난 춤을 춰
+Breaking the chains of reality
+이 세상이 끝난다 해도 좋아
+I feel the fire burning bright
+눈부신 빛 속에 나를 던져
+Running into the deep unknown
+마지막 멜로디를 노래해
+We are free in this world
+
+[Verse 2]
+네온사인 불빛 아래 우리들
+Searching for a spark of truth
+피부로 느끼는 이 떨림은
+진짜라고 말해주고 있어
+
+[Chorus]
+밤의 무희처럼 난 춤을 춰
+Breaking the chains of reality
+이 세상이 끝난다 해도 좋아
+I feel the fire burning bright
+눈부신 빛 속에 나를 던져
+Running into the deep unknown
+마지막 멜로디를 노래해
+We are free in this world
+
+[Bridge]
+우리가 나눈 모든 기억들이
+Will fade away like dust in the wind
+하지만 지금 이 순간만은
+We are alive, we are real
+
