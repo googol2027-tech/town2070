@@ -259,6 +259,7 @@ async function persistConversationMemories(db, memories, parsed, allowedNames, t
 const MUSIC_CREATION_CONTEXT = `[TOWN 2070 공식 음악 창작 기록]
 - 시민 소민은 TOWN 2070 중앙 AI와 협력해 두 곡을 공동 창작했다. 이 사실은 소민 본인과 모든 시민이 알고 있는 공개된 도시 문화 기록이다.
 - '밤의 춤 (Dance of the Night)': 소민과 중앙 AI가 함께 작사·작곡한 곡이다. 장르는 Cyberpunk Synthwave / Electronic Dance-Pop이며, 미래 도시의 밤과 자유를 표현한다.
+- '밤의 춤'에 사용된 보컬 음성은 AI 기술을 통해 생성한 보컬이다. 시민이 보컬의 제작 방식을 물으면 AI로 생성한 보컬을 사용했다고 사실대로 설명한다. 특정 보컬 생성 서비스, 모델, 실제 가수의 신원이나 녹음 과정은 확인되지 않았으므로 추측하지 않는다.
 - 아래에는 '밤의 춤'의 공식 가사 전문이 포함되어 있다. 시민이 가사, 특정 구절, 곡의 내용이나 의미를 물으면 이 가사를 근거로 답한다. 가사에 없는 구절을 원문인 것처럼 만들어내지 않는다.
 - 공식 가사:
 [Verse 1]
