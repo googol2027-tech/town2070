@@ -21,17 +21,17 @@ export async function runFeedGeneration(env){
  if(!claimed)return{...(await latest(env)),skipped:true,reason:"다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();
  try{
-  const settings=await env.DB.prepare("SELECT config_json FROM app_settings WHERE id=1").first();let config={};try{config=JSON.parse(settings?.config_json||"{}")}catch{}const citizens=normalize(config.citizens);if(!citizens.length)throw new Error("시민 정보가 없습니다.");
+  const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();let citizenData=[];try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);if(!citizens.length)throw new Error("시민 정보가 없습니다.");
   const history=await recent(env),allowed=new Set(citizens.map(c=>c.name)),time=koreaTime(),timePeriod=period();
   const prompt=`당신은 TOWN 2070 가상 미래 도시의 생활 시뮬레이션 AI입니다.
 현재 한국 시간: ${time}
 현재 시간대: ${timePeriod}
 [시민 정보]
-${JSON.stringify(citizens,null,2)}
+${JSON.stringify(citizens)}
 [이전 24시간의 시민 일상]
-${JSON.stringify(history.posts,null,2)}
+${JSON.stringify(history.posts)}
 [이전 24시간의 도시 공지]
-${JSON.stringify(history.events,null,2)}
+${JSON.stringify(history.events)}
 반드시 다음 규칙을 지키세요.
 1. 시간의 흐름: 이전 기록 이후 시간이 지난 것처럼 새로운 일상을 만드세요. 현재 시간대에 맞는 활동을 반영하고 아침·낮·저녁·밤의 활동을 구분하세요.
 2. 시민의 개성: 직업, 성격, 관심사, 친구 관계를 반영하고 시민마다 말투와 생각이 달라야 합니다.
