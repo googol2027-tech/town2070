@@ -116,7 +116,7 @@ async function load(){
     tracks.forEach((track,i)=>select.append(el("option",{value:String(i)},track.title)));
     if(index>=tracks.length){index=-1;audio.pause();audio.removeAttribute("src");}
     if(index>=0)select.value=String(index);
-    if(!autoplayAttempted&&tracks.length){
+    if(data.autoplay===true&&!autoplayAttempted&&tracks.length){
       autoplayAttempted=true;
       choose(0,true);
       return;
