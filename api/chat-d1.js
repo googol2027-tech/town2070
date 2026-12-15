@@ -690,6 +690,25 @@ ${message}`;
 
     const allowedNames = new Set(citizens.map(c => c.name));
     const contextKey = chatContextKey(citizens);
+    const preferredName = action === 'opening' ? cleanString(body.mainCitizen, 40) : '';
+    const openingCitizens = action === 'opening'
+      ? chooseOpeningCitizens(citizens, preferredName, Array.isArray(body.active) ? body.active : [])
+      : [];
+    const active = action === 'opening'
+      ? []
+      : Array.isArray(body.active)
+        ? [...new Set(
+            body.active
+              .map(name => cleanString(name, 40))
+              .filter(name => allowedNames.has(name))
+          )].slice(0, 12)
+        : [];
+    // Load memory and relationship data only for citizens who can speak in this turn.
+    // This avoids querying, parsing, and serializing unrelated citizens' long-term memories.
+    const contextCitizens = action === 'opening'
+      ? openingCitizens
+      : citizens.filter(c => active.includes(c.name));
+    const contextNames = contextCitizens.map(c => c.name);
     let prepared = preparedChatContexts.get(contextKey);
     if (prepared && prepared.expiresAt <= Date.now()) {
       preparedChatContexts.delete(contextKey);
@@ -698,15 +717,25 @@ ${message}`;
     let relationshipContext, memoryState;
     if (prepared) {
       relationshipContext = prepared.relationshipContext;
-      memoryState = prepared.memoryState;
+      const preparedMemoryState = prepared.memoryState;
+      const contextNameSet = new Set(contextNames);
+      memoryState = {
+        ...preparedMemoryState,
+        context: Array.isArray(preparedMemoryState.context)
+          ? preparedMemoryState.context.filter(item => contextNameSet.has(item?.citizen))
+          : [],
+        memories: new Map(contextNames
+          .filter(name => preparedMemoryState.memories.has(name))
+          .map(name => [name, preparedMemoryState.memories.get(name)]))
+      };
       preparedChatContexts.delete(contextKey);
     } else {
       const [relationshipResult, loadedMemoryState] = await Promise.all([
-        loadRelationshipContext([...allowedNames],env).then(
+        loadRelationshipContext(contextNames,env).then(
           value => ({ value, error: null }),
           error => ({ value: '', error })
         ),
-        loadCitizenMemoryContext(citizens,env)
+        loadCitizenMemoryContext(contextCitizens,env)
       ]);
       relationshipContext = relationshipResult.error
         ? '시민 관계 정보를 일시적으로 불러오지 못했습니다. 등록되지 않은 관계를 임의로 만들지 마세요.'
@@ -720,13 +749,6 @@ ${message}`;
 
     /* 첫 대화 생성 */
     if (action === 'opening') {
-      const preferredName = cleanString(body.mainCitizen, 40);
-      const openingCitizens = chooseOpeningCitizens(
-        citizens,
-        preferredName,
-        Array.isArray(body.active) ? body.active : []
-      );
-
       const openingNames = new Set(openingCitizens.map(c => c.name));
       const openingMemoryContext = Array.isArray(memoryState.context)
         ? memoryState.context.filter(item => openingNames.has(item?.citizen))
@@ -812,14 +834,6 @@ ${openingSpeechPrompt}
 
     /* 일반 시민 대화 */
     const mainCitizen = cleanString(body.mainCitizen, 40);
-
-    const active = Array.isArray(body.active)
-      ? [...new Set(
-          body.active
-            .map(name => cleanString(name, 40))
-            .filter(name => allowedNames.has(name))
-        )].slice(0, 12)
-      : [];
 
     const history = makeHistory(body.history).slice(-8);
     // Only participating citizens' memories are relevant to this turn.
