@@ -85,7 +85,7 @@ function choose(nextIndex,autoplay=true){
 }
 async function load(){
   try{
-    const response=await fetch("/music/playlist.json",{cache:"no-cache"});
+    const response=await fetch("/api/music",{cache:"no-store"});
     if(!response.ok)throw new Error("음악 목록을 불러오지 못했습니다.");
     const data=await response.json();
     tracks=(data.tracks||[]).filter(track=>track&&track.published!==false&&track.path&&track.title)
