@@ -88,8 +88,8 @@ async function load(){
     const response=await fetch("/api/music",{cache:"no-store"});
     if(!response.ok)throw new Error("음악 목록을 불러오지 못했습니다.");
     const data=await response.json();
-    tracks=(data.tracks||[]).filter(track=>track&&track.published!==false&&track.path&&track.title)
-      .slice(0,7).map(track=>({...track,url:"/"+track.path}));
+    tracks=(data.tracks||[]).filter(track=>track&&track.published!==false&&track.url&&track.title)
+      .slice(0,7);
     const select=$("town2070MusicSelect");
     if(!select)return;
     select.replaceChildren();
