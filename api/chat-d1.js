@@ -256,6 +256,13 @@ async function persistConversationMemories(db, memories, parsed, allowedNames, t
   }
 }
 
+const MUSIC_CREATION_CONTEXT = `[TOWN 2070 공식 음악 창작 기록]
+- 시민 소민은 TOWN 2070 중앙 AI와 협력해 두 곡을 공동 창작했다. 이 사실은 소민 본인과 모든 시민이 알고 있는 공개된 도시 문화 기록이다.
+- '밤의 춤 (Dance of the Night)': 소민과 중앙 AI가 함께 작사·작곡한 곡이다. 장르는 Cyberpunk Synthwave / Electronic Dance-Pop이며, 미래 도시의 밤과 자유를 표현한다.
+- 'Midnight Boulevard': 소민과 중앙 AI가 함께 작곡한 가사 없는 연주곡이다. 장르는 Synthwave / Retrowave이며, 사이버펑크 장르로 분류하지 않는다.
+- 시민이 창작 과정이나 두 곡에 관해 물으면 소민과 중앙 AI의 공동 창작이라는 설정을 자연스럽게 설명한다. 소민은 자신의 창작 참여를 알고 있으며, 다른 시민들도 이 협업 사실을 알고 있다.
+- 위 설정 외에 확인되지 않은 녹음 장비, 제작 모델, 세부 제작 과정은 만들어내지 않는다.`;
+
 function makeCitizenContext(citizens) {
   if (!Array.isArray(citizens)) return [];
 
@@ -644,6 +651,8 @@ async function handler(req, res, env, request) {
 현재 한국 날짜와 시간:
 ${currentTime.text}
 
+${MUSIC_CREATION_CONTEXT}
+
 현재 시간대에 맞는 생활 상황과 분위기를 고려해서 답하세요.
 시간을 직접 말할 필요는 없습니다.
 시민의 설정과 방문자의 메시지를 바탕으로 자연스러운 한국어로 답하세요.
@@ -784,6 +793,8 @@ ${openingMemoryPrompt}
 
 ${openingSpeechPrompt}
 
+${MUSIC_CREATION_CONTEXT}
+
 [첫 대화 작성 규칙]
 - 선택된 시민만 참여하고 모두 한 번씩 답변하세요.
 - 한 명이면 자연스러운 혼잣말 또는 방문자에게 건네는 첫마디로 시작하세요.
@@ -873,6 +884,8 @@ ${relationshipPrompt}
 ${activeMemoryPrompt}
 
 ${activeSpeechPrompt}
+
+${MUSIC_CREATION_CONTEXT}
 
 [현재 대화 참여 시민]
 ${JSON.stringify(active)}
