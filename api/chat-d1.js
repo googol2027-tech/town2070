@@ -461,12 +461,18 @@ function validateReplies(value, allowedNames) {
 
 /* 첫 대화에 참여할 시민 선정 */
 function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
+  // Preserve Array.find() semantics if malformed input contains duplicate names.
+  const citizenByName = new Map();
+  for (const citizen of citizens) {
+    if (!citizenByName.has(citizen.name)) citizenByName.set(citizen.name, citizen);
+  }
+
   const requested = [...new Set(requestedNames)]
     .map(name => cleanString(name, 40))
-    .filter(name => citizens.some(c => c.name === name))
+    .filter(name => citizenByName.has(name))
     .slice(0, 12);
-  if (requested.length) return requested.map(name => citizens.find(c => c.name === name));
-  const main = citizens.find(c => c.name === preferredName)
+  if (requested.length) return requested.map(name => citizenByName.get(name));
+  const main = citizenByName.get(preferredName)
     || citizens[Math.floor(Math.random() * citizens.length)];
 
   if (!main) return [];
@@ -478,19 +484,21 @@ function chooseOpeningCitizens(citizens, preferredName, requestedNames = []) {
 
   if (groupSize === 1) return selected;
 
-  const friend = citizens.find(c => c.name === main.friend);
+  const friend = citizenByName.get(main.friend);
+  const selectedNames = new Set([main.name]);
 
-  if (friend && friend.name !== main.name) {
+  if (friend && !selectedNames.has(friend.name)) {
     selected.push(friend);
+    selectedNames.add(friend.name);
   }
 
-  const remaining = citizens.filter(c =>
-    !selected.some(s => s.name === c.name)
-  );
+  const remaining = citizens.filter(c => !selectedNames.has(c.name));
 
   while (selected.length < groupSize && remaining.length) {
     const index = Math.floor(Math.random() * remaining.length);
-    selected.push(remaining.splice(index, 1)[0]);
+    const citizen = remaining.splice(index, 1)[0];
+    selected.push(citizen);
+    selectedNames.add(citizen.name);
   }
 
   return selected;
