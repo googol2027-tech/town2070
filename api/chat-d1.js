@@ -877,6 +877,7 @@ ${message}`;
 
     /* 첫 대화 생성 */
     if (action === 'opening') {
+      const openingPromptBuildStarted = performance.now();
       const openingNames = new Set(openingCitizens.map(c => c.name));
       const openingMemoryContext = Array.isArray(memoryState.context)
         ? memoryState.context.filter(item => openingNames.has(item?.citizen))
@@ -931,7 +932,11 @@ ${MUSIC_CREATION_CONTEXT}
   ]
 }`;
 
+      profileMark('openingPromptBuildMs', openingPromptBuildStarted);
+      const openingGenerationStarted = performance.now();
       const parsed = await generateJson(ai, prompt, Math.min(1500, Math.max(700, openingCitizens.length * 350)), CITIZEN_OPENING_RESPONSE_SCHEMA, env, 'citizen_opening');
+      profileMark('openingGenerationElapsedMs', openingGenerationStarted);
+      const openingValidationStarted = performance.now();
       const replies = validateReplies(parsed.replies, new Set(
         openingCitizens.map(c => c.name)
       ));
@@ -953,6 +958,15 @@ ${MUSIC_CREATION_CONTEXT}
       }
       const participants = safeReplies.map(reply => reply.name);
       void persistConversationMemories(memoryState.db,memoryState.memories,parsed,allowedNames,new Date().toISOString());
+      profileMark('openingValidationElapsedMs', openingValidationStarted);
+      profileLog({
+        action: 'opening',
+        bodyBytes: Number(req.bodyBytes || 0),
+        citizenCount: citizens.length,
+        openingCitizenCount: openingCitizens.length,
+        promptChars: prompt.length,
+        replyCount: safeReplies.length
+      });
 
       return res.status(200).json({
         participants,
