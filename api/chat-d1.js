@@ -615,6 +615,21 @@ async function handler(req, res, env, request) {
     });
   }
 
+  // Temporary numeric-only profiling to identify synchronous CPU hotspots.
+  // No prompts, replies, citizen names, visitor IDs, or secrets are logged.
+  const profileStarted = performance.now();
+  const profile = {};
+  const profileMark = (name, started) => {
+    profile[name] = Number((performance.now() - started).toFixed(2));
+  };
+  const profileLog = (extra = {}) => {
+    console.info('chat_phase_profile', JSON.stringify({
+      ...profile,
+      ...extra,
+      totalElapsedMs: Number((performance.now() - profileStarted).toFixed(2))
+    }));
+  };
+
   const apiKey = env.GEMINI_API_KEY || process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -625,9 +640,11 @@ async function handler(req, res, env, request) {
 
   const body = req.body || {};
   const action = cleanString(body.action, 30);
+  const rateLimitStarted = performance.now();
   if(!await chatRateAllowed(request,env,'ip',60,600))return res.status(429).json({error:'대화 요청이 집중되었습니다. 잠시 후 다시 시도해 주세요.'});
   const visitorId=cleanString(body.visitorId,80);
   if(visitorId&&!await chatRateAllowed(request,env,'visitor',20,600,visitorId))return res.status(429).json({error:'이 대화 세션의 요청이 많습니다. 잠시 후 다시 시도해 주세요.'});
+  profileMark('rateLimitElapsedMs', rateLimitStarted);
 
   if (
     action !== 'opening' &&
@@ -662,10 +679,14 @@ async function handler(req, res, env, request) {
   }
 
   if (action !== 'opening') {
+    const moderationScanStarted = performance.now();
     const violation = contentViolation(message);
+    profileMark('moderationScanMs', moderationScanStarted);
     if(violation){try{await archiveModeratedMessage({sourceType:"visitor",originalText:message,visitorId:cleanString(body.visitorId,80)},env);}catch(e){console.error("Moderated visitor archive failed:",e?.message);}}
     try {
+      const moderationDbStarted = performance.now();
       const moderation = await recordModeration(cleanString(body.visitorId, 80), violation,env);
+      profileMark('moderationDbElapsedMs', moderationDbStarted);
       if (moderation.blocked || moderation.violation) {
         return res.status(200).json({
           moderated: true,
@@ -708,6 +729,7 @@ async function handler(req, res, env, request) {
   }
 
   try {
+    const geminiClientStarted = performance.now();
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({
       apiKey,
@@ -723,6 +745,7 @@ async function handler(req, res, env, request) {
         }
       }
     });
+    profileMark('geminiClientInitElapsedMs', geminiClientStarted);
 
     const currentTime = getKoreaTimeContext();
 
@@ -775,7 +798,9 @@ ${message}`;
       });
     }
 
+    const citizenContextStarted = performance.now();
     const citizens = makeCitizenContext(body.citizens);
+    profileMark('citizenContextMs', citizenContextStarted);
 
     if (citizens.length === 0) {
       return res.status(400).json({
@@ -810,6 +835,7 @@ ${message}`;
       prepared = null;
     }
     let relationshipContext, memoryState;
+    const contextLoadStarted = performance.now();
     if (prepared) {
       const contextNameSet = new Set(contextNames);
       relationshipContext = String(prepared.relationshipContext || '')
@@ -841,6 +867,7 @@ ${message}`;
       memoryState = loadedMemoryState;
       if (relationshipResult.error) console.error('Chat relationship context unavailable:', relationshipResult.error);
     }
+    profileMark('contextLoadElapsedMs', contextLoadStarted);
     const relationshipPrompt = relationshipInstructions(relationshipContext);
 
 
@@ -933,6 +960,7 @@ ${MUSIC_CREATION_CONTEXT}
     }
 
     /* 일반 시민 대화 */
+    const promptBuildStarted = performance.now();
     const mainCitizen = cleanString(body.mainCitizen, 40);
 
     const history = makeHistory(body.history).slice(-8);
@@ -1007,7 +1035,11 @@ ${message}
   ]
 }`;
 
+    profileMark('promptBuildMs', promptBuildStarted);
+    const geminiGenerationStarted = performance.now();
     const parsed = await generateJson(ai, prompt, 1400, CITIZEN_CHAT_RESPONSE_SCHEMA, env, 'citizen_conversation');
+    profileMark('geminiGenerationElapsedMs', geminiGenerationStarted);
+    const validationStarted = performance.now();
     const replies = validateReplies(parsed.replies, allowedNames);
 
     if (replies.length === 0) {
@@ -1038,6 +1070,15 @@ ${message}
     await persistConversationMemories(memoryState.db,memoryState.memories,parsed,allowedNames,new Date().toISOString());
     // 방문자에게 실제 시민 답변을 반환한 뒤에만 시민 계정의 유효 대화 횟수를 누적합니다.
     await recordConversation(request,env);
+    profileMark('validationAndPersistenceElapsedMs', validationStarted);
+    profileLog({
+      bodyBytes: Number(req.bodyBytes || 0),
+      citizenCount: citizens.length,
+      activeCitizenCount: active.length,
+      historyCount: history.length,
+      promptChars: prompt.length,
+      replyCount: safeReplies.length
+    });
     return res.status(200).json({
       participants: (participants.length ? participants : safeReplies.map(reply => reply.name))
         .filter(name => safeNames.has(name)),
