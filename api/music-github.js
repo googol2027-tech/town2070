@@ -19,8 +19,16 @@ export default async function handler(request,env){
  if(!await adminValid(request,env))return json({error:"관리자 로그인이 필요합니다."},401);
  const origin=request.headers.get("Origin");if(origin&&origin!==url.origin)return json({error:"요청 출처가 올바르지 않습니다."},403);
  try{
-  if(request.headers.get("content-type")?.includes("application/json")){
-   const form=await request.json(),title=clean(form.title,100),fileName=clean(form.fileName,180),contentBase64=String(form.contentBase64||""),byteLength=Number(form.byteLength||0);
+  const contentType=request.headers.get("content-type")||"";
+  if(contentType.includes("application/json")||contentType==="application/vnd.town2070.music+base64"){
+   const rawUpload=contentType==="application/vnd.town2070.music+base64";
+   const form=rawUpload?{
+    title:decodeURIComponent(request.headers.get("x-music-title")||""),
+    fileName:decodeURIComponent(request.headers.get("x-music-filename")||""),
+    byteLength:Number(request.headers.get("x-music-byte-length")||0),
+    contentBase64:await request.text()
+   }:await request.json();
+   const title=clean(form.title,100),fileName=clean(form.fileName,180),contentBase64=String(form.contentBase64||""),byteLength=Number(form.byteLength||0);
    if(!title)return json({error:"음악 제목을 입력해 주세요."},400);
    const extension=fileName.toLowerCase().split(".").pop(),format=extension==="mp3"?"mp3":extension==="mp4"?"mp4":"";if(!format)return json({error:"MP3 또는 MP4 파일만 업로드할 수 있습니다."},415);
    if(!Number.isSafeInteger(byteLength)||byteLength<1||byteLength>MAX_TRACK_BYTES)return json({error:"음악 파일은 곡당 15MB 이하여야 합니다."},413);
