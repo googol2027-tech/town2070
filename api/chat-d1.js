@@ -200,7 +200,9 @@ async function loadCitizenMemoryContext(citizens,env) {
  try{
   const marks=eligible.map(()=>"?").join(",");
   const result=await env.DB.prepare("SELECT citizen_name,memory_model,episodic_memories,associations FROM citizen_memory WHERE citizen_name IN ("+marks+")").bind(...eligible.map(c=>c.name)).all();
-  for(const c of eligible){const row=(result.results||[]).find(x=>x.citizen_name===c.name);if(row){let episodes=[],associations=[],model=defaultCitizenMemory(c);try{episodes=JSON.parse(row.episodic_memories||"[]")}catch{}try{associations=JSON.parse(row.associations||"[]")}catch{}try{model=JSON.parse(row.memory_model||"null")||model}catch{}fallback.set(c.name,{memory_model:model,episodic_memories:Array.isArray(episodes)?episodes:[],associations:Array.isArray(associations)?associations:[]});}}
+  // Index returned rows once instead of scanning the full result set for every citizen.
+  const rowsByCitizen=new Map((result.results||[]).map(row=>[row.citizen_name,row]));
+  for(const c of eligible){const row=rowsByCitizen.get(c.name);if(row){let episodes=[],associations=[],model=defaultCitizenMemory(c);try{episodes=JSON.parse(row.episodic_memories||"[]")}catch{}try{associations=JSON.parse(row.associations||"[]")}catch{}try{model=JSON.parse(row.memory_model||"null")||model}catch{}fallback.set(c.name,{memory_model:model,episodic_memories:Array.isArray(episodes)?episodes:[],associations:Array.isArray(associations)?associations:[]});}}
   return {context:formatMemoryContext(fallback),memories:fallback,db:env.DB};
  }catch(error){console.error("Citizen long-term memory unavailable:",error?.message);return {context:formatMemoryContext(fallback),memories:fallback,db:env.DB};}
 }
@@ -355,7 +357,10 @@ function makeCitizenContext(citizens) {
   return citizens
     .filter(c => c && typeof c.name === 'string')
     .slice(0, 50)
-    .map(c => ({
+    .map(c => {
+      // Classify each citizen once; the same result controls both optional profile blocks.
+      const humanCitizen = isHumanCitizen(c);
+      return ({
       name: cleanString(c.name, 40),
       gender: cleanString(c.gender, 20),
       job: cleanString(c.job, 80),
@@ -371,12 +376,12 @@ function makeCitizenContext(citizens) {
       memoryIntensity: Math.max(1, Math.min(5, Number(c.memoryIntensity) || 3)),
       speechStyle: cleanString(c.speechStyle, 500),
       speechFormality: ['adaptive','polite','casual'].includes(c.speechFormality) ? c.speechFormality : 'adaptive',
-      socialStyle: isHumanCitizen(c) ? (() => {
+      socialStyle: humanCitizen ? (() => {
         const raw=c.socialStyle&&typeof c.socialStyle==='object'?c.socialStyle:{};
         const score=(k,d)=>Math.max(0,Math.min(100,Number(raw[k]??d)||0));
         return {traits:Array.isArray(raw.traits)?raw.traits.filter(x=>typeof x==='string').slice(0,10):[],habits:Array.isArray(raw.habits)?raw.habits.filter(x=>typeof x==='string').slice(0,20):[],custom:cleanString(raw.custom,800),habitFrequency:score('habitFrequency',45),abbreviation:score('abbreviation',35),englishMix:score('englishMix',10),negativeTone:score('negativeTone',25),irritability:score('irritability',20),interruption:score('interruption',20),silence:score('silence',35),topicShift:score('topicShift',25),politicalTopics:score('politicalTopics',20),socialAwareness:score('socialAwareness',60),cueSensitivity:score('cueSensitivity',60),questionInitiative:score('questionInitiative',45),privacyRespect:score('privacyRespect',75)};
       })() : null,
-      innerWorld: isHumanCitizen(c) ? {
+      innerWorld: humanCitizen ? {
         memoryClarity: Math.max(0, Math.min(100, Number(c.innerWorld?.memoryClarity ?? 65))),
         emotionalIntensity: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalIntensity ?? 55))),
         emotionalWarmth: Math.max(0, Math.min(100, Number(c.innerWorld?.emotionalWarmth ?? 60))),
@@ -387,7 +392,8 @@ function makeCitizenContext(citizens) {
         habits: cleanString(c.innerWorld?.habits, 700),
         keywordMemories: cleanString(c.innerWorld?.keywordMemories, 3000)
       } : null
-    }));
+      });
+    });
 }
 
 
