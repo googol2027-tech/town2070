@@ -14,11 +14,11 @@ function stagger(count){const out=[];let t=Date.now()-Math.floor(Math.random()*4
 async function latest(env){const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts ORDER BY created_at DESC LIMIT 10").all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements ORDER BY created_at DESC LIMIT 1").all()]);const posts=p.results||[],events=e.results||[];return{generatedAt:posts[0]?.created_at||null,feed:posts.map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),event:events.length?{icon:"🏙️",title:events[0].title,text:events[0].content,createdAt:events[0].created_at}:null};}
 async function recent(env){const since=new Date(Date.now()-86400000).toISOString();const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts WHERE created_at>=? ORDER BY created_at DESC LIMIT 40").bind(since).all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements WHERE created_at>=? ORDER BY created_at DESC LIMIT 8").bind(since).all()]);return{posts:(p.results||[]).map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),events:(e.results||[]).map(x=>({title:x.title,text:x.content,createdAt:x.created_at}))};}
 export async function runFeedGeneration(env){
- const now=iso();await env.DB.prepare("INSERT OR IGNORE INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,NULL,NULL,?)").bind(now).run();
- const schedule=await env.DB.prepare("SELECT next_run_at FROM city_feed_schedule WHERE id=1").first();
- if(schedule?.next_run_at&&Date.parse(schedule.next_run_at)>Date.now())return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았습니다."};
- const claimed=await env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,updated_at=? WHERE id=1 AND (next_run_at IS NULL OR next_run_at<=?) RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,now).first();
- if(!claimed)return{...(await latest(env)),skipped:true,reason:"다른 실행이 피드를 생성 중입니다."};
+ const now=iso();
+ // Atomically claim the hourly slot in one D1 statement. The conditional UPSERT
+ // preserves the existing 55-minute lease and prevents concurrent cron runs.
+ const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,now).first();
+ if(!claimed)return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았거나 다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();
  try{
   const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();let citizenData=[];try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);if(!citizens.length)throw new Error("시민 정보가 없습니다.");
