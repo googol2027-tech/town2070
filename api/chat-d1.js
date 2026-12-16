@@ -115,15 +115,45 @@ async function archiveModeratedMessage({sourceType,originalText,visitorId=null,c
 async function recordModeration(visitorId,violation,env) {
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId||""))throw new Error("대화 세션 식별자를 확인할 수 없습니다.");
  const now=Date.now(),nowIso=new Date(now).toISOString();
- let row=await env.DB.prepare("SELECT violation_count,window_started_at,blocked_until FROM chat_moderation WHERE visitor_id=?").bind(visitorId).first();
- let count=Number(row?.violation_count||0),window=Date.parse(row?.window_started_at||nowIso),blocked=row?.blocked_until||null;
- if(blocked&&Date.parse(blocked)>now)return {blocked:true,violation:Boolean(violation),violation_count:count,blocked_until:blocked};
- if(!window||now-window>86400000){count=0;window=now;}
- if(violation)count++;
- if(violation&&count>=3)blocked=new Date(now+60000).toISOString();
- await env.DB.prepare("INSERT INTO chat_moderation(visitor_id,violation_count,window_started_at,blocked_until,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(visitor_id) DO UPDATE SET violation_count=excluded.violation_count,window_started_at=excluded.window_started_at,blocked_until=excluded.blocked_until,updated_at=excluded.updated_at")
- .bind(visitorId,count,new Date(window).toISOString(),blocked,nowIso).run();
- return {blocked:Boolean(blocked&&Date.parse(blocked)>now),violation:Boolean(violation),violation_count:count,blocked_until:blocked};
+ const resetBefore=new Date(now-86400000).toISOString();
+ const nextBlock=new Date(now+60000).toISOString();
+ // Atomically read, update, and return moderation state in one D1 round trip.
+ // The conditional UPSERT also prevents concurrent requests from losing violation increments.
+ const row=await env.DB.prepare(`
+ INSERT INTO chat_moderation(visitor_id,violation_count,window_started_at,blocked_until,updated_at)
+ VALUES(?,?,?,?,?)
+ ON CONFLICT(visitor_id) DO UPDATE SET
+  violation_count=CASE
+   WHEN julianday(chat_moderation.window_started_at) IS NULL OR julianday(chat_moderation.window_started_at)<julianday(?)
+   THEN excluded.violation_count
+   WHEN ?=1 THEN chat_moderation.violation_count+1
+   ELSE chat_moderation.violation_count
+  END,
+  window_started_at=CASE
+   WHEN julianday(chat_moderation.window_started_at) IS NULL OR julianday(chat_moderation.window_started_at)<julianday(?)
+   THEN excluded.window_started_at
+   ELSE chat_moderation.window_started_at
+  END,
+  blocked_until=CASE
+   WHEN julianday(chat_moderation.window_started_at) IS NULL OR julianday(chat_moderation.window_started_at)<julianday(?)
+   THEN chat_moderation.blocked_until
+   WHEN ?=1 AND chat_moderation.violation_count+1>=3 THEN ?
+   ELSE chat_moderation.blocked_until
+  END,
+  updated_at=excluded.updated_at
+ WHERE chat_moderation.blocked_until IS NULL
+    OR julianday(chat_moderation.blocked_until) IS NULL
+    OR julianday(chat_moderation.blocked_until)<=julianday(?)
+ RETURNING violation_count,window_started_at,blocked_until
+ `).bind(visitorId,violation?1:0,nowIso,null,nowIso,resetBefore,violation?1:0,resetBefore,resetBefore,violation?1:0,nextBlock,nowIso).first();
+ if(!row){
+  // An active block skips the UPSERT entirely; read it only on this uncommon path.
+  const blockedRow=await env.DB.prepare("SELECT violation_count,blocked_until FROM chat_moderation WHERE visitor_id=?").bind(visitorId).first();
+  const blockedUntil=blockedRow?.blocked_until||null;
+  return {blocked:Boolean(blockedUntil&&Date.parse(blockedUntil)>now),violation:Boolean(violation),violation_count:Number(blockedRow?.violation_count||0),blocked_until:blockedUntil};
+ }
+ const blockedUntil=row.blocked_until||null;
+ return {blocked:Boolean(blockedUntil&&Date.parse(blockedUntil)>now),violation:Boolean(violation),violation_count:Number(row.violation_count||0),blocked_until:blockedUntil};
 }
 
 const BASE_CITIZEN_MEMORY = {
