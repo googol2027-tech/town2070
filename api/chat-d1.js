@@ -834,10 +834,12 @@ ${message}`;
         : [];
     // Load memory and relationship data only for citizens who can speak in this turn.
     // This avoids querying, parsing, and serializing unrelated citizens' long-term memories.
+    const activeSet = new Set(active);
     const contextCitizens = action === 'opening'
       ? openingCitizens
-      : citizens.filter(c => active.includes(c.name));
+      : citizens.filter(c => activeSet.has(c.name));
     const contextNames = contextCitizens.map(c => c.name);
+    const contextNameSet = new Set(contextNames);
     let prepared = preparedChatContexts.get(contextKey);
     if (prepared && prepared.expiresAt <= Date.now()) {
       preparedChatContexts.delete(contextKey);
@@ -846,10 +848,15 @@ ${message}`;
     let relationshipContext, memoryState;
     const contextLoadStarted = performance.now();
     if (prepared) {
-      const contextNameSet = new Set(contextNames);
       relationshipContext = String(prepared.relationshipContext || '')
         .split(String.fromCharCode(10))
-        .filter(line => contextNames.filter(name => line.includes(name)).length >= 2)
+        .filter(line => {
+          let matches = 0;
+          for (const name of contextNames) {
+            if (line.includes(name) && ++matches >= 2) return true;
+          }
+          return false;
+        })
         .join(String.fromCharCode(10)) || '선택된 시민 사이에 등록된 관계 정보가 없습니다.';
       const preparedMemoryState = prepared.memoryState;
       memoryState = {
@@ -890,7 +897,12 @@ ${message}`;
         : [];
       const openingRelationshipContext = String(relationshipContext || '')
         .split(/\\r?\\n/)
-        .filter(line => [...openingNames].some(name => line.includes(name)))
+        .filter(line => {
+          for (const name of openingNames) {
+            if (line.includes(name)) return true;
+          }
+          return false;
+        })
         .join('\\n') || '선택된 시민 사이에 등록된 관계 정보가 없습니다.';
       const openingRelationshipPrompt = relationshipInstructions(openingRelationshipContext);
       const openingMemoryPrompt = memoryInstructions(openingMemoryContext);
@@ -990,10 +1002,10 @@ ${MUSIC_CREATION_CONTEXT}
     // Only participating citizens' memories are relevant to this turn.
     // Scoping the prompt avoids serializing and sending unrelated citizens' memories.
     const activeMemoryContext = Array.isArray(memoryState.context)
-      ? memoryState.context.filter(item => active.includes(item?.citizen))
+      ? memoryState.context.filter(item => activeSet.has(item?.citizen))
       : [];
     const activeMemoryPrompt = memoryInstructions(activeMemoryContext);
-    const activeSpeechPrompt = socialSpeechInstructions(citizens.filter(c => active.includes(c.name)), body.visitorAge);
+    const activeSpeechPrompt = socialSpeechInstructions(citizens.filter(c => activeSet.has(c.name)), body.visitorAge);
 
     const prompt = `당신은 TOWN 2070의 공개 시민 대화 채널을 진행하는 대화 시뮬레이터입니다.
 
@@ -1014,7 +1026,7 @@ ${currentTime.text}
 - 현재 시간과 맞지 않는 활동을 현재 진행 중인 것처럼 말하지 마세요.
 
 [시민 데이터]
-${JSON.stringify(citizens.filter(c => active.includes(c.name)))}
+${JSON.stringify(citizens.filter(c => activeSet.has(c.name)))}
 
 ${relationshipPrompt}
 
