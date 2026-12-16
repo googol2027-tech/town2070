@@ -620,13 +620,16 @@ async function handler(req, res, env, request) {
   const profileStarted = performance.now();
   const profile = {};
   const profileMark = (name, started) => {
-    profile[name] = Number((performance.now() - started).toFixed(2));
+    profile[name] = Number((performance.now() - started).toFixed(3));
   };
   const profileLog = (extra = {}) => {
+    const now = performance.now();
     console.info('chat_phase_profile', JSON.stringify({
       ...profile,
+      ...(req.profilePrelude || {}),
       ...extra,
-      totalElapsedMs: Number((performance.now() - profileStarted).toFixed(2))
+      totalElapsedMs: Number((now - profileStarted).toFixed(3)),
+      requestTotalElapsedMs: Number((now - Number(req.requestStartedAt || profileStarted)).toFixed(3))
     }));
   };
 
@@ -1104,10 +1107,11 @@ ${message}
 
 export default async function chatD1(request,env) {
  if(request.method!=="POST")return new Response(JSON.stringify({error:"POST 요청만 지원합니다."}),{status:405,headers:{"content-type":"application/json; charset=utf-8"}});
+ const requestStartedAt=performance.now();
  const declared=Number(request.headers.get('Content-Length')||0);if(declared>262144)return new Response(JSON.stringify({error:'대화 요청 데이터가 너무 큽니다.'}),{status:413,headers:{'content-type':'application/json; charset=utf-8'}});
- let raw='';try{raw=await request.text();if(new TextEncoder().encode(raw).byteLength>262144)return new Response(JSON.stringify({error:'대화 요청 데이터가 너무 큽니다.'}),{status:413,headers:{'content-type':'application/json; charset=utf-8'}});}catch{return new Response(JSON.stringify({error:'요청 본문을 읽을 수 없습니다.'}),{status:400,headers:{'content-type':'application/json; charset=utf-8'}});}
- let body={};try{body=JSON.parse(raw);}catch{return new Response(JSON.stringify({error:"요청 본문이 올바르지 않습니다."}),{status:400,headers:{"content-type":"application/json; charset=utf-8"}});}
- const req={method:request.method,body,headers:{cookie:request.headers.get("Cookie")||"","x-forwarded-for":request.headers.get("X-Forwarded-For")||"", "x-real-ip":request.headers.get("CF-Connecting-IP")||""}};
+ let raw='',bodyByteLength=0,bodyReadElapsedMs=0;const bodyReadStarted=performance.now();try{raw=await request.text();bodyByteLength=new TextEncoder().encode(raw).byteLength;bodyReadElapsedMs=Number((performance.now()-bodyReadStarted).toFixed(3));if(bodyByteLength>262144)return new Response(JSON.stringify({error:'대화 요청 데이터가 너무 큽니다.'}),{status:413,headers:{'content-type':'application/json; charset=utf-8'}});}catch{return new Response(JSON.stringify({error:'요청 본문을 읽을 수 없습니다.'}),{status:400,headers:{'content-type':'application/json; charset=utf-8'}});}
+ let body={};const jsonParseStarted=performance.now();try{body=JSON.parse(raw);}catch{return new Response(JSON.stringify({error:"요청 본문이 올바르지 않습니다."}),{status:400,headers:{"content-type":"application/json; charset=utf-8"}});}const jsonParseElapsedMs=Number((performance.now()-jsonParseStarted).toFixed(3));
+ const req={method:request.method,body,bodyBytes:bodyByteLength,requestStartedAt,profilePrelude:{bodyReadElapsedMs,jsonParseElapsedMs},headers:{cookie:request.headers.get("Cookie")||"","x-forwarded-for":request.headers.get("X-Forwarded-For")||"", "x-real-ip":request.headers.get("CF-Connecting-IP")||""}};
  const headers=new Headers({"content-type":"application/json; charset=utf-8","cache-control":"no-store"});
  const res={code:200,status(n){this.code=n;return this;},setHeader(k,v){headers.set(k,String(v));},json(data){return new Response(JSON.stringify(data),{status:this.code,headers});},end(){return new Response(null,{status:this.code,headers});}};
  return handler(req,res,env,request);
