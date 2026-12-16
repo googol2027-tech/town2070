@@ -147,7 +147,9 @@ function isHumanCitizen(c) {
 
 function defaultCitizenMemory(c) {
   const base = BASE_CITIZEN_MEMORY[c.name];
-  if (base) return JSON.parse(JSON.stringify(base));
+  // Base profiles are read-only: prompt formatting and persistence only read these objects.
+  // Reuse the module-level profile instead of JSON stringify/parse cloning on every chat.
+  if (base) return base;
   return {
     temperament:{openness:6,conscientiousness:6,extraversion:5,agreeableness:6,emotional_sensitivity:5},
     core_needs:["자신의 삶에서 중요하게 여기는 가치를 지키는 것","타인과 안정적이고 상호적인 관계를 맺는 것"],
