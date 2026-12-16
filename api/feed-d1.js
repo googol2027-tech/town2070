@@ -17,7 +17,7 @@ export async function runFeedGeneration(env){
  const now=iso();
  // Atomically claim the hourly slot in one D1 statement. The conditional UPSERT
  // preserves the existing 55-minute lease and prevents concurrent cron runs.
- const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,now).first();
+ const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,new Date(Date.now()+60000).toISOString()).first();
  if(!claimed)return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았거나 다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();
  try{
