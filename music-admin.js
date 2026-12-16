@@ -41,7 +41,12 @@ function init(){
   try{
    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("파일을 읽지 못했습니다."));reader.readAsDataURL(file);});
    const contentBase64=dataUrl.split(",")[1]||"";
-   await api("/api/music",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("musicTitle").value.trim(),fileName:file.name,byteLength:file.size,contentBase64})});
+   await api("/api/music",{method:"POST",headers:{
+    "Content-Type":"application/vnd.town2070.music+base64",
+    "X-Music-Title":encodeURIComponent($("#musicTitle").value.trim()),
+    "X-Music-Filename":encodeURIComponent(file.name),
+    "X-Music-Byte-Length":String(file.size)
+   },body:contentBase64});
    form.reset();await load();$("musicAdminStatus").textContent="음악 업로드 완료 · 홈페이지 정적 파일 재배포 대기 중";
   }catch(err){$("musicAdminStatus").textContent=err.message;}
   finally{button.disabled=false;}
