@@ -14,16 +14,18 @@ function stagger(count){const out=[];let t=Date.now()-Math.floor(Math.random()*4
 async function latest(env){const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts ORDER BY created_at DESC LIMIT 10").all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements ORDER BY created_at DESC LIMIT 1").all()]);const posts=p.results||[],events=e.results||[];return{generatedAt:posts[0]?.created_at||null,feed:posts.map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),event:events.length?{icon:"🏙️",title:events[0].title,text:events[0].content,createdAt:events[0].created_at}:null};}
 async function recent(env){const since=new Date(Date.now()-86400000).toISOString();const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts WHERE created_at>=? ORDER BY created_at DESC LIMIT 40").bind(since).all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements WHERE created_at>=? ORDER BY created_at DESC LIMIT 8").bind(since).all()]);return{posts:(p.results||[]).map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),events:(e.results||[]).map(x=>({title:x.title,text:x.content,createdAt:x.created_at}))};}
 export async function runFeedGeneration(env){
- const now=iso();
+ const now=iso(),profile={};
+ const mark=()=>performance.now();
+ const elapsed=start=>Number((performance.now()-start).toFixed(3));
  // Atomically claim the hourly slot in one D1 statement. The conditional UPSERT
  // preserves the existing 55-minute lease and prevents concurrent cron runs.
  const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,new Date(Date.now()+60000).toISOString()).first();
  if(!claimed)return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았거나 다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();
  try{
-  const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();let citizenData=[];try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);if(!citizens.length)throw new Error("시민 정보가 없습니다.");
+  const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();let citizenData=[];const normalizeStart=mark();try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);profile.normalizeSyncMs=elapsed(normalizeStart);profile.citizenCount=citizens.length;if(!citizens.length)throw new Error("시민 정보가 없습니다.");
   const history=await recent(env),allowed=new Set(citizens.map(c=>c.name)),time=koreaTime(),timePeriod=period();
-  const prompt=`당신은 TOWN 2070 가상 미래 도시의 생활 시뮬레이션 AI입니다.
+  const promptStart=mark();const prompt=`당신은 TOWN 2070 가상 미래 도시의 생활 시뮬레이션 AI입니다.
 현재 한국 시간: ${time}
 현재 시간대: ${timePeriod}
 [시민 정보]
@@ -41,7 +43,7 @@ ${JSON.stringify(history.events)}
 6. 도시 공지: event는 공식 도시 공지 1개 또는 null입니다. 이전 공지를 반복하지 말고 새 공지가 자연스럽지 않으면 null을 반환하세요.
 반드시 JSON만 출력하세요.
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
-event는 반드시 객체 또는 null입니다.`;
+event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elapsed(promptStart);profile.promptChars=prompt.length;profile.historyPostCount=history.posts.length;profile.historyEventCount=history.events.length;
   if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const {GoogleGenAI}=await import("@google/genai");const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
   const interaction=await trackGeminiInteraction(env,ai,{
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
@@ -53,12 +55,13 @@ event는 반드시 객체 또는 null입니다.`;
    }},
    generation_config:{max_output_tokens:2400,thinking_level:"medium"}
   },"scheduled_feed");
-  const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
-  const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));
+  const validationStart=mark();const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
+  const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
   await env.DB.batch(postStatements);
   if(event)await env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now).run();
   const next=new Date(Date.now()+3600000).toISOString();
   await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='completed',completed_at=? WHERE id=?").bind(completed,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,last_run_at=?,updated_at=? WHERE id=1").bind(next,completed,completed)]);
+  console.log("D1 feed generation profile:",JSON.stringify(profile));
   return{generatedAt:completed,feed:feed.map((x,i)=>({...x,createdAt:times[i]})),event,intervalHours:1,nextRunAt:next,success:true};
  }catch(error){const retry=iso();await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='failed',completed_at=? WHERE id=?").bind(retry,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,updated_at=? WHERE id=1").bind(retry,retry)]);console.error("D1 feed generation error:",error?.message||error);throw error;}
 }
