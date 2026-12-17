@@ -16,7 +16,7 @@ async function recent(env){const since=new Date(Date.now()-86400000).toISOString
 export async function runFeedGeneration(env){
  const now=iso(),profile={};
  const mark=()=>performance.now();
- const elapsed=start=>Number((performance.now()-start).toFixed(3));
+ const elapsed=start=>Number((performance.now()-start).toFixed(6));
  // Atomically claim the hourly slot in one D1 statement. The conditional UPSERT
  // preserves the existing 55-minute lease and prevents concurrent cron runs.
  const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,new Date(Date.now()+60000).toISOString()).first();
@@ -44,7 +44,7 @@ ${JSON.stringify(history.events)}
 반드시 JSON만 출력하세요.
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
 event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elapsed(promptStart);profile.promptChars=prompt.length;profile.historyPostCount=history.posts.length;profile.historyEventCount=history.events.length;
-  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const {GoogleGenAI}=await import("@google/genai");const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});
+  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const sdkImportStart=mark();const {GoogleGenAI}=await import("@google/genai");profile.geminiSdkImportWallMs=elapsed(sdkImportStart);const clientInitStart=mark();const ai=new GoogleGenAI({apiKey:env.GEMINI_API_KEY});profile.geminiClientInitSyncMs=elapsed(clientInitStart);
   const interaction=await trackGeminiInteraction(env,ai,{
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
    response_format:{type:"text",mime_type:"application/json",schema:{
@@ -54,7 +54,7 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
     },required:["feed","event"]
    }},
    generation_config:{max_output_tokens:2400,thinking_level:"medium"}
-  },"scheduled_feed");
+  },"scheduled_feed",profile);
   const validationStart=mark();const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
   const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
   await env.DB.batch(postStatements);
