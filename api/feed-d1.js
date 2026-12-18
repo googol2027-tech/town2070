@@ -1,26 +1,70 @@
 import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 
-async function createGeminiInteraction(env, options) {
+const GEMINI_RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const GEMINI_MAX_ATTEMPTS = 3;
+
+function geminiRetryDelay(response, retryIndex) {
+  const retryAfter = response?.headers?.get("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    const requested = Number.isFinite(seconds)
+      ? seconds * 1000
+      : Date.parse(retryAfter) - Date.now();
+    if (Number.isFinite(requested) && requested > 0) {
+      return Math.min(3000, requested);
+    }
+  }
+  return 750 * (2 ** retryIndex);
+}
+
+function waitForGeminiRetry(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function createGeminiInteraction(env, options, profile = null) {
   const requestOptions = { ...options };
   if (requestOptions.response_format && !Array.isArray(requestOptions.response_format)) {
     requestOptions.response_format = [requestOptions.response_format];
   }
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-goog-api-key": env.GEMINI_API_KEY
-    },
-    body: JSON.stringify(requestOptions)
-  });
-  let result;
-  try { result = await response.json(); }
-  catch { result = {}; }
-  if (!response.ok) {
+
+  let result = {};
+  for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt++) {
+    let response;
+    try {
+      response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
+        },
+        body: JSON.stringify(requestOptions)
+      });
+    } catch (error) {
+      if (attempt + 1 >= GEMINI_MAX_ATTEMPTS) throw error;
+      if (profile) profile.geminiRetryCount = (profile.geminiRetryCount || 0) + 1;
+      await waitForGeminiRetry(750 * (2 ** attempt));
+      continue;
+    }
+
+    try { result = await response.json(); }
+    catch { result = {}; }
+
+    if (response.ok) break;
+
     const error = new Error(result?.error?.message || `Gemini API request failed (${response.status})`);
     error.status = response.status;
-    throw error;
+    if (!GEMINI_RETRYABLE_STATUSES.has(response.status) || attempt + 1 >= GEMINI_MAX_ATTEMPTS) {
+      throw error;
+    }
+
+    if (profile) {
+      profile.geminiRetryCount = (profile.geminiRetryCount || 0) + 1;
+      if (!Array.isArray(profile.geminiRetryStatuses)) profile.geminiRetryStatuses = [];
+      profile.geminiRetryStatuses.push(response.status);
+    }
+    await waitForGeminiRetry(geminiRetryDelay(response, attempt));
   }
+
   const output = [];
   for (const step of result.steps || []) {
     if (step.type !== "model_output" || !Array.isArray(step.content)) continue;
@@ -75,7 +119,7 @@ ${JSON.stringify(history.events)}
 반드시 JSON만 출력하세요.
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
 event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elapsed(promptStart);profile.promptChars=prompt.length;profile.historyPostCount=history.posts.length;profile.historyEventCount=history.events.length;
-  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");const ai={interactions:{create:options=>createGeminiInteraction(env,options)}};profile.geminiTransport="direct-rest";
+  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");profile.geminiRetryCount=0;const ai={interactions:{create:options=>createGeminiInteraction(env,options,profile)}};profile.geminiTransport="direct-rest";
   const interaction=await trackGeminiInteraction(env,ai,{
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
    response_format:{type:"text",mime_type:"application/json",schema:{
