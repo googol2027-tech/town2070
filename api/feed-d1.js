@@ -27,6 +27,7 @@ async function createGeminiInteraction(env, options, profile = null) {
     requestOptions.response_format = [requestOptions.response_format];
   }
 
+  const requestBody = JSON.stringify(requestOptions);
   let result = {};
   for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt++) {
     let response;
@@ -37,7 +38,7 @@ async function createGeminiInteraction(env, options, profile = null) {
           "content-type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
         },
-        body: JSON.stringify(requestOptions)
+        body: requestBody
       });
     } catch (error) {
       if (attempt + 1 >= GEMINI_MAX_ATTEMPTS) throw error;
@@ -46,23 +47,29 @@ async function createGeminiInteraction(env, options, profile = null) {
       continue;
     }
 
+    if (response.ok) {
+      try { result = await response.json(); }
+      catch { result = {}; }
+      break;
+    }
+
+    const retryable = GEMINI_RETRYABLE_STATUSES.has(response.status) &&
+      attempt + 1 < GEMINI_MAX_ATTEMPTS;
+    if (retryable) {
+      if (profile) {
+        profile.geminiRetryCount = (profile.geminiRetryCount || 0) + 1;
+        if (!Array.isArray(profile.geminiRetryStatuses)) profile.geminiRetryStatuses = [];
+        profile.geminiRetryStatuses.push(response.status);
+      }
+      await waitForGeminiRetry(geminiRetryDelay(response, attempt));
+      continue;
+    }
+
     try { result = await response.json(); }
     catch { result = {}; }
-
-    if (response.ok) break;
-
     const error = new Error(result?.error?.message || `Gemini API request failed (${response.status})`);
     error.status = response.status;
-    if (!GEMINI_RETRYABLE_STATUSES.has(response.status) || attempt + 1 >= GEMINI_MAX_ATTEMPTS) {
-      throw error;
-    }
-
-    if (profile) {
-      profile.geminiRetryCount = (profile.geminiRetryCount || 0) + 1;
-      if (!Array.isArray(profile.geminiRetryStatuses)) profile.geminiRetryStatuses = [];
-      profile.geminiRetryStatuses.push(response.status);
-    }
-    await waitForGeminiRetry(geminiRetryDelay(response, attempt));
+    throw error;
   }
 
   const output = [];
@@ -131,9 +138,8 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
    generation_config:{max_output_tokens:2400,thinking_level:"medium"}
   },"scheduled_feed",profile);
   const validationStart=mark();const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
-  const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
+  const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.generatedEvent=Boolean(event);if(event)postStatements.push(env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now));profile.persistStatementCount=postStatements.length;profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
   await env.DB.batch(postStatements);
-  if(event)await env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now).run();
   const next=new Date(Date.now()+3600000).toISOString();
   await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='completed',completed_at=? WHERE id=?").bind(completed,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,last_run_at=?,updated_at=? WHERE id=1").bind(next,completed,completed)]);
   console.log("D1 feed generation profile:",JSON.stringify(profile));
