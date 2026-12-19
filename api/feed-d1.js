@@ -136,7 +136,7 @@ ${JSON.stringify(history.events)}
 반드시 JSON만 출력하세요.
 {"feed":[{"name":"시민 이름","text":"새로운 일상","tag":"분류"}],"event":{"icon":"이모지","title":"공지 제목","text":"공지 내용"}}
 event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elapsed(promptStart);profile.promptChars=prompt.length;profile.historyPostCount=history.posts.length;profile.historyEventCount=history.events.length;
-  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");profile.geminiRetryCount=0;const ai={interactions:{create:options=>createGeminiInteraction(env,options,profile)}};profile.geminiTransport="direct-rest";
+  if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");profile.geminiRetryCount=0;const ai={interactions:{create:options=>createGeminiInteraction(env,options,profile)}};profile.geminiTransport=env.GEMINI_GATEWAY?"service-binding-gateway":"direct-rest";
   phase="gemini";const geminiStart=mark();
   const interaction=await trackGeminiInteraction(env,ai,{
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
