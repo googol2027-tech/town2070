@@ -23,12 +23,15 @@ jobs:
       - name: Install Cloudflare migration dependencies
         if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Validate Cloudflare Worker bundle
+      - name: Validate Cloudflare Gemini gateway bundle
+        if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
+        run: npx wrangler deploy --dry-run --config wrangler.gemini.jsonc
+      - name: Validate Cloudflare primary Worker bundle
         if: github.ref == 'refs/heads/cloudflare-migration' || github.event_name == 'pull_request'
         run: npx wrangler deploy --dry-run
       - name: Check API and game JavaScript syntax
         run: |
-          for file in worker.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js town-music.js music-admin.js; do
+          for file in worker.js gemini-gateway.js api/*.js gomoku.js citizen-auth-ui.js scrypt-js.js town-music.js music-admin.js; do
             if [ -f "$file" ]; then node --check "$file"; fi
           done
       - name: Verify browser scrypt matches Node scrypt
@@ -50,6 +53,9 @@ jobs:
                   path.write_text(script, encoding='utf-8')
                   subprocess.run(['node', '--check', str(path)], check=True)
           PY
-      - name: Deploy Cloudflare Worker after successful validation
+      - name: Deploy Cloudflare Gemini gateway before primary Worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && vars.TOWN2070_GITHUB_MUSIC_READY == 'true' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler deploy --config wrangler.gemini.jsonc
+      - name: Deploy Cloudflare primary Worker after successful validation
         if: github.event_name == 'push' && github.ref == 'refs/heads/cloudflare-migration' && vars.TOWN2070_GITHUB_MUSIC_READY == 'true' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy

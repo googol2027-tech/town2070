@@ -27,6 +27,12 @@
     ],
     "not_found_handling": "none"
   },
+  "services": [
+    {
+      "binding": "GEMINI_GATEWAY",
+      "service": "town2070-gemini-gateway"
+    }
+  ],
   "observability": {
     "enabled": true,
     "traces": {

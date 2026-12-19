@@ -32,7 +32,10 @@ async function createGeminiInteraction(env, options, profile = null) {
   for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt++) {
     let response;
     try {
-      response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      const endpoint = env.GEMINI_GATEWAY
+        ? "https://town2070-gemini.internal/v1beta/interactions"
+        : "https://generativelanguage.googleapis.com/v1beta/interactions";
+      const geminiRequest = new Request(endpoint, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -40,6 +43,9 @@ async function createGeminiInteraction(env, options, profile = null) {
         },
         body: requestBody
       });
+      response = env.GEMINI_GATEWAY
+        ? await env.GEMINI_GATEWAY.fetch(geminiRequest)
+        : await fetch(geminiRequest);
     } catch (error) {
       if (attempt + 1 >= GEMINI_MAX_ATTEMPTS) throw error;
       if (profile) profile.geminiRetryCount = (profile.geminiRetryCount || 0) + 1;

@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "town2070-gemini-gateway",
+  "main": "gemini-gateway.js",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": false,
+  "preview_urls": false,
+  "placement": {
+    "region": "gcp:us-central1"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
