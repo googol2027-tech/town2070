@@ -1,7 +1,22 @@
 import { valid as adminValid } from "./admin-auth-d1.js";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const SEOUL_DATE_FORMATTER=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"});
+let analyticsCache=null,analyticsCacheAt=0,analyticsInFlight=null;
+const ANALYTICS_CACHE_TTL_MS=15000;
 async function cloudflareAnalytics(env){
+ if(!env.CLOUDFLARE_ANALYTICS_TOKEN)return {status:"not_configured",message:"Cloudflare Analytics Secret이 설정되지 않았습니다."};
+ const now=Date.now();
+ if(analyticsCache&&now-analyticsCacheAt<ANALYTICS_CACHE_TTL_MS)return analyticsCache;
+ if(analyticsInFlight)return analyticsInFlight;
+ const pending=cloudflareAnalyticsUncached(env);
+ analyticsInFlight=pending;
+ try{
+  const value=await pending;
+  if(value.status==="measured"){analyticsCache=value;analyticsCacheAt=Date.now();}
+  return value;
+ }finally{if(analyticsInFlight===pending)analyticsInFlight=null;}
+}
+async function cloudflareAnalyticsUncached(env){
  const token=env.CLOUDFLARE_ANALYTICS_TOKEN;
  if(!token)return {status:"not_configured",message:"Cloudflare Analytics Secret이 설정되지 않았습니다."};
  const now=new Date();
