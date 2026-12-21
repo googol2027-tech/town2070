@@ -1,7 +1,7 @@
 import { trackGeminiInteraction } from "../lib/gemini-usage.js";
 
 const GEMINI_RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
-const GEMINI_MAX_ATTEMPTS = 3;
+const GEMINI_MAX_ATTEMPTS = 4;
 
 function geminiRetryDelay(response, retryIndex) {
   const retryAfter = response?.headers?.get("retry-after");
@@ -11,10 +11,10 @@ function geminiRetryDelay(response, retryIndex) {
       ? seconds * 1000
       : Date.parse(retryAfter) - Date.now();
     if (Number.isFinite(requested) && requested > 0) {
-      return Math.min(3000, requested);
+      return Math.min(5000, requested);
     }
   }
-  return 750 * (2 ** retryIndex);
+  return Math.min(4000, 1000 * (2 ** retryIndex));
 }
 
 function waitForGeminiRetry(ms) {
@@ -95,7 +95,33 @@ const KOREA_PERIOD_FORMATTER=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seo
 function koreaTime(){return KOREA_FEED_FORMATTER.format(new Date());}
 function period(){const h=Number(KOREA_PERIOD_FORMATTER.format(new Date()));return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";}
 function normalize(citizens){const source=Array.isArray(citizens)?citizens:[],out=[],limit=Math.min(source.length,20);for(let i=0;i<limit;i++){const c=source[i];if(!c||typeof c.name!=="string"||c.visible===false)continue;const name=clean(c.name,40);if(!name)continue;const age=Number(c.age);out.push({name,job:clean(c.job,80),age:Number.isFinite(age)?age:null,mood:clean(c.mood,80),personality:clean(c.personality,500),bio:clean(c.bio,700),likes:clean(c.likes,200),status:clean(c.status,100),friend:clean(c.friend,40)});}return out;}
-function parseJson(value){let s=String(value||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").replace(/,\s*([}\]])/g,"$1");try{return JSON.parse(s)}catch{const a=s.indexOf("{"),b=s.lastIndexOf("}");if(a>=0&&b>a)return JSON.parse(s.slice(a,b+1).replace(/,\s*([}\]])/g,"$1"));throw new Error("Gemini JSON 응답을 해석하지 못했습니다.");}}
+export function parseJson(value) {
+  const source = String(value ?? "").replace(/^\\uFEFF/, "").trim();
+  const candidates = [source, source.replace(/^\x60\x60\x60(?:json)?\\s*/i, "").replace(/\\s*\x60\x60\x60$/, "")];
+  for (const candidate of candidates) {
+    const normalized = candidate.replace(/,\\s*([}\\]])/g, "$1");
+    try { return JSON.parse(normalized); } catch {}
+    const start = candidate.indexOf("{");
+    if (start < 0) continue;
+    let depth = 0, inString = false, escaped = false;
+    for (let i = start; i < candidate.length; i++) {
+      const ch = candidate[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}" && --depth === 0) {
+        const objectText = candidate.slice(start, i + 1).replace(/,\\s*([}\\]])/g, "$1");
+        try { return JSON.parse(objectText); } catch { break; }
+      }
+    }
+  }
+  throw new Error("Gemini JSON 응답을 해석하지 못했습니다.");
+}
 function validateFeed(value,allowed){if(!Array.isArray(value))return[];const used=new Set(),out=[],limit=Math.min(value.length,10);for(let i=0;i<limit;i++){const x=value[i],name=clean(x?.name,40),text=clean(x?.text,500);if(!allowed.has(name)||!text||used.has(name))continue;used.add(name);out.push({name,text,tag:clean(x?.tag,30)||"시민 일상"});}return out;}
 function validateEvent(x){if(!x||typeof x!=="object")return null;const title=clean(x.title,100),text=clean(x.text,300),icon=clean(x.icon,8)||"🏙️";return title&&text?{title,text,icon}:null;}
 function stagger(count){const out=[];let t=Date.now()-Math.floor(Math.random()*4)*60000;for(let i=0;i<count;i++){out.push(new Date(t).toISOString());t-= (3+Math.floor(Math.random()*6))*60000;}for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
@@ -138,7 +164,7 @@ ${JSON.stringify(history.events)}
 event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elapsed(promptStart);profile.promptChars=prompt.length;profile.historyPostCount=history.posts.length;profile.historyEventCount=history.events.length;
   if(!env.GEMINI_API_KEY)throw new Error("GEMINI_API_KEY가 없습니다.");profile.geminiRetryCount=0;const ai={interactions:{create:options=>createGeminiInteraction(env,options,profile)}};profile.geminiTransport=env.GEMINI_GATEWAY?"service-binding-gateway":"direct-rest";
   phase="gemini";const geminiStart=mark();
-  const interaction=await trackGeminiInteraction(env,ai,{
+  const interactionOptions={
    model:"gemini-3.5-flash-lite",store:false,input:prompt,
    response_format:{type:"text",mime_type:"application/json",schema:{
     type:"object",properties:{
@@ -147,8 +173,25 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
     },required:["feed","event"]
    }},
    generation_config:{max_output_tokens:2400,thinking_level:"medium"}
-  },"scheduled_feed",profile);profile.geminiCallWallMs=elapsed(geminiStart);
-  phase="response-parse-validation";const validationStart=mark();const parsed=parseJson(interaction.output_text||""),feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
+  };
+  let interaction=await trackGeminiInteraction(env,ai,interactionOptions,"scheduled_feed",profile);
+  profile.geminiCallWallMs=elapsed(geminiStart);
+  phase="response-parse-validation";const validationStart=mark();let parsed;
+  try {
+   parsed=parseJson(interaction.output_text||"");
+  } catch(firstParseError) {
+   profile.geminiParseRetryCount=1;
+   phase="gemini-parse-retry";const parseRetryStart=mark();
+   interaction=await trackGeminiInteraction(env,ai,{
+    ...interactionOptions,
+    input:prompt+"\\n\\n출력 검증 지시: 직전 응답이 JSON 문법 검증을 통과하지 못했습니다. 내용을 간결하게 다시 생성하고, 완결된 JSON 객체 하나만 출력하세요. 마크다운 코드펜스, 설명, 주석, 마지막 쉼표는 금지합니다."
+   },"scheduled_feed_json_retry",profile);
+   profile.geminiParseRetryWallMs=elapsed(parseRetryStart);
+   phase="response-parse-validation";
+   try { parsed=parseJson(interaction.output_text||""); }
+   catch { throw new Error("Gemini가 JSON 형식의 응답을 두 차례 연속 반환하지 못했습니다."); }
+  }
+  const feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
   const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.generatedEvent=Boolean(event);if(event)postStatements.push(env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now));profile.persistStatementCount=postStatements.length;profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
   phase="posts-persist";const postsPersistStart=mark();await env.DB.batch(postStatements);profile.postsPersistWallMs=elapsed(postsPersistStart);
   const next=new Date(Date.now()+3600000).toISOString();
