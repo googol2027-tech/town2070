@@ -36,6 +36,8 @@ jobs:
           done
       - name: Verify browser scrypt matches Node scrypt
         run: node scripts/test-scrypt-compat.mjs
+      - name: Test Gemini feed JSON parsing and recovery
+        run: node scripts/test-feed-json.mjs
       - name: Test citizen login challenge and replay protection
         run: node scripts/test-citizen-login-challenge.mjs
       - name: Check inline scripts in HTML
