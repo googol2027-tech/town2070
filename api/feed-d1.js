@@ -96,10 +96,10 @@ function koreaTime(){return KOREA_FEED_FORMATTER.format(new Date());}
 function period(){const h=Number(KOREA_PERIOD_FORMATTER.format(new Date()));return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";}
 function normalize(citizens){const source=Array.isArray(citizens)?citizens:[],out=[],limit=Math.min(source.length,20);for(let i=0;i<limit;i++){const c=source[i];if(!c||typeof c.name!=="string"||c.visible===false)continue;const name=clean(c.name,40);if(!name)continue;const age=Number(c.age);out.push({name,job:clean(c.job,80),age:Number.isFinite(age)?age:null,mood:clean(c.mood,80),personality:clean(c.personality,500),bio:clean(c.bio,700),likes:clean(c.likes,200),status:clean(c.status,100),friend:clean(c.friend,40)});}return out;}
 export function parseJson(value) {
-  const source = String(value ?? "").replace(/^\\uFEFF/, "").trim();
-  const candidates = [source, source.replace(/^\x60\x60\x60(?:json)?\\s*/i, "").replace(/\\s*\x60\x60\x60$/, "")];
+  const source = String(value ?? "").replace(/^\uFEFF/, "").trim();
+  const candidates = [source, source.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "")];
   for (const candidate of candidates) {
-    const normalized = candidate.replace(/,\\s*([}\\]])/g, "$1");
+    const normalized = candidate.replace(/,\s*([}\]])/g, "$1");
     try { return JSON.parse(normalized); } catch {}
     const start = candidate.indexOf("{");
     if (start < 0) continue;
@@ -108,7 +108,7 @@ export function parseJson(value) {
       const ch = candidate[i];
       if (inString) {
         if (escaped) escaped = false;
-        else if (ch === "\\\\") escaped = true;
+        else if (ch === "\\") escaped = true;
         else if (ch === '"') inString = false;
         continue;
       }
@@ -184,7 +184,7 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
    phase="gemini-parse-retry";const parseRetryStart=mark();
    interaction=await trackGeminiInteraction(env,ai,{
     ...interactionOptions,
-    input:prompt+"\\n\\n출력 검증 지시: 직전 응답이 JSON 문법 검증을 통과하지 못했습니다. 내용을 간결하게 다시 생성하고, 완결된 JSON 객체 하나만 출력하세요. 마크다운 코드펜스, 설명, 주석, 마지막 쉼표는 금지합니다."
+    input:prompt+"\n\n출력 검증 지시: 직전 응답이 JSON 문법 검증을 통과하지 못했습니다. 내용을 간결하게 다시 생성하고, 완결된 JSON 객체 하나만 출력하세요. 마크다운 코드펜스, 설명, 주석, 마지막 쉼표는 금지합니다."
    },"scheduled_feed_json_retry",profile);
    profile.geminiParseRetryWallMs=elapsed(parseRetryStart);
    phase="response-parse-validation";
