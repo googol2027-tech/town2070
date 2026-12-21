@@ -115,7 +115,7 @@ export function parseJson(value) {
       if (ch === '"') inString = true;
       else if (ch === "{") depth++;
       else if (ch === "}" && --depth === 0) {
-        const objectText = candidate.slice(start, i + 1).replace(/,\\s*([}\\]])/g, "$1");
+        const objectText = candidate.slice(start, i + 1).replace(/,\s*([}\]])/g, "$1");
         try { return JSON.parse(objectText); } catch { break; }
       }
     }
