@@ -90,8 +90,17 @@ async function createGeminiInteraction(env, options, profile = null) {
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
 const iso=()=>new Date().toISOString();
-const KOREA_FEED_FORMATTER=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric",weekday:"long",hour:"2-digit",minute:"2-digit",hour12:false});
-function koreaTime(date = new Date()){return KOREA_FEED_FORMATTER.format(date);}
+const KOREA_WEEKDAYS=["일요일","월요일","화요일","수요일","목요일","금요일","토요일"];
+export function koreaTime(date = new Date()){
+  const koreaDate = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const year = koreaDate.getUTCFullYear();
+  const month = koreaDate.getUTCMonth() + 1;
+  const day = koreaDate.getUTCDate();
+  const weekday = KOREA_WEEKDAYS[koreaDate.getUTCDay()];
+  const hour = String(koreaDate.getUTCHours()).padStart(2, "0");
+  const minute = String(koreaDate.getUTCMinutes()).padStart(2, "0");
+  return `${year}년 ${month}월 ${day}일 ${weekday} ${hour}:${minute}`;
+}
 export function period(date = new Date()){
   // Korea stays on UTC+9 year-round; avoid a second Intl formatter on every run.
   const h = (date.getUTCHours() + 9) % 24;
