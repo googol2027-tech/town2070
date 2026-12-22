@@ -22,12 +22,14 @@ function waitForGeminiRetry(ms) {
 }
 
 async function createGeminiInteraction(env, options, profile = null) {
+  const requestSerializeStart = performance.now();
   const requestOptions = { ...options };
   if (requestOptions.response_format && !Array.isArray(requestOptions.response_format)) {
     requestOptions.response_format = [requestOptions.response_format];
   }
 
   const requestBody = JSON.stringify(requestOptions);
+  if (profile) profile.geminiRequestSerializeSyncMs = Number((performance.now() - requestSerializeStart).toFixed(6));
   let result = {};
   for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt++) {
     let response;
@@ -78,6 +80,7 @@ async function createGeminiInteraction(env, options, profile = null) {
     throw error;
   }
 
+  const outputExtractStart = performance.now();
   const output = [];
   for (const step of result.steps || []) {
     if (step.type !== "model_output" || !Array.isArray(step.content)) continue;
@@ -85,7 +88,9 @@ async function createGeminiInteraction(env, options, profile = null) {
       if (item.type === "text" && typeof item.text === "string") output.push(item.text);
     }
   }
-  return { ...result, output_text: output.join("") };
+  const outputText = output.join("");
+  if (profile) profile.geminiOutputExtractSyncMs = Number((performance.now() - outputExtractStart).toFixed(6));
+  return { ...result, output_text: outputText };
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
@@ -171,11 +176,11 @@ export async function runFeedGeneration(env){
 현재 한국 시간: ${time}
 현재 시간대: ${timePeriod}
 [시민 정보]
-${JSON.stringify(citizens)}
+${citizensJson}
 [이전 24시간의 시민 일상]
-${JSON.stringify(history.posts)}
+${historyPostsJson}
 [이전 24시간의 도시 공지]
-${JSON.stringify(history.events)}
+${historyEventsJson}
 반드시 다음 규칙을 지키세요.
 1. 시간의 흐름: 이전 기록 이후 시간이 지난 것처럼 새로운 일상을 만드세요. 현재 시간대에 맞는 활동을 반영하고 아침·낮·저녁·밤의 활동을 구분하세요.
 2. 시민의 개성: 직업, 성격, 관심사, 친구 관계를 반영하고 시민마다 말투와 생각이 달라야 합니다.
@@ -201,9 +206,12 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
   let interaction=await trackGeminiInteraction(env,ai,interactionOptions,"scheduled_feed",profile);
   profile.geminiCallWallMs=elapsed(geminiStart);
   phase="response-parse-validation";const validationStart=mark();let parsed;
+  const responseParseStart=mark();
   try {
    parsed=parseJson(interaction.output_text||"");
+   profile.responseParseSyncMs=elapsed(responseParseStart);
   } catch(firstParseError) {
+   profile.responseParseSyncMs=elapsed(responseParseStart);
    profile.geminiParseRetryCount=1;
    phase="gemini-parse-retry";const parseRetryStart=mark();
    interaction=await trackGeminiInteraction(env,ai,{
@@ -212,11 +220,13 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
    },"scheduled_feed_json_retry",profile);
    profile.geminiParseRetryWallMs=elapsed(parseRetryStart);
    phase="response-parse-validation";
+   const retryParseStart=mark();
    try { parsed=parseJson(interaction.output_text||""); }
-   catch { throw new Error("Gemini가 JSON 형식의 응답을 두 차례 연속 반환하지 못했습니다."); }
+   catch { profile.responseParseRetrySyncMs=elapsed(retryParseStart);throw new Error("Gemini가 JSON 형식의 응답을 두 차례 연속 반환하지 못했습니다."); }
+   profile.responseParseRetrySyncMs=elapsed(retryParseStart);
   }
-  const feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
-  const persistBuildStart=mark();const times=stagger(feed.length),completed=iso(),postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.generatedEvent=Boolean(event);if(event)postStatements.push(env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now));profile.persistStatementCount=postStatements.length;profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
+  const feedValidationStart=mark();const feed=validateFeed(parsed.feed,allowed),event=validateEvent(parsed.event);profile.feedValidationSyncMs=elapsed(feedValidationStart);profile.parseAndValidationSyncMs=elapsed(validationStart);profile.generatedPostCount=feed.length;if(!feed.length)throw new Error("유효한 시민 피드가 없습니다.");
+  const persistBuildStart=mark();const staggerStart=mark();const times=stagger(feed.length);profile.staggerSyncMs=elapsed(staggerStart);const completed=iso();const statementBuildStart=mark();const postStatements=feed.map((x,i)=>env.DB.prepare("INSERT INTO citizen_posts(id,citizen_name,content,created_at,slot_start,tag) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),x.name,x.text,times[i],now,x.tag));profile.generatedEvent=Boolean(event);if(event)postStatements.push(env.DB.prepare("INSERT INTO city_announcements(id,title,content,created_at,slot_start) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),event.title,event.text,completed,now));profile.persistStatementCount=postStatements.length;profile.statementBuildSyncMs=elapsed(statementBuildStart);profile.persistPayloadBuildSyncMs=elapsed(persistBuildStart);
   phase="posts-persist";const postsPersistStart=mark();await env.DB.batch(postStatements);profile.postsPersistWallMs=elapsed(postsPersistStart);
   const next=new Date(Date.now()+3600000).toISOString();
   phase="slot-finalize";const finalizeStart=mark();await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='completed',completed_at=? WHERE id=?").bind(completed,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,last_run_at=?,updated_at=? WHERE id=1").bind(next,completed,completed)]);profile.finalizeWallMs=elapsed(finalizeStart);
