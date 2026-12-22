@@ -91,9 +91,12 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const clean=(v,n=500)=>typeof v==="string"?v.trim().slice(0,n):"";
 const iso=()=>new Date().toISOString();
 const KOREA_FEED_FORMATTER=new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"long",day:"numeric",weekday:"long",hour:"2-digit",minute:"2-digit",hour12:false});
-const KOREA_PERIOD_FORMATTER=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Seoul",hour:"2-digit",hour12:false});
-function koreaTime(){return KOREA_FEED_FORMATTER.format(new Date());}
-function period(){const h=Number(KOREA_PERIOD_FORMATTER.format(new Date()));return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";}
+function koreaTime(date = new Date()){return KOREA_FEED_FORMATTER.format(date);}
+export function period(date = new Date()){
+  // Korea stays on UTC+9 year-round; avoid a second Intl formatter on every run.
+  const h = (date.getUTCHours() + 9) % 24;
+  return h>=5&&h<11?"아침":h>=11&&h<17?"낮":h>=17&&h<21?"저녁":"밤";
+}
 function normalize(citizens){const source=Array.isArray(citizens)?citizens:[],out=[],limit=Math.min(source.length,20);for(let i=0;i<limit;i++){const c=source[i];if(!c||typeof c.name!=="string"||c.visible===false)continue;const name=clean(c.name,40);if(!name)continue;const age=Number(c.age);out.push({name,job:clean(c.job,80),age:Number.isFinite(age)?age:null,mood:clean(c.mood,80),personality:clean(c.personality,500),bio:clean(c.bio,700),likes:clean(c.likes,200),status:clean(c.status,100),friend:clean(c.friend,40)});}return out;}
 export function parseJson(value) {
   const source = String(value ?? "").replace(/^\uFEFF/, "").trim();
@@ -154,7 +157,7 @@ export async function runFeedGeneration(env){
  try{
   phase="settings-read";const settingsStart=mark();
   const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();profile.settingsReadWallMs=elapsed(settingsStart);let citizenData=[];const normalizeStart=mark();try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);profile.normalizeSyncMs=elapsed(normalizeStart);profile.citizenCount=citizens.length;if(!citizens.length)throw new Error("시민 정보가 없습니다.");
-  phase="history-read";const historyStart=mark();const history=await recent(env);profile.historyReadWallMs=elapsed(historyStart);const allowed=new Set(citizens.map(c=>c.name)),time=koreaTime(),timePeriod=period();
+  phase="history-read";const historyStart=mark();const history=await recent(env);profile.historyReadWallMs=elapsed(historyStart);const allowed=new Set(citizens.map(c=>c.name)),clockNow=new Date(),time=koreaTime(clockNow),timePeriod=period(clockNow);
   const promptStart=mark();const prompt=`당신은 TOWN 2070 가상 미래 도시의 생활 시뮬레이션 AI입니다.
 현재 한국 시간: ${time}
 현재 시간대: ${timePeriod}
