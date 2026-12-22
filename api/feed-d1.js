@@ -97,14 +97,26 @@ function period(){const h=Number(KOREA_PERIOD_FORMATTER.format(new Date()));retu
 function normalize(citizens){const source=Array.isArray(citizens)?citizens:[],out=[],limit=Math.min(source.length,20);for(let i=0;i<limit;i++){const c=source[i];if(!c||typeof c.name!=="string"||c.visible===false)continue;const name=clean(c.name,40);if(!name)continue;const age=Number(c.age);out.push({name,job:clean(c.job,80),age:Number.isFinite(age)?age:null,mood:clean(c.mood,80),personality:clean(c.personality,500),bio:clean(c.bio,700),likes:clean(c.likes,200),status:clean(c.status,100),friend:clean(c.friend,40)});}return out;}
 export function parseJson(value) {
   const source = String(value ?? "").replace(/^\uFEFF/, "").trim();
-  const candidates = [source, source.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "")];
+  // Fast path: expected output is valid JSON; defer recovery scans until needed.
+  try { return JSON.parse(source); } catch {}
+
+  const unfenced = source
+    .replace(/^\x60\x60\x60(?:json)?\s*/i, "")
+    .replace(/\s*\x60\x60\x60$/, "");
+  if (unfenced !== source) {
+    try { return JSON.parse(unfenced); } catch {}
+  }
+
+  const candidates = unfenced === source ? [source] : [unfenced, source];
   for (const candidate of candidates) {
     const normalized = candidate.replace(/,\s*([}\]])/g, "$1");
-    try { return JSON.parse(normalized); } catch {}
-    const start = candidate.indexOf("{");
-    if (start < 0) continue;
+    if (normalized !== candidate) {
+      try { return JSON.parse(normalized); } catch {}
+    }
+    const objectStart = candidate.indexOf("{");
+    if (objectStart < 0) continue;
     let depth = 0, inString = false, escaped = false;
-    for (let i = start; i < candidate.length; i++) {
+    for (let i = objectStart; i < candidate.length; i++) {
       const ch = candidate[i];
       if (inString) {
         if (escaped) escaped = false;
@@ -115,7 +127,7 @@ export function parseJson(value) {
       if (ch === '"') inString = true;
       else if (ch === "{") depth++;
       else if (ch === "}" && --depth === 0) {
-        const objectText = candidate.slice(start, i + 1).replace(/,\s*([}\]])/g, "$1");
+        const objectText = candidate.slice(objectStart, i + 1).replace(/,\s*([}\]])/g, "$1");
         try { return JSON.parse(objectText); } catch { break; }
       }
     }
