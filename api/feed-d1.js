@@ -169,9 +169,12 @@ export async function runFeedGeneration(env){
  if(!claimed)return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았거나 다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();phase="slot-insert";const slotStart=mark();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();profile.slotInsertWallMs=elapsed(slotStart);
  try{
-  phase="settings-read";const settingsStart=mark();
-  const settings=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();profile.settingsReadWallMs=elapsed(settingsStart);let citizenData=[];const normalizeStart=mark();try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);profile.normalizeSyncMs=elapsed(normalizeStart);profile.citizenCount=citizens.length;if(!citizens.length)throw new Error("시민 정보가 없습니다.");
-  phase="history-read";const historyStart=mark();const history=await recent(env);profile.historyReadWallMs=elapsed(historyStart);
+  phase="settings-history-read";
+  const settingsRead=(async()=>{const started=mark();const row=await env.DB.prepare("SELECT json_extract(config_json, '$.citizens') AS citizens_json FROM app_settings WHERE id=1").first();return{row,wall:elapsed(started)}})();
+  const historyRead=(async()=>{const started=mark();const data=await recent(env);return{data,wall:elapsed(started)}})();
+  const [settingsResult,historyResult]=await Promise.all([settingsRead,historyRead]);
+  const settings=settingsResult.row;profile.settingsReadWallMs=settingsResult.wall;const history=historyResult.data;profile.historyReadWallMs=historyResult.wall;
+  let citizenData=[];const normalizeStart=mark();try{citizenData=JSON.parse(settings?.citizens_json||"[]")}catch{}const citizens=normalize(citizenData);profile.normalizeSyncMs=elapsed(normalizeStart);profile.citizenCount=citizens.length;if(!citizens.length)throw new Error("시민 정보가 없습니다.");
   const allowedStart=mark();const allowed=new Set(citizens.map(c=>c.name));profile.allowedSetBuildSyncMs=elapsed(allowedStart);
   const clockNow=new Date(),time=koreaTime(clockNow),timePeriod=period(clockNow);
   const promptDataStart=mark();const citizensJson=JSON.stringify(citizens),historyPostsJson=JSON.stringify(history.posts),historyEventsJson=JSON.stringify(history.events);profile.promptDataSerializeSyncMs=elapsed(promptDataStart);
