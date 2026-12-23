@@ -93,6 +93,7 @@ export default {
     }
     return env.ASSETS.fetch(request);
   },
+  // Measure the lazy feed module import separately from feed-generation work.
   async scheduled(controller,env,ctx) {
     if(controller.cron==="0 * * * *")ctx.waitUntil((async()=>{
       const moduleImportStart=performance.now();
