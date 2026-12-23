@@ -94,7 +94,12 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(controller,env,ctx) {
-    if(controller.cron==="0 * * * *")ctx.waitUntil(import("./api/feed-d1.js").then(({runFeedGeneration})=>runFeedGeneration(env)));
+    if(controller.cron==="0 * * * *")ctx.waitUntil((async()=>{
+      const moduleImportStart=performance.now();
+      const {runFeedGeneration}=await import("./api/feed-d1.js");
+      const feedModuleImportWallMs=Number((performance.now()-moduleImportStart).toFixed(6));
+      await runFeedGeneration(env,{feedModuleImportWallMs});
+    })());
     if(controller.cron==="0 15 * * SUN")ctx.waitUntil(import("./api/publication-d1.js").then(({runPublicationGeneration})=>runPublicationGeneration(env)));
   }
 };

@@ -174,8 +174,8 @@ function validateEvent(x){if(!x||typeof x!=="object")return null;const title=cle
 function stagger(count){const out=[];let t=Date.now()-Math.floor(Math.random()*4)*60000;for(let i=0;i<count;i++){out.push(new Date(t).toISOString());t-= (3+Math.floor(Math.random()*6))*60000;}for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 async function latest(env){const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts ORDER BY created_at DESC LIMIT 10").all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements ORDER BY created_at DESC LIMIT 1").all()]);const posts=p.results||[],events=e.results||[];return{generatedAt:posts[0]?.created_at||null,feed:posts.map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),event:events.length?{icon:"🏙️",title:events[0].title,text:events[0].content,createdAt:events[0].created_at}:null};}
 async function recent(env){const since=new Date(Date.now()-86400000).toISOString();const [p,e]=await Promise.all([env.DB.prepare("SELECT citizen_name,content,tag,created_at FROM citizen_posts WHERE created_at>=? ORDER BY created_at DESC LIMIT 40").bind(since).all(),env.DB.prepare("SELECT title,content,created_at FROM city_announcements WHERE created_at>=? ORDER BY created_at DESC LIMIT 8").bind(since).all()]);return{posts:(p.results||[]).map(x=>({name:x.citizen_name,text:x.content,tag:x.tag||"시민 일상",createdAt:x.created_at})),events:(e.results||[]).map(x=>({title:x.title,text:x.content,createdAt:x.created_at}))};}
-export async function runFeedGeneration(env){
- const now=iso(),profile={};
+export async function runFeedGeneration(env,runtimeProfile=null){
+ const now=iso(),profile={feedModuleImportWallMs:Number(runtimeProfile?.feedModuleImportWallMs||0)};
  const mark=()=>performance.now();
  const elapsed=start=>Number((performance.now()-start).toFixed(6));
  const totalStart=mark();let phase="claim";
