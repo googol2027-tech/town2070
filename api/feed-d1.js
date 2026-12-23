@@ -21,6 +21,24 @@ function waitForGeminiRetry(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+async function readGeminiResponseJson(response, profile, prefix) {
+  const bodyReadStart = performance.now();
+  let body = "";
+  try { body = await response.text(); } catch {}
+  if (profile) {
+    const key = `${prefix}BodyReadWallMs`;
+    profile[key] = Number(((profile[key] || 0) + performance.now() - bodyReadStart).toFixed(3));
+  }
+  const parseStart = performance.now();
+  let result = {};
+  try { result = body ? JSON.parse(body) : {}; } catch {}
+  if (profile) {
+    const key = `${prefix}JsonParseSyncMs`;
+    profile[key] = Number(((profile[key] || 0) + performance.now() - parseStart).toFixed(6));
+  }
+  return result;
+}
+
 async function createGeminiInteraction(env, options, profile = null) {
   const requestSerializeStart = performance.now();
   const requestOptions = { ...options };
@@ -37,6 +55,7 @@ async function createGeminiInteraction(env, options, profile = null) {
       const endpoint = env.GEMINI_GATEWAY
         ? "https://town2070-gemini.internal/v1beta/interactions"
         : "https://generativelanguage.googleapis.com/v1beta/interactions";
+      const requestBuildStart = performance.now();
       const geminiRequest = new Request(endpoint, {
         method: "POST",
         headers: {
@@ -45,6 +64,7 @@ async function createGeminiInteraction(env, options, profile = null) {
         },
         body: requestBody
       });
+      if (profile) profile.geminiRequestConstructionSyncMs = Number(((profile.geminiRequestConstructionSyncMs || 0) + performance.now() - requestBuildStart).toFixed(6));
       response = env.GEMINI_GATEWAY
         ? await env.GEMINI_GATEWAY.fetch(geminiRequest)
         : await fetch(geminiRequest);
@@ -56,8 +76,7 @@ async function createGeminiInteraction(env, options, profile = null) {
     }
 
     if (response.ok) {
-      try { result = await response.json(); }
-      catch { result = {}; }
+      result = await readGeminiResponseJson(response, profile, "geminiResponse");
       break;
     }
 
@@ -73,8 +92,7 @@ async function createGeminiInteraction(env, options, profile = null) {
       continue;
     }
 
-    try { result = await response.json(); }
-    catch { result = {}; }
+    result = await readGeminiResponseJson(response, profile, "geminiErrorResponse");
     const error = new Error(result?.error?.message || `Gemini API request failed (${response.status})`);
     error.status = response.status;
     throw error;
