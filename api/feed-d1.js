@@ -184,6 +184,7 @@ export async function runFeedGeneration(env,runtimeProfile=null){
  const claimStart=mark();
  const claimed=await env.DB.prepare("INSERT INTO city_feed_schedule(id,next_run_at,last_run_at,updated_at) VALUES(1,?,NULL,?) ON CONFLICT(id) DO UPDATE SET next_run_at=excluded.next_run_at,updated_at=excluded.updated_at WHERE city_feed_schedule.next_run_at IS NULL OR city_feed_schedule.next_run_at<=? RETURNING id").bind(new Date(Date.now()+55*60000).toISOString(),now,new Date(Date.now()+60000).toISOString()).first();
  profile.claimWallMs=elapsed(claimStart);
+ if(!claimed && runtimeProfile?.scheduled)return {skipped:true};
  if(!claimed)return{...(await latest(env)),skipped:true,reason:"다음 업데이트 예정 시간이 아직 되지 않았거나 다른 실행이 피드를 생성 중입니다."};
  const slot=crypto.randomUUID();phase="slot-insert";const slotStart=mark();await env.DB.prepare("INSERT INTO city_generation_slots(id,slot_start,status,created_at) VALUES(?,?,'running',?)").bind(slot,now,now).run();profile.slotInsertWallMs=elapsed(slotStart);
  try{
@@ -255,6 +256,7 @@ event는 반드시 객체 또는 null입니다.`;profile.promptBuildSyncMs=elaps
   const next=new Date(Date.now()+3600000).toISOString();
   phase="slot-finalize";const finalizeStart=mark();await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='completed',completed_at=? WHERE id=?").bind(completed,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,last_run_at=?,updated_at=? WHERE id=1").bind(next,completed,completed)]);profile.finalizeWallMs=elapsed(finalizeStart);
   profile.phase="completed";profile.totalWallMs=elapsed(totalStart);console.log("feed_cpu_context",JSON.stringify({posts:profile.generatedPostCount, citizens:profile.citizenCount, history:profile.historyPostCount, events:profile.historyEventCount, prompt:profile.promptChars, retries:profile.geminiRetryCount, parseRetry:profile.geminiParseRetryCount||0, statements:profile.persistStatementCount, totalWallMs:profile.totalWallMs}));
+  if(runtimeProfile?.scheduled)return {success:true};
   return{generatedAt:completed,feed:feed.map((x,i)=>({...x,createdAt:times[i]})),event,intervalHours:1,nextRunAt:next,success:true};
  }catch(error){profile.phase=phase;profile.totalWallMs=elapsed(totalStart);profile.failurePhase=error?.name||"Error";profile.failureHttpStatus=Number(error?.status||error?.statusCode||0)||null;const retry=iso();await env.DB.batch([env.DB.prepare("UPDATE city_generation_slots SET status='failed',completed_at=? WHERE id=?").bind(retry,slot),env.DB.prepare("UPDATE city_feed_schedule SET next_run_at=?,updated_at=? WHERE id=1").bind(retry,retry)]);console.error("D1 feed generation failure profile:",JSON.stringify(profile));console.error("D1 feed generation error:",error?.message||error);throw error;}
 }
