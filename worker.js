@@ -99,7 +99,7 @@ export default {
       const moduleImportStart=performance.now();
       const {runFeedGeneration}=await import("./api/feed-d1.js");
       const feedModuleImportWallMs=Number((performance.now()-moduleImportStart).toFixed(6));
-      await runFeedGeneration(env,{feedModuleImportWallMs});
+      await runFeedGeneration(env,{feedModuleImportWallMs,scheduled:true});
     })());
     if(controller.cron==="0 15 * * SUN")ctx.waitUntil(import("./api/publication-d1.js").then(({runPublicationGeneration})=>runPublicationGeneration(env)));
   }
